@@ -726,6 +726,27 @@ FreeToKeep's [Strange Antiquities detail](https://freetokeep.gg/game/strange-ant
 
 **Commit message:** `Review the Starship Troopers free weekend separately from keeps`
 
+## 2026-12-04 · 41 · Keep temporary catalogue outages distinct from missing pages
+
+**Reproduced defect:** An independent route audit found that a game present only in the saved database returned HTTP 200 normally, then **404 with noindex** when the database read failed and the Worker silently fell back to the older bundled catalogue. The sitemap simultaneously returned a successful but incomplete seed list. This was reproduced with an in-memory database fixture, not observed as a production outage. Normal route status, canonicalization, current-offer expiry and uncached responses otherwise passed the audit.
+
+**Changes:**
+
+- Record whether the catalogue read failed, independently of the catalogue's store-refresh health. Return **503**, `Cache-Control: no-store` and `Retry-After: 60` for catalogue-dependent GET/HEAD requests during a read/decoding failure. Keep the existing usable seed HTML where available, including its original evidence and source warnings, but do not present it as a successful current database response. A visible saved-copy notice explains that recent offers or changes may be missing; independent review identified this missing qualification on archive/detail pages.
+- For a game missing from that fallback, show a branded temporary-unavailability page with a same-page **Try again** link. Do not invent its identity, emit game/canonical metadata, leak internal errors, or send a removal/noindex instruction. A normal, readable catalogue still returns a genuine 404 for a missing game.
+- Return a small error rather than replacement data for the public API, RSS, sitemap and legacy calendar endpoint. Keep the API error JSON and the other errors plain text. Preserve empty HEAD bodies and matching status/headers.
+- Keep static assets, robots, the verification guide, redirects and independently invalid routes available without storage. Validate an unsupported RSS store before reading the database. A readable catalogue whose store refresh failed still returns 200; a readable empty catalogue and a database without a saved row retain their established meanings.
+
+**SEO basis:** [Google's HTTP status documentation](https://developers.google.com/crawling/docs/troubleshooting/http-status-codes), reviewed in this round, distinguishes missing-content 4xx responses from temporary server errors. Persistent server errors can still lead to removal; this change supplies the correct temporary-failure signal and is not a substitute for operational recovery or monitoring.
+
+**Validation:** Six new behavior tests yielded **four failures and two passes** against the fixed pre-change `8c999ee` Worker, then **six passes** with the fix. They cover the database-only page's **200 → 503 → 200** sequence, thrown reads and JSON decoding errors, every dependent route's GET/HEAD behavior, absent fallback exports, static-route independence, failed-source versus failed-storage distinction, and normal missing/empty/initial states. All **274 tests**, the build and diff checks passed.
+
+Actual Chrome exercised the unavailable page and native keyboard retry at **1440px, 768px, 390px and 320px**, including normal and 200% root text: **four recovery journeys and eight layouts**. Correct status/retry headers, visible focus, no overflow, no private diagnostic text, no game claim metadata, and restoration of the original game/play action were verified. A further **12 saved-copy page checks and 24 text-layout cases** covered the homepage, a filtered empty GOG archive and a known game detail at the same widths. The notice appears exactly once only during storage failure; source-refresh failures and normal reads do not show it. Desktop/mobile error and saved-copy screenshots were inspected. All fixtures stayed in memory/browser routing, with no local database modification. Final ordinary-page checks retained **17 successful GET/HEAD page pairs**, real 404/noindex for an absent game, **two homepage claims** and **two RSS items**.
+
+**Scope:** HTTP handling, the temporary error-page renderer, six regressions, maintenance notes and this log. Existing page design and source-refresh rules remain intact. No database mutation, remote request for this fault simulation, push or deployment occurred.
+
+**Commit message:** `Return retryable responses when catalogue storage is unavailable`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

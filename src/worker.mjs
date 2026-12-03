@@ -1,5 +1,5 @@
 import assets from 'dropweek:assets';
-import { renderArchive, renderGame, renderHome, renderVerification, renderNotFound } from './render.mjs';
+import { renderArchive, renderGame, renderHome, renderVerification, renderNotFound, renderUnavailable } from './render.mjs';
 import { calendarFor, recentlyVerified, statusOf, verificationExpiresAt } from './events.mjs';
 import { giveawayFeed } from './feed.mjs';
 import { approveSteamOffer } from './refresh-core.mjs';
@@ -177,8 +177,19 @@ async function handle(request, env, ctx) {
   if (!detail && !store && !calendar && !['/', '/archive/', '/api/catalog', '/giveaways.xml', '/sitemap.xml'].includes(path)) {
     return isPagePath(path) ? missingPage(request, url.origin) : new Response(body('Page not found'),{status:404,headers:noCache});
   }
-  let state;
-  try { state = await getState(env.DB); } catch { state = fallbackState(); }
+  const feedStore = path === '/giveaways.xml' ? url.searchParams.get('store')?.trim().toLowerCase() ?? null : null;
+  if (feedStore !== null && !Object.hasOwn(STORE_NAMES, feedStore)) return new Response(body('Unknown store'), {status:404, headers:noCache});
+  let state, unavailable = false;
+  try { state = await getState(env.DB); } catch { state = fallbackState(); unavailable = true; }
+  const retry = unavailable ? {'Retry-After':'60'} : {};
+  // A failed read cannot establish a complete feed, sitemap or missing event.
+  // Keep machine clients from replacing their last good data with the seed.
+  if (unavailable && (calendar || ['/api/catalog', '/giveaways.xml', '/sitemap.xml'].includes(path))) {
+    const api = path === '/api/catalog';
+    const message = 'Catalogue temporarily unavailable';
+    return new Response(body(api ? JSON.stringify({error:message}) : message), {status:503,
+      headers:{...noCache,...retry,'Content-Type':api ? 'application/json' : 'text/plain; charset=utf-8'}});
+  }
   const catalog = {...state.catalog, refreshFailed:!state.ok};
   const now = new Date();
   if (path === '/sitemap.xml') {
@@ -201,9 +212,7 @@ async function handle(request, env, ctx) {
   }
   if (path === '/api/catalog') return new Response(body(JSON.stringify(publicCatalog(catalog))),{headers:{...noCache,'Content-Type':'application/json'}});
   if (path === '/giveaways.xml') {
-    const filter = url.searchParams.get('store')?.trim().toLowerCase() ?? null;
-    if (filter !== null && !Object.hasOwn(STORE_NAMES, filter)) return new Response(body('Unknown store'), {status:404, headers:noCache});
-    return new Response(body(giveawayFeed(catalog, now, url.origin, filter)), {
+    return new Response(body(giveawayFeed(catalog, now, url.origin, feedStore)), {
       headers: {...noCache, 'Content-Type':'application/rss+xml; charset=utf-8'}
     });
   }
@@ -211,13 +220,17 @@ async function handle(request, env, ctx) {
   if (detail) page = renderGame(catalog, now, url.origin, detail[1]);
   else if (path === '/archive/') page = renderArchive(catalog, now, url.origin, url.searchParams.get('type'), url.searchParams.get('store'));
   else page = renderHome(catalog, now, url.origin, store);
-  if (!page) return missingPage(request, url.origin, 'game');
+  if (!page) return unavailable ? new Response(body(renderUnavailable(url.origin,path)), {status:503, headers:{
+    ...noCache,...retry,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'strict-origin-when-cross-origin'
+  }}) : missingPage(request, url.origin, 'game');
+  if (unavailable) page = page.replace('<main id="content">', '<main id="content"><div class="wrap">' +
+    '<p class="data-notice" role="status">Showing a saved copy. Recent offers or changes may be missing.</p></div>');
   const visibleStores = detail || path === '/archive/' ? [] : store ? [store] : Object.keys(STORE_NAMES);
   const reviewSource = detail ? steamReviewSourceForGame(catalog.events.filter(event => storeOf(event) &&
     ['keep','trial'].includes(event.category) && gamePath(event,catalog) === path),now) : null;
   const markup = page.replace('</head>', '<meta name="server-time" content="'+now.toISOString()+'">'+
     '<meta name="next-change" content="'+nextChange(catalog,now,visibleStores,reviewSource)+'"></head>');
-  return new Response(body(markup), {headers:{...noCache,'Content-Type':'text/html; charset=utf-8',
+  return new Response(body(markup), {status:unavailable ? 503 : 200, headers:{...noCache,...retry,'Content-Type':'text/html; charset=utf-8',
     'Referrer-Policy':'strict-origin-when-cross-origin'}});
 }
 

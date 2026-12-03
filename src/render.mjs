@@ -158,7 +158,7 @@ function navigation(page) {
     <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a></nav></div></header>`;
 }
 
-function shell({ body, page, title, description, origin, path, store = null, structured = null, image = '', imageAlt = '', indexable = true }) {
+function shell({ body, page, title, description, origin, path, store = null, structured = null, image = '', imageAlt = '', indexable = true, noindex = !indexable }) {
   const canonical = indexable ? siteURL(path, origin) : '';
   const artwork = absoluteMedia(image, origin);
   const preview = canonical && (artwork || siteURL('/media/social-preview.png', origin));
@@ -166,7 +166,7 @@ function shell({ body, page, title, description, origin, path, store = null, str
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#111318">
-${indexable ? '' : '<meta name="robots" content="noindex">'}
+${noindex ? '<meta name="robots" content="noindex">' : ''}
 ${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Dropweek">
 ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta property="og:image:alt" content="${escape(previewAlt)}">${artwork ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
@@ -607,6 +607,17 @@ export function renderVerification(origin = '') {
     <a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></article></div>`;
   return shell({body,page:'verification',origin,path:'/how-we-verify/',title:'How We Verify Free Game Giveaways | Dropweek',
     description:'See how Dropweek checks Steam, Epic and GOG free-to-keep offers, including sources, update timing, US store coverage and giveaway history.'});
+}
+
+export function renderUnavailable(origin = '', path = '/') {
+  const message = 'We couldn’t load this game’s giveaway details. Please try again shortly.';
+  const body = `<div class="wrap not-found-wrap"><section class="not-found" aria-labelledby="unavailable-title">
+    <p class="hero-kicker">503</p><h1 id="unavailable-title">Temporarily <em>unavailable</em></h1><p class="not-found-message">${message}</p>
+    <div class="actions"><a class="claim-button" href="${escape(path)}">Try again ${icon('arrow')}</a><a class="detail-link" href="/">Browse giveaways ${icon('arrow')}</a></div>
+    </section></div>`;
+  // A temporary storage failure is not a request to remove this URL from search.
+  return shell({body,page:'unavailable',origin,path,indexable:false,noindex:false,
+    title:'Game Details Temporarily Unavailable | Dropweek',description:message});
 }
 
 export function renderNotFound(origin = '', kind = 'page') {
