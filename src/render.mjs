@@ -347,7 +347,9 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       ${statusList(upcoming,catalog,'Coming soon','upcoming',upcomingReveals(catalog,now,stores))}${statusList(unconfirmed,catalog,'Awaiting confirmation','unconfirmed')}
       <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>
       ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section>${storeGuide(store)}</div>`;
-  return shell({body,page:'tracker',title,description,origin,path:storePath(store),store});
+  const homeURL = !store && siteURL('/',origin);
+  const structured = homeURL ? {'@context':'https://schema.org','@type':'WebSite',name:'Dropweek',url:homeURL} : null;
+  return shell({body,page:'tracker',title,description,origin,path:storePath(store),store,structured});
 }
 
 function historyEntry(event, now) {
@@ -506,6 +508,8 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const name = escape(record.title);
   const keep = record.category === 'keep';
   const store = storeOf(record);
+  const parent = keep ? {name:labelStore(record),path:storePath(store)} :
+    {name:shortStores[store] + ' trials',path:archivePath('trial',store)};
   const state = displayState(record, now);
   const cutoff = asDate(record.end) ? record.end : record.endDate;
   const statusCopy = state === 'upcoming' ? '<strong>Announced</strong><p>Starts ' + localTime(record.start) + ' on ' + labelStore(record) + '.</p>' :
@@ -513,7 +517,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     state === 'ended' ? `<strong>${keep ? 'Giveaway ended' : 'Trial ended'}</strong>${asDate(cutoff) ? `<p>This ${keep ? 'giveaway' : 'trial'} ended ${localTime(cutoff, true)} on ${labelStore(record)}.</p>` : ''}` :
     '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
   const { title, description } = gameMetadata(record, now);
-  const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${storePath(store)}">${labelStore(record)}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
+  const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${escape(parent.path)}">${parent.name}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art"><img ${artworkSource(image)} alt="" fetchpriority="high"></div>` : ''}
       <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
@@ -534,7 +538,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     if (gameImage) game.image = gameImage;
     const breadcrumb = { '@type':'BreadcrumbList', itemListElement: [
       { '@type':'ListItem', position:1, name:'Giveaways', item:siteURL('/', origin) },
-      { '@type':'ListItem', position:2, name:labelStore(record), item:siteURL(storePath(store), origin) },
+      { '@type':'ListItem', position:2, name:parent.name, item:siteURL(parent.path, origin) },
       { '@type':'ListItem', position:3, name:record.title, item:canonical }
     ] };
     structured = { '@context':'https://schema.org', '@graph':[game, breadcrumb] };

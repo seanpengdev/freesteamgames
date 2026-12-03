@@ -77,6 +77,12 @@ Review metadata refreshes independently during catalogue checks for recently ver
 
 GOG covers with the standard original content-hash URL use the JPEG size variants published on GOG's official product pages. Cards and detail artwork select 855px or 1710px sources; history thumbnails can use smaller variants. The minimum card resolution accommodates `object-fit: cover` in tall desktop layouts. Other validated image URLs pass through unchanged, and the catalogue and sharing metadata retain the original artwork source. Featured/detail images keep high loading priority; other cards and history images remain lazy-loaded.
 
+## Search metadata and navigation
+
+Game titles and descriptions follow the selected offer's actual state: current, announced, awaiting verification or ended. Free-to-keep game breadcrumbs lead to the store's giveaway page; trial breadcrumbs lead to that store's filtered trial archive, where current and past trials are reachable. The visible trail and `BreadcrumbList` use the same labels and destinations. Game canonicals remain stable, filtered archives canonicalize to `/archive/`, and filter URLs are not added to the sitemap.
+
+The HTTPS root homepage declares a minimal `WebSite` record with the existing Dropweek brand and canonical homepage URL. Store pages do not declare separate websites, and HTTP local previews omit this URL metadata. This expresses a site-name preference; it does not guarantee Google's displayed name, snippets, rich results or indexing. Public Search Console verification still requires the deployed property.
+
 ## Anonymous engagement counts
 
 The browser sends bounded first-party signals for tracker, archive, and game page views, and for official-store link clicks. Signals include only the known page path and, for a click, its offer ID. The server resolves store/game identity from the catalogue, including clicks from an expired game page to a different recommended game. Query strings, referrers, IP addresses, user agents, cookies, and visitor identifiers are not stored by this counter. DNT and Global Privacy Control are respected on both client and server.

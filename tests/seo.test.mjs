@@ -101,3 +101,34 @@ test('non-HTTPS previews omit canonical, share images and structured URLs instea
     assert.match(html,/<span aria-current="page">A Game<\/span>/);
   }
 });
+
+test('homepage site-name data matches the visible brand and canonical home without inventing search or organization features',()=>{
+  const html=renderHome({events:[]},now,origin);
+  const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.deepEqual(data,{'@context':'https://schema.org','@type':'WebSite',name:'Dropweek',url:origin+'/'});
+  assert.equal(meta(html,'og:site_name'),data.name);
+  assert.match(html,/<span>Dropweek<\/span>/);
+  assert.match(html,/rel="canonical" href="https:\/\/dropweek.example\/"/);
+  for(const store of ['steam','epic','gog'])assert.doesNotMatch(renderHome({events:[]},now,origin,store),/"@type":"WebSite"/);
+  for(const base of ['', 'http://127.0.0.1:52163','https://user:secret@dropweek.example'])
+    assert.doesNotMatch(renderHome({events:[]},now,base),/application\/ld\+json|rel="canonical"/);
+});
+
+test('trial breadcrumbs lead to the matching archive for active, announced and ended offers',()=>{
+  const urls={steam:'https://store.steampowered.com/app/123/',epic:'https://store.epicgames.com/en-US/p/seo-check',gog:'https://www.gog.com/en/game/seo_check'};
+  const labels={steam:'Steam trials',epic:'Epic trials',gog:'GOG trials'};
+  for(const store of Object.keys(urls)) {
+    for(const state of [{},{start:'2026-12-05T12:00:00Z',announcedOnly:true},{end:'2026-12-01T12:00:00Z'}]) {
+      const offer=event({store,productId:'123',category:'trial',storeUrl:urls[store],...state});
+      const catalog={events:[offer]},html=renderGame(catalog,now,origin,'seo-check');
+      const parent=graph(html)[1].itemListElement[1];
+      assert.equal(parent.name,labels[store]);
+      assert.equal(parent.item,origin+'/archive/?type=trial&store='+store);
+      const visible=html.match(/<nav class="breadcrumbs".*?<\/nav>/s)[0];
+      assert.ok(visible.includes('href="/archive/?type=trial&amp;store='+store+'">'+labels[store]+'</a>'));
+      assert.ok(renderArchive(catalog,now,origin,'trial',store).includes('href="/game/seo-check/"'));
+      assert.match(html,/rel="canonical" href="https:\/\/dropweek.example\/game\/seo-check\/"/);
+      assert.match(renderArchive(catalog,now,origin,'trial',store),/rel="canonical" href="https:\/\/dropweek.example\/archive\/"/);
+    }
+  }
+});

@@ -449,6 +449,26 @@ Chrome checks passed at **1440px, 768px, 390px and 320px** through store selecti
 
 **Commit message:** `Show verified Epic mystery-game reveal schedules`
 
+## 2026-12-04 · 26 · Align trial breadcrumbs and declare the site name
+
+**Actual-page audit:** Rendered all **16 canonical pages** from the current catalogue with an HTTPS origin and checked their titles, descriptions, H1s, visible content and JSON-LD. An independent local crawl traversed **27 internal page URLs** without a missing page or broken anchor; every game was discoverable somewhere. The meaningful navigation problem was more specific: all **six Steam trial details** pointed their visible and structured breadcrumb to `/steam/`, which intentionally contains only free-to-keep offers. None of those trials appeared on that parent page, although all six were present in the Steam trial archive.
+
+**Changes:**
+
+- Give trial detail pages a store-specific trial breadcrumb linking to `/archive/?type=trial&store=...`. Derive its visible label/link and `BreadcrumbList` entry from the same parent object. Current, announced and ended trials all use this route; free-to-keep pages retain their existing storefront parent.
+- Keep permanent game canonicals, the archive's base canonical and sitemap membership unchanged. A useful filtered navigation destination does not create a new indexed category page.
+- Add a minimal `WebSite` record to the HTTPS root homepage, using the visible **Dropweek** name and canonical homepage URL. Keep it off storefront pages and HTTP/invalid-origin previews. Do not invent a search action, organization identity or alternate brand.
+
+**Research and editorial decision:** Google's [breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb) treats the trail as navigational context. Its [site-name guidance](https://developers.google.com/search/docs/appearance/site-names) identifies homepage `WebSite` markup as a way to express the preferred name alongside visible branding and Open Graph metadata. These changes clarify existing content; no search-display or ranking outcome is claimed. The [title](https://developers.google.com/search/docs/appearance/title-link) and [snippet](https://developers.google.com/search/docs/appearance/snippet) review did not justify adding keyword paragraphs or enforcing an arbitrary character count. State-aware descriptions remain intact. Adding a bare cutoff date to snippets was deferred because a UTC source day can differ from the visitor-local day displayed on the page; no timezone assumption was introduced into that copy.
+
+**Validation:** All **224 tests**, the build and diff checks passed. New regressions verify matching visible/structured parents across all three stores and active/announced/ended trial states, actual reachability from the archive, canonical stability, homepage brand consistency and omission of URL metadata from local previews. A second independent render review confirmed all six real trial parents contain their game links and the homepage schema agrees with its canonical.
+
+Actual Chrome completed each of the six real trial → filtered archive → same trial round trips at **1440px, 768px, 390px and 320px**, with visible keyboard focus and no page errors or horizontal overflow. Four additional keep-detail checks confirmed their original store parents: **28 browser scenarios**. Long-title breadcrumb screenshots were inspected at desktop and narrow mobile sizes. The homepage H1 and two current claim actions remained unchanged; analytics were blocked.
+
+**Scope:** No offer data, source verification, local database or remote setting changed. No push, deployment, Search Console submission or public indexing validation occurred.
+
+**Commit message:** `Align trial breadcrumbs and declare the site name`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
