@@ -138,6 +138,20 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Preserve verified Steam updates during partial source failures`
 
+## 2026-12-03 · 09 · Help visitors recover from missing pages
+
+**Observed problem:** Unknown page and game URLs returned plain text with no navigation. [Google's HTTP status guidance](https://developers.google.com/crawling/docs/troubleshooting/http-status-codes) also distinguishes real missing pages from successful responses; a recovery design must preserve the correct status.
+
+**Changes:**
+
+- Render branded missing-page and missing-game messages with the existing navigation, footer, current-giveaway link and archive link.
+- Keep HTTP 404 for GET and HEAD, add noindex, and omit canonical/game structured data. Do not redirect unknown games to unrelated pages or treat expired known games as missing.
+- Serve ordinary missing pages without a database lookup. Preserve the existing machine-readable or plain-text error behavior of APIs, feeds, calendars and missing assets.
+
+**Validation:** Full suite: 79 tests passed; build and diff checks passed. Regression tests cover database failure, GET/HEAD behavior, continued 200 responses for expired known games, and unchanged non-page errors. Browser inspection at 1440px and 390px confirmed readable layout, no overflow or page errors, working recovery to the current list, and no analytics signals from the missing page.
+
+**Commit message:** `Add helpful recovery pages for missing game links`
+
 ## Next iteration candidates
 
 1. Audit current refresh and indexing behavior for reproducible gaps before expanding the interface.

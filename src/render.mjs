@@ -116,20 +116,21 @@ function navigation(page) {
     <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a></nav></div></header>`;
 }
 
-function shell({ body, page, title, description, origin, path, store = null, structured = null, image = '', imageAlt = '' }) {
-  const canonical = siteURL(path, origin);
+function shell({ body, page, title, description, origin, path, store = null, structured = null, image = '', imageAlt = '', indexable = true }) {
+  const canonical = indexable ? siteURL(path, origin) : '';
   const artwork = absoluteMedia(image, origin);
   const preview = canonical && (artwork || siteURL('/media/social-preview.png', origin));
   const previewAlt = artwork ? imageAlt : 'Dropweek: free games to keep on Steam, Epic, and GOG.';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#111318">
+${indexable ? '' : '<meta name="robots" content="noindex">'}
 ${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Dropweek">
 ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta property="og:image:alt" content="${escape(previewAlt)}">${artwork ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
-${structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=share-preview"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
+${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=not-found"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -457,4 +458,16 @@ export function renderVerification(origin = '') {
     <a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></article></div>`;
   return shell({body,page:'verification',origin,path:'/how-we-verify/',title:'How We Verify Free Game Giveaways | Dropweek',
     description:'See how Dropweek checks Steam, Epic and GOG free-to-keep offers, including sources, update timing, US store coverage and giveaway history.'});
+}
+
+export function renderNotFound(origin = '', kind = 'page') {
+  const game = kind === 'game';
+  const label = game ? 'Game' : 'Page';
+  const message = game ? 'We couldn’t find a tracked game at this address. Browse current giveaways or look up past offers in the archive.'
+    : 'This link doesn’t match a page on Dropweek. Browse current giveaways or look up past offers in the archive.';
+  const body = `<div class="wrap not-found-wrap"><section class="not-found" aria-labelledby="not-found-title">
+    <p class="hero-kicker">404</p><h1 id="not-found-title">${label} <em>not found</em></h1><p class="not-found-message">${message}</p>
+    <div class="actions"><a class="claim-button" href="/">Browse giveaways ${icon('arrow')}</a><a class="detail-link" href="/archive/">Search the archive ${icon('arrow')}</a></div>
+    </section></div>`;
+  return shell({body,page:'not-found',origin,path:'/',indexable:false,title:`${label} Not Found | Dropweek`,description:message});
 }

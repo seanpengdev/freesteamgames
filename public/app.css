@@ -200,6 +200,12 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .verification-page a{color:#ffb69b;text-decoration:underline;text-underline-offset:.18em}
 .verification-page a:hover{color:var(--text)}
 .verification-page>.detail-link{margin-top:1.6rem}
+.not-found-wrap{min-height:70vh;padding-block:clamp(3rem,7vw,6rem)}
+.not-found{max-width:46rem;border-top:3px solid var(--accent);padding-top:1.5rem}
+.not-found .hero-kicker{color:var(--accent);margin-bottom:.9rem}
+.not-found-message{max-width:38rem;margin-top:1.2rem;color:#cbd0d8;line-height:1.65}
+.not-found .actions{margin-top:1.5rem;gap:.75rem 1.3rem}
+.not-found .detail-link{margin-top:0}
 footer{border-top:1px solid var(--line);background:#101217}
 .footer-inner,.footer-inner>div{display:flex;align-items:center;gap:1.25rem}
 .footer-inner{padding:1.5rem 0;justify-content:space-between;color:var(--dim);font-size:.83rem}

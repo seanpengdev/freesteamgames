@@ -1,5 +1,5 @@
 import assets from 'dropweek:assets';
-import { renderArchive, renderGame, renderHome, renderVerification } from './render.mjs';
+import { renderArchive, renderGame, renderHome, renderVerification, renderNotFound } from './render.mjs';
 import { calendarFor, recentlyVerified, statusOf } from './events.mjs';
 import { giveawayFeed } from './feed.mjs';
 import { approveSteamOffer } from './refresh-core.mjs';
@@ -13,6 +13,19 @@ const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosnif
 
 function json(value, status = 200) {
   return Response.json(value, { status, headers: noCache });
+}
+
+function missingPage(request, origin, kind = 'page') {
+  return new Response(request.method === 'HEAD' ? null : renderNotFound(origin, kind), { status:404, headers:{
+    ...noCache, 'Content-Type':'text/html; charset=utf-8', 'X-Robots-Tag':'noindex',
+    'Referrer-Policy':'strict-origin-when-cross-origin'
+  } });
+}
+
+function isPagePath(path) {
+  // Keep missing APIs and assets machine-readable instead of returning a branded HTML document.
+  return !/^\/(?:api|ops|signals|calendar|fonts|media)(?:\/|$)/.test(path) &&
+    !path.split('/').some(segment => segment.includes('.'));
 }
 
 function nextChange(events, now) {
@@ -144,7 +157,9 @@ async function handle(request, env, ctx) {
   const calendar = /^\/calendar\/([a-z0-9-]{1,120})\.ics$/.exec(path);
   const detail = /^\/game\/([a-z0-9-]{1,180})\/$/.exec(path);
   const store = /^\/(steam|epic|gog)\/$/.exec(path)?.[1];
-  if (!detail && !store && !calendar && !['/', '/archive/', '/api/catalog', '/giveaways.xml', '/sitemap.xml'].includes(path)) return new Response(body('Page not found'),{status:404,headers:noCache});
+  if (!detail && !store && !calendar && !['/', '/archive/', '/api/catalog', '/giveaways.xml', '/sitemap.xml'].includes(path)) {
+    return isPagePath(path) ? missingPage(request, url.origin) : new Response(body('Page not found'),{status:404,headers:noCache});
+  }
   let state;
   try { state = await getState(env.DB); } catch { state = fallbackState(); }
   const catalog = {...state.catalog, refreshFailed:!state.ok};
@@ -179,7 +194,7 @@ async function handle(request, env, ctx) {
   if (detail) page = renderGame(catalog, now, url.origin, detail[1]);
   else if (path === '/archive/') page = renderArchive(catalog, now, url.origin, url.searchParams.get('type'));
   else page = renderHome(catalog, now, url.origin, store);
-  if (!page) return new Response(body('Game not found'), {status:404, headers:noCache});
+  if (!page) return missingPage(request, url.origin, 'game');
   const markup = page.replace('</head>', '<meta name="next-change" content="'+nextChange(catalog.events,now)+'"></head>');
   return new Response(body(markup), {headers:{...noCache,'Content-Type':'text/html; charset=utf-8',
     'Referrer-Policy':'strict-origin-when-cross-origin'}});
