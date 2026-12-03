@@ -199,7 +199,9 @@ const reviewedSummaries = new Map([
   ['steam:3333850', 'A team-based PvP game where squads of three build their abilities from items and battle rival teams while climbing the Tower.'],
   // Publisher launch article read at 2026-12-03T21:12:05Z:
   // https://iceberg-interactive.prezly.com/strange-antiquities-opens-its-doors-to-all-aspiring-thaumaturges-out-now-on-steam-egs-and-switch
-  ['epic:ca2e8ee2cacc4b69abd275a50422b010', 'Work behind the counter of an occult antiques shop in Undermere as an apprentice thaumaturge. Examine unusual relics and solve puzzles as visitors draw you into a branching mystery.'],
+  // Standalone play confirmed on the publisher page at 2026-12-03T21:54:09Z:
+  // https://www.iceberg-games.com/games/strange-antiquities/
+  ['epic:ca2e8ee2cacc4b69abd275a50422b010', 'Work behind the counter of an occult antiques shop in Undermere as an apprentice thaumaturge. Examine unusual relics and solve puzzles as visitors draw you into a branching mystery. You can start here without having played Strange Horticulture.'],
   // Official GOG response captured at 2026-12-03T21:01:02.124Z:
   // https://api.gog.com/products/1438770870?locale=en-US&expand=description
   ['gog:1438770870', 'During a severe storm in New York, army psychiatrist David McNamara investigates patients who cannot remember what happened to them. Explore locations and use dialogue icons to piece together their stories.']

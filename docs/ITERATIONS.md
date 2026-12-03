@@ -907,6 +907,24 @@ A separate read-only lifecycle audit passed **eight fixed-time in-memory scenari
 
 **Commit message:** `Link Steam trial guidance to the filtered archive`
 
+## 2026-12-04 · 52 · Answer the sequel question and measure font-loading tradeoffs
+
+**Content research and change:** Read [IndieGameBundles' temporarily-free category](https://www.indiegamebundles.com/category/free/temporarily-free/) at **2026-12-03 21:53:30 UTC**, then its Strange Antiquities and Overclocked articles at **21:53:44**; all returned HTTP 200. Its Strange Antiquities article raised a useful question not yet answered in our description: whether the earlier game is required. The [publisher's official game page](https://www.iceberg-games.com/games/strange-antiquities/), read successfully at **21:54:09**, explicitly says players need not have played Strange Horticulture. Add one original sentence to the existing About paragraph explaining that they can start here without it. The shared summary helper also supplies the same clarification to VideoGame.description. Record the new source alongside the existing launch-article citation; no new section or FAQ is needed.
+
+The competitor category is an article stream, mixing ended promotions, subscription offers and external keys. It yielded no additional eligible direct-store keep. One article claimed I Missed the Apocalypse would become paid later, but its [official Steam page](https://store.steampowered.com/app/4901850/I_Missed_the_Apocalypse/?cc=us&l=english), read at **21:54:07 UTC**, currently identifies it as Free To Play. A future pricing claim does not establish a normally paid game temporarily free now. Do not import it. Existing GOG tags mostly repeat our gameplay explanation; its two source release-date fields have unclear differing meanings, so neither was presented as a release date.
+
+**Separate loading experiment:** The current Worker bundle measured **779,633 bytes** uncompressed / **478,204 bytes** with local gzip, and the two font files total **59,376 bytes**. In six uncached Chrome Steam-page loads at 390px/1440px under simulated **150ms latency and 200,000 bytes/second download**, fonts were discovered after CSS and finished around 1.04–1.13 seconds. Layout shifts were small, around **0.0035 mobile / 0.0059 desktop**. Consulted [MDN's font-preload guidance](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preload) and [web.dev's font best practices](https://web.dev/articles/font-best-practices), including correct CORS matching and competition with other critical requests.
+
+A temporary local server then compared unchanged HTML, display-font preload and both-font preload under the same conditions, alternating the three variants for **18 loads** total. Median first-contentful-paint times were **572 / 696 / 848ms mobile** and **580 / 688 / 844ms desktop**, respectively. Preloads advanced font completion and reduced the already-small layout shifts but delayed first visible content. Each variant still requested each font only once. **Do not adopt the preload change.** The experiment modified only temporary response HTML; repository markup, CSS and loading behavior were never changed. These are controlled local measurements, not production Core Web Vitals or a claim about every network/browser.
+
+**Separate monitoring check:** Read-only fixed-time checks confirmed Arkheron's manual evidence changes from fresh to needs-review exactly at **2026-12-04 19:18:47.058 UTC**, even when automatic store health is independently healthy. Current store observations become operationally stale at **2026-12-04 00:00:58.323 UTC** without renewal. The manual audit CLI bases its exit code on the full summary, so the 100-item display limit cannot conceal a pending review. No monitoring defect was found and no monitoring code changed.
+
+**Content validation:** At a fixed time, exactly one game's visible About and structured description changed. The other **10 game pages**, homepage, RSS and catalogue were byte-for-byte unchanged. All **277 tests**, the build and diff checks passed. Chrome checked the final detail at **1440px, 768px, 390px and 320px**, including **eight normal/200% text layouts**, its original recommendation, claim action, guide, trailer and visible keyboard focus. No page errors or horizontal overflow occurred; desktop/mobile screenshots were inspected. No persistent test was added to mirror the sentence.
+
+**Scope:** One reviewed clarification, its source comment and this record. No giveaway observations were renewed, no database or remote state changed, and no push or deployment occurred.
+
+**Commit message:** `Clarify that Strange Antiquities needs no prior game`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
