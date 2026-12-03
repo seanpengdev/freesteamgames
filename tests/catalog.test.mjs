@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { refreshAllStores } from '../src/catalog.mjs';
 import { claimUrl, gamePath, persistGameSlugs } from '../src/games.mjs';
 import { statusOf } from '../src/events.mjs';
+import { renderHome } from '../src/render.mjs';
 
 test('game URLs survive a rename, regrouping by store, and another giveaway of the same product', () => {
   const first = { store:'gog', productId:'12', id:'first', title:'Bread & Fred' };
@@ -69,4 +70,55 @@ test('an official GOG banner can be withdrawn and reverified without losing its 
   assert.equal(restored.catalog.events[0].start,start);
   assert.equal(restored.catalog.events[0].gameSlug,initial.gameSlug);
   assert.equal(statusOf(restored.catalog.events[0], '2026-12-03T05:00:00Z'),'active');
+});
+
+test('partial Steam refreshes persist successful app checks and withdrawals while failed app evidence stays unchanged',async()=>{
+  const previous='2026-12-03T12:00:00.000Z';
+  const now=new Date('2026-12-03T13:00:00Z');
+  const end='2026-12-05T12:00:00.000Z';
+  const events=[123,456,789].map(appid=>({id:'known-'+appid,store:'steam',appid,title:'Game '+appid,category:'keep',
+    start:'2026-12-01T12:00:00.000Z',end,verifiedAt:previous,storeUrl:'https://store.steampowered.com/app/'+appid+'/'}));
+  const stores=Object.fromEntries(['steam','epic','gog'].map(store=>[store,{ok:true,checkedAt:previous,attemptedAt:previous}]));
+  const initial={events,stores,checkedAt:previous};
+  let failed=true;
+  const fetcher=async url=>{
+    if(url.includes('gamerpower.com')) return new Response(null,{status:failed ? 503 : 201});
+    if(url.includes('featuredcategories')) return Response.json({specials:{items:[]}});
+    if(url.includes('epicgames.com')) return Response.json({data:{Catalog:{searchStore:{elements:[]}}}});
+    if(url.includes('sections.gog.com')) return Response.json({config:{pageUrl:'/'},sections:[{sectionType:'HERO'}]});
+    const appid=Number(new URL(url).searchParams.get('appids') || new URL(url).pathname.split('/')[2]);
+    if(appid===789 && failed) return new Response(null,{status:503});
+    if(url.includes('appdetails')) return Response.json({[appid]:{success:true,data:{steam_appid:appid,name:'Game '+appid,type:'game',is_free:false}}});
+    const item={item_type:0,success:1,visible:1,id:appid,appid,name:'Game '+appid,
+      best_purchase_option:appid===123 && failed ? {final_price_in_cents:1499} :
+        {is_free_to_keep:1,final_price_in_cents:0,free_to_keep_ends:Date.parse(end)/1000}};
+    const props=JSON.stringify({rgPayloads:[{rgStoreItems:[item]}]}).replaceAll('"','&quot;');
+    return new Response('<div data-featuretarget="apppage-store-browse-cache" data-props="'+props+'"></div>');
+  };
+  const partial=await refreshAllStores({catalog:initial,now,fetcher,publishVerified:true});
+  const byId=id=>partial.catalog.events.find(event=>event.appid===id);
+  assert.equal(partial.ok,false);
+  assert.equal(partial.catalog.checkedAt,previous);
+  assert.equal(partial.catalog.stores.steam.ok,false);
+  assert.equal(partial.catalog.stores.steam.checkedAt,previous);
+  assert.equal(partial.catalog.stores.steam.lastErrors.length,2);
+  assert.equal(partial.catalog.stores.epic.checkedAt,now.toISOString());
+  assert.equal(byId(123).unconfirmedAt,now.toISOString());
+  assert.equal(byId(123).verifiedAt,previous);
+  assert.equal(byId(456).verifiedAt,now.toISOString());
+  assert.equal(byId(456).unconfirmedAt,undefined);
+  assert.equal(byId(789).verifiedAt,previous);
+  assert.equal(byId(789).unconfirmedAt,undefined);
+  const home=renderHome(partial.catalog,now,'https://dropweek.example');
+  assert.doesNotMatch(home,/data-event-id="known-123"/);
+  assert.match(home,/data-event-id="known-456"/);
+  assert.match(home,/Awaiting a fresh check from Steam/);
+  assert.deepEqual(initial.events,events);
+  assert.ok(initial.events.every(event=>!event.unconfirmedAt && event.verifiedAt===previous));
+  failed=false;
+  const recovered=await refreshAllStores({catalog:partial.catalog,now:new Date(+now+3600000),fetcher,publishVerified:true});
+  assert.equal(recovered.ok,true);
+  assert.equal(recovered.catalog.stores.steam.consecutiveFailures,0);
+  assert.deepEqual(recovered.catalog.events.map(event=>event.id),events.map(event=>event.id));
+  assert.ok(recovered.catalog.events.every(event=>!event.unconfirmedAt && event.verifiedAt==='2026-12-03T14:00:00.000Z'));
 });

@@ -123,6 +123,21 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add social previews and game breadcrumb metadata`
 
+## 2026-12-03 · 08 · Preserve successful Steam checks during partial failures
+
+**Reproduced defect:** A tracked Steam giveaway could lose its free license on the official store while an unrelated GamerPower request returned 503. The refresh generated the correct `unconfirmedAt`, then discarded it twice: once in the Steam refresh and again in the multi-store merger. The homepage could continue displaying the old Claim button until the old evidence expired.
+
+**Changes:**
+
+- Keep successful official rechecks of existing Steam games, including withdrawal of a previously verified license, even if discovery or another game check fails.
+- Preserve the original evidence for each game whose own store page or required metadata cannot be checked. Failed checks neither renew verification nor imply withdrawal.
+- Keep store-wide failure diagnostics and the previous complete-check timestamp. Existing games can have newer individual evidence while the source remains visibly degraded.
+- Preserve the separate publication policy: a partial Steam pass keeps newly verified games in the candidate queue instead of automatically publishing them.
+
+**Validation:** Full suite: 75 tests passed; build and diff checks passed. Regression coverage reproduces simultaneous discovery failure, official withdrawal, successful renewal, and failed individual checks, including the rendered Claim state. Recovery preserves campaign IDs and clears failure diagnostics. The scheduled Worker test confirms individual evidence updates survive persistence while the source reports failure. No live catalogue records or production state were changed for this test.
+
+**Commit message:** `Preserve verified Steam updates during partial source failures`
+
 ## Next iteration candidates
 
 1. Audit current refresh and indexing behavior for reproducible gaps before expanding the interface.

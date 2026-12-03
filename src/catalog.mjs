@@ -40,7 +40,11 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
   for (const [store, result] of Object.entries({ steam, epic, gog })) {
     const problems = result.status === 'rejected' ? [result.reason?.message || 'Source unavailable']
       : store === 'steam' ? result.value.errors : [];
-    if (store === 'steam' && result.status === 'fulfilled') candidates = result.value.candidates;
+    if (store === 'steam' && result.status === 'fulfilled') {
+      candidates = result.value.candidates;
+      // Steam checks each existing app independently, even when discovery fails.
+      offers.steam = result.value.catalog.events;
+    }
     const ok = problems.length === 0;
     const prior = stores[store];
     const failures = prior?.ok === false && Number.isSafeInteger(prior.consecutiveFailures) && prior.consecutiveFailures >= 0
@@ -55,7 +59,7 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
       lastErrors: ok ? [] : boundedErrors(problems)
     };
     errors.push(...problems.map(problem => STORE_NAMES[store] + ': ' + problem));
-    if (ok) offers[store] = store === 'steam' ? result.value.catalog.events : mergePromotions(offers[store], result.value, now);
+    if (ok && store !== 'steam') offers[store] = mergePromotions(offers[store], result.value, now);
   }
   const ok = errors.length === 0;
   const next = persistGameSlugs({ ...catalog, stores, checkedAt: ok ? checkedAt : catalog.checkedAt,

@@ -318,7 +318,9 @@ test('hourly Worker checks initialize D1, publish verified offers and keep them 
   assert.equal(failed.stores.steam.ok,false);
   assert.equal(failed.stores.gog.ok,true);
   assert.equal(failed.stores.epic.ok,true);
-  assert.deepEqual(failed.events,catalog.events);
+  const independentlyChecked=failed.events.find(event=>event.id===offer.id);
+  assert.equal(independentlyChecked.verifiedAt,new Date(scheduledTime+3_600_000).toISOString());
+  assert.deepEqual(failed.events.map(event=>event.id===offer.id ? {...event,verifiedAt:offer.verifiedAt} : event),catalog.events);
   const failedStatus=await (await call('/ops/status',{headers:{'X-Dropweek-Key':'test-key'}})).json();
   assert.equal(failedStatus.health.stores.steam.consecutiveFailures,1);
   assert.deepEqual(failedStatus.health.stores.steam.lastErrors,['www.gamerpower.com returned HTTP 503']);

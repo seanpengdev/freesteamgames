@@ -304,7 +304,10 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
       if (publishedApps.has(entry.appid)) queue.delete(entry.key);
     }
   }
-  // Preserve the published snapshot as a whole if any source/check failed.
-  return { catalog: ok ? { ...catalog, events, checkedAt: timestamp } : catalog,
+  // A failed discovery feed or unrelated app must not erase a successful official
+  // recheck. Failed app checks leave their own records untouched; only a complete
+  // pass advances the store timestamp or automatically publishes new offers.
+  const updated = ok || events.some((event, index) => event !== catalog.events[index]);
+  return { catalog: updated ? { ...catalog, events, checkedAt: ok ? timestamp : catalog.checkedAt } : catalog,
     candidates: [...queue.values()], ok, errors };
 }

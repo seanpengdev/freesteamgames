@@ -113,11 +113,43 @@ test('third-party keys, DLC and permanently free games are excluded', async () =
   }
 });
 
-test('unreachable sources preserve the entire last-known-good published snapshot', async () => {
+test('discovery failures retain independently verified existing offers without advancing the store check', async () => {
   const result = await refreshCatalog({catalog, now, fetcher:upstream({fail:true})});
   assert.equal(result.ok, false);
-  assert.equal(result.catalog, catalog);
+  assert.equal(result.catalog.checkedAt,catalog.checkedAt);
+  assert.equal(result.catalog.events[0].verifiedAt,now.toISOString());
+  assert.equal(catalog.events[0].verifiedAt,start);
   assert.equal(result.errors.length, 1);
+});
+
+test('an official withdrawal remains effective when an independent discovery source is unavailable', async () => {
+  const keep = {...trial,id:'existing-keep',category:'keep'};
+  const data = {...catalog,events:[keep]};
+  const item = {...storeItem,free_weekend:null,best_purchase_option:{final_price_in_cents:1499}};
+  const result = await refreshCatalog({catalog:data,now,fetcher:upstream({item,fail:true}),publishVerified:true});
+  assert.equal(result.ok,false);
+  assert.equal(result.catalog.checkedAt,data.checkedAt);
+  assert.equal(result.catalog.events[0].unconfirmedAt,now.toISOString());
+  assert.equal(result.catalog.events[0].verifiedAt,keep.verifiedAt);
+  assert.equal(keep.unconfirmedAt,undefined);
+});
+
+test('failed official page or metadata requests neither withdraw an offer nor renew its evidence', async () => {
+  for(const endpoint of ['page','metadata']) {
+    const normal=upstream();
+    const fetcher=url=>{
+      const isMeta=url.includes('appdetails');
+      const isPage=url.includes('store.steampowered.com/app/');
+      if ((endpoint === 'metadata' && isMeta) || (endpoint === 'page' && isPage)) return new Response(null,{status:503});
+      return normal(url);
+    };
+    const result=await refreshCatalog({catalog,now,fetcher});
+    assert.equal(result.ok,false);
+    assert.equal(result.catalog,catalog);
+    assert.equal(result.catalog.events[0].verifiedAt,start);
+    assert.equal(result.catalog.events[0].unconfirmedAt,undefined);
+    assert.equal(result.errors.length,1);
+  }
 });
 
 test('publisher-specific records retain the evidence timestamp from their individual review', async () => {
