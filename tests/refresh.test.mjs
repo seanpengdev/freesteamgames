@@ -97,7 +97,7 @@ test('automatic publication ignores saved proposals, conditional licenses and pa
     candidates: [{ key: 'steam-1151340', appid: 1151340, proposal: trial }] };
   for (const eligibility of [{ recurrence_info: { billing_period: 1 } }, { is_commercial_license: 1 },
     { must_purchase_as_set: 1 }, { free_with_master_sub_appid: 1 }, { included_game_count: 0 },
-    { is_free_to_keep: '0' }, { final_price_in_cents: '' }, { free_to_keep_ends: epoch(start) }]) {
+    { is_free_to_keep: '0' }, { final_price_in_cents: '1499' }, { free_to_keep_ends: epoch(start) }]) {
     const item = { ...storeItem, free_weekend: null, best_purchase_option: { ...option, ...eligibility } };
     const refresh = await refreshCatalog({ ...input, fetcher: upstream({ item }) });
     assert.deepEqual(refresh.catalog.events, []);

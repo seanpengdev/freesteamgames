@@ -529,9 +529,30 @@ All **230 tests**, the build and diff checks passed. The restarted local Worker 
 
 **Commit message:** `Prevent repeated Steam discovery leads from starving retries`
 
+## 2026-12-04 · 30 · Preserve Steam evidence when official responses are incomplete
+
+**Reproduced reliability defect:** A matching Steam page without `visible`, or an HTTP 200 metadata response with a missing/wrong `steam_appid`, was treated like an explicit withdrawal. The refresh returned success, advanced the store check and added `unconfirmedAt` to an existing offer. Independent inspection found the same failure for trial windows with another app ID or missing/contradictory dates, and for malformed license conditions. These are different from an HTTP request failure, which already retained previous evidence.
+
+**Official format check:** Saved two successful responses from the [Fallout 76 US Steam page](https://store.steampowered.com/app/1151340/?cc=US&l=english) and [app-details endpoint](https://store.steampowered.com/api/appdetails?appids=1151340&cc=US&l=english), with capture timestamp **2026-12-03 18:36:03.759 UTC**. The real page uses numeric success/visibility, nullable country restriction, a trial with valid epoch dates and a nullable related app ID, empty purchase-options arrays and nullable free-license fields. Metadata uses a numeric game ID, string type and boolean `is_free`. This was a parser investigation; the saved catalogue was not reverified or updated.
+
+**Changes:**
+
+- Validate identity and required metadata before deciding whether a product is ineligible. Unknown visibility, malformed restriction flags, missing/contradictory app identity or missing type/name/payment classification now fail the check. Source IDs and parent-game references no longer accept booleans as numeric IDs.
+- Validate a supplied trial object's identity and ordered start/end dates. Missing or contradictory trial evidence fails the check; valid active/expired windows and ordinary absent/null optional fields keep their existing meanings.
+- Distinguish missing free-license prices, deadlines or conditions from explicit negative evidence. Preserve zero prices, false/zero conditions and the observed null defaults. Known positive prices, bundles, parent-game dependencies, recurring/commercial licenses, sets and counts other than one still exclude the offer.
+- Keep the existing failure path: retain the original offer and its verification timestamp, report the source problem, and preserve independent successful app checks. Unknown evidence cannot automatically publish a new game or pass explicit approval.
+
+**Validation:** Six new behavior tests produced **five failures and one pass** against the fixed pre-change source, then all passed with the final implementation. Their variants cover missing/mismatched identity, visibility, trial windows, minimum publication metadata, parent IDs, free-license prices/deadlines/conditions, explicit-negative controls, discovery/approval and partial success across two apps. The old conditional-license test's empty-price example was replaced with an explicit positive price; the empty price now has its own required failure-and-retention assertion instead of being silently treated as a withdrawal.
+
+All **236 tests**, the build and diff checks passed. The final parser replayed the captured real Steam responses offline and correctly recognized Fallout 76's **December 2–9 trial**, Windows facts and **8 GB RAM / 96 GB storage** requirements, without saving that result. Independent review confirmed the identified gaps were closed and valid real null/zero values remained supported. No frontend behavior or styling changed; local homepage/feed/sitemap smoke checks retained the existing **two claims**, **two feed items** and **16 sitemap URLs**.
+
+**Scope:** Only the two format-check requests contacted Steam; all fault-injection scenarios used offline fixtures. No live offer, source timestamp, local database content, remote setting, push or deployment changed.
+
+**Commit message:** `Preserve Steam offer evidence when source responses are incomplete`
+
 ## Next iteration candidates
 
-1. Distinguish incomplete Steam visibility/identity responses from explicit ineligibility, preserving older evidence when the source cannot establish a matching result. Keep discovery and announcement coverage tied to actual source changes.
+1. Review the reproduced publisher-verified keep overlap: an old publisher record must not silently suppress a newly verified store-license proposal. Keep discovery and announcement coverage tied to actual source changes.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

@@ -46,14 +46,28 @@ async function request(url, fetcher, headers) {
   return response;
 }
 
+function flag(value) {
+  return value === true || value === 1 ? true : value === false || value === 0 ? false : null;
+}
+
+function object(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function sourceInteger(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value))) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= 0 ? number : null;
+}
+
 function steamRecord(html, appid) {
   const tag = html.match(/<div\b[^>]*\bdata-featuretarget="apppage-store-browse-cache"[^>]*>/i)?.[0];
   const raw = tag?.match(/\bdata-props="([^"]*)"/i)?.[1];
   if (!raw) throw new Error(`Steam store evidence unavailable for app ${appid}`);
   const payload = JSON.parse(unescapeHTML(raw));
   const items = (payload.rgPayloads || []).flatMap(group => group.rgStoreItems || []);
-  const game = items.find(item => Number(item.appid) === appid && Number(item.id) === appid && item.item_type === 0);
-  if (!game || !game.success) throw new Error(`Steam returned no matching store item for app ${appid}`);
+  const game = items.find(item => sourceInteger(item?.appid) === appid && sourceInteger(item?.id) === appid && item.item_type === 0);
+  if (!game || flag(game.success) !== true) throw new Error(`Steam returned no matching store item for app ${appid}`);
   return game;
 }
 
@@ -62,19 +76,41 @@ function offerTimes(item, now) {
   const weekend = item.free_weekend;
   const start = instant(weekend?.start_time);
   const end = instant(weekend?.end_time);
-  if (weekend && (!weekend.appid || Number(weekend.appid) === Number(item.appid)) && start && end &&
-      Date.parse(start) <= now.getTime() && Date.parse(end) > now.getTime()) {
-    offers.push({ category: 'trial', start, end });
+  if (weekend != null) {
+    const relatedApp = weekend.appid == null || weekend.appid === 0 ? Number(item.appid) : sourceInteger(weekend.appid);
+    if (!object(weekend) || relatedApp !== Number(item.appid) || !start || !end || Date.parse(start) >= Date.parse(end)) {
+      throw new Error(`Steam trial evidence incomplete or mismatched for app ${item.appid}`);
+    }
+    if (Date.parse(start) <= now.getTime() && Date.parse(end) > now.getTime()) offers.push({ category: 'trial', start, end });
   }
 
+  if (item.purchase_options != null && (!Array.isArray(item.purchase_options) || item.purchase_options.some(option => !object(option)))) {
+    throw new Error(`Steam purchase options unavailable for app ${item.appid}`);
+  }
   const options = [item.best_purchase_option, ...(item.purchase_options || []), item.self_purchase_option];
   for (const option of options) {
-    if (Number(option?.is_free_to_keep) !== 1 || option.bundleid || option.free_with_master_sub_appid ||
-        option.is_commercial_license || option.recurrence_info || option.must_purchase_as_set ||
-        ![0, '0'].includes(option.final_price_in_cents) || Number(option.included_game_count ?? 1) !== 1) continue;
+    if (option == null) continue;
+    if (!object(option)) throw new Error(`Steam purchase option unavailable for app ${item.appid}`);
+    const keep = option.is_free_to_keep;
+    if (keep != null && ![false, true, 0, 1, '0', '1'].includes(keep)) {
+      throw new Error(`Steam free-license evidence unavailable for app ${item.appid}`);
+    }
+    if (Number(keep) !== 1) continue;
+    const conditions = [option.is_commercial_license, option.must_purchase_as_set].map(value => value == null ? false : flag(value));
+    const dependencies = [option.bundleid, option.free_with_master_sub_appid].map(value => value == null ? 0 : sourceInteger(value));
+    const count = option.included_game_count == null ? 1 : sourceInteger(option.included_game_count);
+    if (conditions.includes(true) || dependencies.some(value => value > 0) || object(option.recurrence_info) ||
+        (count !== null && count !== 1)) continue;
+    if (conditions.includes(null) || dependencies.includes(null) || count === null || option.recurrence_info != null) {
+      throw new Error(`Steam free-license conditions unavailable for app ${item.appid}`);
+    }
+    const price = sourceInteger(option.final_price_in_cents);
+    if (price === null) throw new Error(`Steam free-license price unavailable for app ${item.appid}`);
+    if (price > 0) continue;
     // An ordinary sale can end after the free license expires. Only this promotion field is used.
     const claimEnd = instant(option.free_to_keep_ends);
-    if (claimEnd && Date.parse(claimEnd) > now.getTime()) {
+    if (!claimEnd) throw new Error(`Steam free-license deadline unavailable for app ${item.appid}`);
+    if (Date.parse(claimEnd) > now.getTime()) {
       offers.push({ category: 'keep', start: now.toISOString(), startEvidence: 'first-verified', end: claimEnd });
       break;
     }
@@ -153,18 +189,33 @@ async function inspect(appid, now, fetcher) {
     'Cookie': 'birthtime=0; lastagecheckage=1-January-1970; mature_content=1'
   });
   const item = steamRecord(await page.text(), appid);
-  if (!item.visible || item.unvailable_for_country_restriction || item.unavailable_for_country_restriction) {
+  const visible = flag(item.visible);
+  const restrictions = [item.unvailable_for_country_restriction, item.unavailable_for_country_restriction];
+  if (visible === false || restrictions.some(value => flag(value) === true)) {
     return { title: item.name, proposals: [] };
+  }
+  if (visible !== true || restrictions.some(value => value != null && flag(value) === null)) {
+    throw new Error(`Steam visibility evidence unavailable for app ${appid}`);
   }
   const windows = offerTimes(item, now);
   if (!windows.length) return { title: item.name, proposals: [] };
   const meta = await (await request(store + '/api/appdetails?appids=' + appid + '&cc=US&l=english', fetcher)).json();
-  const details = meta[appid]?.data;
-  if (!meta[appid]?.success || !details) throw new Error(`Steam app metadata unavailable for app ${appid}`);
-  if (details.type !== 'game' || details.fullgame || details.steam_appid !== appid ||
-      (details.is_free && !windows.some(window => window.category === 'keep'))) {
-    return { title: item.name, proposals: [] };
+  const details = meta?.[appid]?.data;
+  if (flag(meta?.[appid]?.success) !== true || !object(details) || details.steam_appid !== appid ||
+      typeof details.type !== 'string' || !details.type.trim() || details.type !== details.type.trim()) {
+    throw new Error(`Steam app metadata incomplete or mismatched for app ${appid}`);
   }
+  if (details.type !== 'game') return { title:item.name, proposals:[] };
+  if (details.fullgame != null) {
+    if (!object(details.fullgame) || !(sourceInteger(details.fullgame.appid) > 0)) {
+      throw new Error(`Steam parent-game metadata unavailable for app ${appid}`);
+    }
+    return { title:item.name, proposals:[] };
+  }
+  if (typeof details.name !== 'string' || !details.name.trim() || typeof details.is_free !== 'boolean') {
+    throw new Error(`Steam base-game metadata unavailable for app ${appid}`);
+  }
+  if (details.is_free && !windows.some(window => window.category === 'keep')) return { title:item.name, proposals:[] };
   const proposals = windows.map(window => ({
     id: `steam-${appid}-${window.category}-${window.start.slice(0, 10)}`,
     appid, title: details.name, ...window, region: 'US',
