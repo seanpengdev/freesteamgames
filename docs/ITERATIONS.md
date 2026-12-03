@@ -1045,6 +1045,24 @@ After rebuilding/restarting, the actual preview returned 200 for the homepage, a
 
 **Commit message:** `Describe linked artwork and refresh current giveaways`
 
+## 2026-12-04 · 60 · Retain official Steam extensions discovered after a recorded deadline
+
+**Reproduced defect:** A saved Steam trial ended at noon. An independent lead caused a real-format official inspection at exactly that old deadline (or afterward), returning the same start and a new future end for a paid base game. Both official requests succeeded, but the old record was outside the scheduled `tracked` set. The matching proposal was then excluded from new candidates, so the refresh reported success, discarded the candidate and left the page ended with no Play action. The same inspection one millisecond before the old deadline worked; explicit approval also worked. This was reproduced with in-memory responses, not an assertion that a currently tracked live game actually received an extension.
+
+**Change:** For an app that is actually inspected, save a positive official proposal matching an existing campaign even when that record was not originally due for polling. Continue applying negative/unconfirmed results only to the original tracked set. Unmatched historical records and publisher-specific access stay untouched. No additional historical apps are scheduled for requests. A closed trial requires an explicit, time-zoned start matching the same instant before it can be extended; a different start on the same calendar day creates its own campaign and preserves the old history. Equivalent timezone representations match, but a date-only start does not invent a midnight start time.
+
+**Compatibility review:** Independent review caught an over-restriction in the first patch: checking only `end > now` treated unknown-end or still-uncertain date-only legacy windows as closed. Use the existing `statusOf` classification so their original same-day correction behavior remains, including Pacific end-day boundaries. Once a date-only window is actually ended, a different precise start creates a new record. This shares the site's date interpretation instead of introducing another UTC-only cutoff.
+
+**Regression validation:** Seven initial tests produced **four failures and three passing controls** against the original code. Two additional parameterized tests reproduced the intermediate legacy-window regression and check timezone/date-only start distinctions. All **nine focused tests** now pass, covering exact deadline boundaries through explicit discovery and saved queues, no extra polling without a lead, negative official responses, same-day new campaigns, publisher isolation in both record orders, independent success during a discovery-source failure, current-window corrections and five legacy/date cases. All **309 tests**, the build and diff checks passed. Successful updates keep the campaign's ID/recommendation and game URL; rendered trials have one Play action and no Claim action.
+
+**Saved-source replay:** Replayed all **ten actual HTTP 200 responses** captured at **2026-12-03 23:03:37.252 UTC** through the full three-store refresher without network or file-catalogue writes. The unmodified before-state reproduced the current saved catalogue exactly. A second in-memory variant changed only Fallout's earlier stored deadline to the check instant; the same official response then correctly restored its verified window, again producing the exact current catalogue. Both passes retained two homepage/RSS keeps and one Fallout trial action. These are offline checks, not renewed observations or a report of an actual Fallout extension.
+
+**Other audit results:** Eight separate offline Epic/GOG checks covered saved-response replays, the earlier real GOG failure/recovery, valid product/title changes, withdrawal/restoration and adjacent Epic windows. Existing identity/history behavior held; no change to those adapters was warranted. The latest actual official observations remain **23:03:37.252 UTC**.
+
+**Scope:** Steam matching/update logic, nine regression tests, maintenance notes and this log. Current catalogue, candidate queue, source observations, page templates and database remain unchanged. No push or deployment occurred.
+
+**Commit message:** `Preserve Steam trial extensions discovered after expiry`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
@@ -1052,3 +1070,4 @@ After rebuilding/restarting, the actual preview returned 200 for the homepage, a
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
 5. Use actual image requests for newly tracked games to decide whether more verified full/thumbnail pairs are worthwhile. Check decoded widths and image identity before adding a responsive profile.
+6. Check local CLI intent handling for empty/invalid app IDs and mixed approval/discovery arguments; establish actual preflight behavior before changing it.

@@ -1,3 +1,5 @@
+import { statusOf } from './events.mjs';
+
 const store = 'https://store.steampowered.com';
 const giveawayFeed = 'https://www.gamerpower.com/api/giveaways?platform=steam&type=game';
 const steamFeatured = store + '/api/featuredcategories/?cc=US&l=english';
@@ -258,7 +260,13 @@ function nearestWindow(catalog, proposal, now) {
     if (event.verificationMethod === 'publisher') return false;
     if (Number(event.appid) !== proposal.appid || event.category !== proposal.category) return false;
     if (event.end && Date.parse(event.end) === Date.parse(proposal.end)) return true;
-    if (proposal.category === 'trial') return event.start?.slice(0, 10) === proposal.start.slice(0, 10);
+    if (proposal.category === 'trial') {
+      const sameStart = typeof event.start === 'string' && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(event.start) &&
+        Date.parse(event.start) === Date.parse(proposal.start);
+      // A closed trial needs the same precise start to establish an extension.
+      // A later trial on the same calendar day must keep its own history.
+      return sameStart || (statusOf(event, now) !== 'ended' && event.start?.slice(0, 10) === proposal.start.slice(0, 10));
+    }
     return (event.end && Date.parse(event.end) > now.getTime()) ||
       (!event.end && event.endDate && event.endDate >= now.toISOString().slice(0, 10));
   });
@@ -444,9 +452,12 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
   for (const appid of appids) {
     try {
       const { proposals, title } = await inspect(appid, now, fetcher);
-      for (const current of tracked.filter(event => Number(event.appid) === appid)) {
+      for (const current of catalog.events.filter(event => Number(event.appid) === appid)) {
         const index = events.findIndex(event => event.id === current.id);
         const offer = proposals.find(entry => entry.category === current.category && nearestWindow(catalog, entry, now)?.id === current.id);
+        // Discovery may recheck an app after its recorded deadline. Preserve a
+        // verified extension even though that old record was not due for polling.
+        if (!offer && !tracked.includes(current)) continue;
         events[index] = offer ? updateVerified(current, offer) :
           { ...current, unconfirmedAt: current.unconfirmedAt || timestamp };
       }
