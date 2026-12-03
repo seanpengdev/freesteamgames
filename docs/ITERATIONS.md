@@ -603,9 +603,29 @@ Normal desktop/mobile and enlarged tablet/mobile screenshots were inspected with
 
 **Commit message:** `Link ended game pages directly to offer history`
 
+## 2026-12-04 · 34 · Explain the Friend Pass entry point while its trial evidence is valid
+
+**Finding and official evidence:** The content audit found that Arkheron's current trial detail never named **Friend Pass**, although the saved publisher announcement described that access method. The [publisher announcement](https://www.arkheron.com/en_US/news/play-arkheron-free-with-friend-pass/) was read successfully at **2026-12-03 19:18:21.888 UTC** and still states that Friend Pass free play extends through December 20. The [US English Steam product page](https://store.steampowered.com/app/3333850/?cc=US&l=english) was read successfully at **19:18:47.058 UTC**; it shows a **Download Arkheron Friend Pass** heading with a Download action for app 4251130, alongside paid base-game purchase options. Both HTTP 200 responses were saved under the ignored local runtime directory. No download, installation or account action was performed.
+
+**Changes:**
+
+- Record a concise, manually reviewed `accessInstructions` note on this publisher campaign, identifying the exact Steam heading and Download action. Complete the manual campaign recheck at **19:18:47.058 UTC**; retain its existing ID, product, source, dates and unknown deadline hour. This moves its independent manual-review deadline to **2026-12-04 19:18:47.058 UTC**, without advancing automatic store checks or other game evidence.
+- Display the note only on an active publisher trial's detail page with a valid publisher source. Keep it out of evergreen game descriptions, VideoGame data, homepage listings and the archive. The site's current giveaway list remains limited to free-to-keep games.
+- Remove access notes alongside their play/instruction actions at the offer deadline, evidence-refresh boundary or detected clock change, including before a replacement document loads. Keep historical source links available. Update the script cache key and document the maintenance rule.
+
+**Validation:** Three new rendering behavior tests cover HTML escaping, source/status restrictions, unchanged structured summaries and detail-only display. The existing browser-clock harness now matches individual selector groups and checks access-note lifecycle; a new case verifies that a single offer's deadline does not remove another offer's instructions. All **248 tests**, the build and diff checks passed.
+
+Actual Chrome checked the live detail at **1440px, 768px, 390px and 320px**, with visible keyboard focus, loaded artwork and no horizontal overflow or page errors. Desktop/mobile screenshots were inspected. Two isolated browser fixtures crossed an exact deadline and a date-only trial's verification expiry: before-unload observations confirmed that notes and actions were removed before navigation, and the replacement retained the history source. These fixtures did not enter the saved catalogue. The actual homepage still has two claim actions, and the Arkheron VideoGame description remains evergreen.
+
+**Scope:** This is a manually sourced access clarification and one publisher recheck, not an automated renewal or a new free-to-keep offer. No automatic catalogue refresh, database overwrite, push or deployment occurred.
+
+**Commit message:** `Clarify publisher trial access and expire its instructions`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
+5. Investigate the reproduced Epic incomplete-response case: removing `isCodeRedemptionOnly` or `tags` from an otherwise valid current giveaway marks the source healthy while withdrawing the saved offer. Missing price evidence is already handled separately; extend the distinction only with grounded eligibility checks and regressions.
+6. Investigate GOG campaign identity across ended promotions. An offline sequence of giveaway → ended and absent → same product/section returning overwrites the first deadline and retains its old first-verification start. This is a reproduced conditional scenario; actual live reuse of that product/section combination has not been established.

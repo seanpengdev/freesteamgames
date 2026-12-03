@@ -95,7 +95,7 @@
       "summary": "Climb a shifting tower with your squad. Download the free Friend Pass on Steam to play every mode during the event.",
       "sourceUrl": "https://www.arkheron.com/en_US/news/play-arkheron-free-with-friend-pass/",
       "storeUrl": "https://store.steampowered.com/app/3333850/?cc=us",
-      "verifiedAt": "2026-12-03T08:27:08Z",
+      "verifiedAt": "2026-12-03T19:18:47.058Z",
       "image": "/media/arkheron.webp",
       "region": "US",
       "endDate": "2026-12-20",
@@ -103,7 +103,8 @@
       "steamAnnouncementUrl": "https://store.steampowered.com/news/app/3333850/view/699909037811040757",
       "gameSlug": "arkheron",
       "store": "steam",
-      "productId": "3333850"
+      "productId": "3333850",
+      "accessInstructions": "On Steam, select Download under “Download Arkheron Friend Pass”."
     },
     {
       "id": "mistfall-hunter-2026-11",

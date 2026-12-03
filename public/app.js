@@ -78,7 +78,7 @@
       if (remaining <= 0) {
         timer.textContent = 'Ended';
         const offer = timer.closest('[data-category]');
-        offer?.querySelectorAll('[data-offer-action], [data-steam], [download]').forEach(link => link.remove());
+        offer?.querySelectorAll('[data-offer-action], [data-steam], [download], [data-access-instructions]').forEach(element => element.remove());
         for (const guide of all('[data-claim-guide]')) {
           if (guide.dataset.claimGuide === offer?.dataset.eventId) guide.remove();
         }
@@ -110,7 +110,7 @@
     if ((clockChanged || (Number.isFinite(boundary) && now >= boundary)) && !refreshing) {
       refreshing = true;
       // The old classifications cannot authorize a claim while reloading.
-      all('[data-offer-action], [data-steam], [download], [data-claim-guide]').forEach(element => element.remove());
+      all('[data-offer-action], [data-steam], [download], [data-claim-guide], [data-access-instructions]').forEach(element => element.remove());
       // A paused monotonic clock cannot establish whether the ratings are fresh.
       if (clockChanged) all('[data-review-expires]').forEach(element => element.remove());
       if (clockChanged) all('[data-reveal-expires]').forEach(removeReveal);

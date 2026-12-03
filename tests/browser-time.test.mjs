@@ -14,12 +14,21 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
   const listeners = {}, windowListeners = {};
   const removable = extra => ({removed:false, remove() {this.removed = true;}, ...extra});
   const claim = removable({}), instructions = removable({});
+  const accessNote = removable({}), otherAccessNote = removable({});
   const liveStatus = removable({});
   const guide = removable({dataset:{claimGuide:'offer'}});
   const review = removable({dataset:{reviewExpires:iso(stamp+60_000)}});
   const reveal = removable({dataset:{revealExpires:iso(stamp+60_000)},closest:()=>revealSection});
   const revealSection = removable({querySelector:()=>otherUpcoming ? {} : reveal.removed ? null : reveal});
-  const offer = {dataset:{eventId:'offer'}, querySelectorAll:()=>[claim,instructions].filter(el=>!el.removed)};
+  const actionNodes = (selector, global = false) => {
+    const selectors = selector.split(',').map(value => value.trim());
+    return [
+      ...(selectors.includes('[data-offer-action]') ? [claim,instructions] : []),
+      ...(selectors.includes('[data-access-instructions]') ? (global ? [accessNote,otherAccessNote] : [accessNote]) : []),
+      ...(global && selectors.includes('[data-claim-guide]') ? [guide] : [])
+    ].filter(element => !element.removed);
+  };
+  const offer = {dataset:{eventId:'offer'}, querySelectorAll:selector=>actionNodes(selector)};
   const timer = {dataset:{countdown:iso(deadline)}, textContent:'', closest:()=>offer};
   const guides = {hidden:false, querySelector:()=>guide.removed ? null : guide};
   const document = {
@@ -36,9 +45,7 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
       if (selector === '[data-review-expires]') return review.removed ? [] : [review];
       if (selector === '[data-reveal-expires]') return reveal.removed ? [] : [reveal];
       if (selector === '[data-claim-guide]') return guide.removed ? [] : [guide];
-      if (selector === '[data-offer-action], [data-steam], [download], [data-claim-guide]')
-        return [claim,instructions,guide].filter(el=>!el.removed);
-      return [];
+      return actionNodes(selector, true);
     },
     addEventListener:(type,listener)=>{listeners[type] = listener;}
   };
@@ -53,7 +60,7 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
     window:{addEventListener:(type,listener)=>{windowListeners[type] = listener;}},
     setInterval:callback=>{interval = callback;}
   });
-  return {claim,instructions,guide,guides,timer,document,review,liveStatus,reveal,revealSection,
+  return {claim,instructions,accessNote,otherAccessNote,guide,guides,timer,document,review,liveStatus,reveal,revealSection,
     get reloads() {return reloads;},
     advance(ms) {wall += ms; monotonic += ms;},
     moveWall(ms) {wall += ms;},
@@ -69,9 +76,11 @@ test('server-aligned countdowns ignore initial system clock skew in both directi
     assert.equal(page.reloads, 0, String(skew));
     assert.equal(page.timer.textContent, '1h 0m left');
     assert.equal(page.claim.removed, false);
+    assert.equal(page.accessNote.removed, false);
     page.advance(15 * 60_000); page.tick();
     assert.equal(page.timer.textContent, '45m left');
     assert.equal(page.reloads, 0);
+    assert.equal(page.accessNote.removed, false);
   }
 });
 
@@ -85,6 +94,7 @@ test('navigation timing includes delayed script execution without mistaking it f
   assert.equal(page.reloads, 1);
   assert.equal(page.claim.removed, true);
   assert.equal(page.instructions.removed, true);
+  assert.equal(page.accessNote.removed, true);
   assert.equal(page.guide.removed, true);
   assert.equal(page.guides.hidden, true);
   page.tick(); assert.equal(page.reloads, 1);
@@ -94,10 +104,24 @@ test('a verification or source boundary withdraws old actions while the server p
   const page = browser({boundary:iso(stamp + 60_000)});
   page.advance(59_999); page.tick();
   assert.equal(page.reloads, 0); assert.equal(page.claim.removed, false);
+  assert.equal(page.accessNote.removed, false); assert.equal(page.otherAccessNote.removed, false);
   page.advance(1); page.tick();
   assert.equal(page.reloads, 1); assert.equal(page.claim.removed, true);
+  assert.equal(page.accessNote.removed, true); assert.equal(page.otherAccessNote.removed, true);
   assert.equal(page.guide.removed, true); assert.equal(page.guides.hidden, true);
   assert.notEqual(page.timer.textContent, 'Ended');
+});
+
+test('an offer deadline removes only its access instructions before any global reload', () => {
+  const page = browser({deadline:stamp + 60_000, boundary:iso(stamp + hour)});
+  page.advance(59_999); page.tick();
+  assert.equal(page.claim.removed, false); assert.equal(page.accessNote.removed, false);
+  page.advance(1); page.tick();
+  assert.equal(page.timer.textContent, 'Ended');
+  assert.equal(page.claim.removed, true); assert.equal(page.instructions.removed, true);
+  assert.equal(page.accessNote.removed, true);
+  assert.equal(page.otherAccessNote.removed, false, 'another offer retains its own access instructions');
+  assert.equal(page.reloads, 0);
 });
 
 test('expired review numbers are removed without withdrawing a still-valid giveaway',()=>{
@@ -105,6 +129,7 @@ test('expired review numbers are removed without withdrawing a still-valid givea
   assert.equal(page.review.removed,false);
   page.advance(60_000);page.tick();
   assert.equal(page.review.removed,true);assert.equal(page.claim.removed,false);
+  assert.equal(page.accessNote.removed,false);
   assert.equal(page.reloads,0);
 });
 
@@ -125,6 +150,7 @@ test('expired reveal rows leave other announcements and current claims intact',(
     assert.equal(page.reveal.removed,true);
     assert.equal(page.revealSection.removed,!otherUpcoming);
     assert.equal(page.claim.removed,false);assert.equal(page.reloads,0);
+    assert.equal(page.accessNote.removed,false);
   }
 });
 
@@ -132,6 +158,7 @@ test('a wall clock correction requests one fresh page and cannot recreate the in
   for (const adjustment of [-2 * hour, 2 * hour]) {
     const page = browser(); page.moveWall(adjustment); page.tick();
     assert.equal(page.reloads, 1); assert.equal(page.claim.removed, true);
+    assert.equal(page.accessNote.removed, true); assert.equal(page.otherAccessNote.removed, true);
     assert.equal(page.review.removed, true);
     assert.equal(page.reveal.removed, true);
     page.tick(); page.visible(); page.pageshow(true);
@@ -139,6 +166,7 @@ test('a wall clock correction requests one fresh page and cannot recreate the in
     const freshPage = browser({skew:adjustment});
     assert.equal(freshPage.reloads, 0);
     assert.equal(freshPage.claim.removed, false);
+    assert.equal(freshPage.accessNote.removed, false);
   }
 });
 
@@ -149,6 +177,7 @@ test('visibility and restored-page events recover when a monotonic clock paused 
     assert.equal(page.reloads, 0);
     restore(page);
     assert.equal(page.reloads, 1); assert.equal(page.claim.removed, true);
+    assert.equal(page.accessNote.removed, true);
     assert.equal(page.review.removed, true);
   }
   const activeClock = browser(); activeClock.document.hidden = true;
