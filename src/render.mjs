@@ -1,4 +1,4 @@
-import { recentlyVerified, statusOf } from './events.mjs';
+import { recentlyVerified, statusOf, preferSteamKeepOffers } from './events.mjs';
 import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
 import { gameFactsFor, gameRequirementsFor, gameSummaryFor } from './game-info.mjs';
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
@@ -314,7 +314,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
   const stores = store ? [store] : Object.keys(STORE_NAMES);
   const available = new Map();
   const ended = [], upcoming = [], unconfirmed = [];
-  const events = (catalog.events || []).filter(event => event.category === 'keep' && stores.includes(storeOf(event)));
+  const events = preferSteamKeepOffers(catalog.events || [],now).filter(event => event.category === 'keep' && stores.includes(storeOf(event)));
   for (const event of events.sort(closingSoon)) {
     const state = displayState(event, now);
     if (state === 'active') {
@@ -361,11 +361,11 @@ function historyEntry(event, now) {
     <div class="timeline-dates">${event.start ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Start'} ${localTime(event.start, true)}</span>` : ''}
     ${end ? `<span>End ${localTime(end, true)}</span>` : '<span>End time unannounced</span>'}</div>
     ${status === 'announcement-ended' ? '<p class="announcement-note">Claim availability was never verified during this window.</p>' : ''}
-    ${url ? `<a class="evidence-link" href="${url}">${icon('link')}${event.verificationMethod === 'publisher' ? 'Publisher’s trial instructions' : 'Official source'}</a>` : ''}</li>`;
+    ${url ? `<a class="evidence-link" href="${url}">${icon('link')}${event.verificationMethod === 'publisher' ? (event.category === 'trial' ? 'Publisher’s trial instructions' : 'Publisher announcement') : 'Official source'}</a>` : ''}</li>`;
 }
 
 function currentAlternatives(catalog, now, slug, preferredStore) {
-  const candidates = (catalog.events || []).filter(event => storeOf(event) && event.category === 'keep' &&
+  const candidates = preferSteamKeepOffers(catalog.events || [],now).filter(event => storeOf(event) && event.category === 'keep' &&
     displayState(event, now) === 'active' && gameSlug(event, catalog) !== slug)
     .sort((a, b) => Number(storeOf(b) === preferredStore) - Number(storeOf(a) === preferredStore) || closingSoon(a, b));
   const games = new Map();
@@ -492,7 +492,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const events = (catalog.events || []).filter(event => storeOf(event) && ['keep', 'trial'].includes(event.category) && gameSlug(event, catalog) === slug);
   if (!events.length) return null;
   events.sort((a,b) => (Date.parse(b.start || b.verifiedAt) || 0) - (Date.parse(a.start || a.verifiedAt) || 0));
-  const live = events.filter(event => displayState(event, now) === 'active')
+  const live = preferSteamKeepOffers(events,now).filter(event => displayState(event, now) === 'active')
     .sort((a, b) => Number(b.category === 'keep') - Number(a.category === 'keep') || closingSoon(a,b));
   const upcoming = events.filter(event => displayState(event, now) === 'upcoming').sort((a,b) => Date.parse(a.start) - Date.parse(b.start));
   const pending = events.filter(event => displayState(event, now) === 'unconfirmed');

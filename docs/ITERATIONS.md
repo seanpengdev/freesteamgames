@@ -550,9 +550,32 @@ All **236 tests**, the build and diff checks passed. The final parser replayed t
 
 **Commit message:** `Preserve Steam offer evidence when source responses are incomplete`
 
+## 2026-12-04 · 31 · Separate publisher evidence from Steam store licenses
+
+**Reproduced defects:** Three paths shared the same campaign-matching error. An expired publisher keep observation could consume a newly verified Steam proposal without publishing it. Explicit Steam approval could instead renew that publisher record while retaining the old publisher source and instructions. When a publisher record preceded an existing store record, matching the publisher first could incorrectly mark the independently successful store recheck as unconfirmed. Simply adding a separate store record also exposed duplicate claim buttons, claiming guides and RSS entries when both keep records were fresh.
+
+**Changes:**
+
+- Match Steam store campaigns independently of publisher-reviewed records in automatic discovery, rechecks and explicit approval. Preserve the original publisher ID, source, terms, dates, instructions and verification time. New store campaigns keep a stable game URL and their own verification evidence; repeated checks reuse the store campaign.
+- Allocate an unused campaign ID when the generated store ID already belongs to another record. A publisher ID collision can no longer create duplicate identifiers or make later updates overwrite the wrong event.
+- Prefer an active, fresh, correctly linked Steam store keep offer for the same product's current claim action, claiming guide, recommendations and RSS entry. Preserve both records in the full history and preserve the publisher's independent manual-review deadline. An unavailable store offer does not revive expired or withdrawn publisher evidence.
+- Keep publisher trials and ordinary Steam free weekends separate because their access terms can differ. Both play options and the publisher instructions remain available when independently valid. Label a publisher keep history source as **Publisher announcement**, rather than trial instructions.
+
+**Live coverage check:** Seven competitor/discovery pages were read successfully at **2026-12-03 18:48:29 UTC**: [FreeToKeep's homepage](https://freetokeep.gg/), its [Steam](https://freetokeep.gg/steam), [Epic](https://freetokeep.gg/epic) and [GOG](https://freetokeep.gg/gog) pages, plus GamerPower's [Steam](https://www.gamerpower.com/api/giveaways?platform=steam&type=game), [Epic](https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game) and [GOG](https://www.gamerpower.com/api/giveaways?platform=gog&type=game) game feeds. No new direct PC keep offer was established. FreeToKeep's count rose from 15 to 17 with Prime Gaming offers, including Bloodshed and Space Marine: Master Crafted Edition; the new announced titles were also marked Prime Gaming. Their redemption platform does not establish a subscription-free store giveaway. Dwarven Realms still requires Alienware points for a key, and the mobile Hidden around the World offers remain outside this site's scope. MAFIA HOTEL still lacks reviewed US/USD evidence; no challenged Epic product/GraphQL route was retried.
+
+The normal official refresh began at **18:57:00.831 UTC** and completed with **eight HTTP 200 responses**, all three stores healthy and zero pending candidates. Current direct keeps remain **Strange Antiquities on Epic** and **Overclocked on GOG**; the Epic mystery reveal remains unnamed. A full catalogue comparison showed only independently refreshed observation timestamps changed: campaign terms, record identities, descriptions, player reviews and the publisher record were preserved. Arkheron's publisher verification remains **08:27:08 UTC**, rather than being renewed by this automated pass. Raw responses and a compact request/change report were saved under the ignored local runtime directory.
+
+**Validation:** Eight new regressions yielded **seven failures and one pass** against fixed pre-change core/render/feed snapshots, then passed with the final implementation. They cover automatic/explicit approval, fresh/stale publisher evidence, both record orders, cross-date ID/URL stability, source-preserving keep presentation, eligibility-based fallback, distinct trial access and ID collisions. All **244 tests**, the build and diff checks passed. Independent review confirmed that invalid links, future/stale evidence and ended or unconfirmed store records cannot suppress a valid publisher fallback.
+
+Actual Chrome exercised temporary overlapping keep and trial fixtures at **1440px, 768px, 390px and 320px**: **eight scenarios**, with one keep action/guide, both history sources, two distinct trial play actions, publisher instructions, visible claim focus and no page errors or overflow. Desktop/mobile screenshots were inspected. The initial browser assertion was narrowed to the history list's source links because the section also contains the existing How we verify link. All fixtures stayed in browser routing, with analytics blocked. Actual catalogue checks retained **two homepage claims**, Arkheron's existing play/instructions links, **two RSS items** and **16 sitemap URLs**.
+
+**Scope:** Local catalogue observations and code changed. No publisher evidence was renewed automatically, no fixture entered the saved catalogue, no local database was overwritten, and no push or deployment occurred.
+
+**Commit message:** `Keep publisher evidence separate from verified Steam licenses`
+
 ## Next iteration candidates
 
-1. Review the reproduced publisher-verified keep overlap: an old publisher record must not silently suppress a newly verified store-license proposal. Keep discovery and announcement coverage tied to actual source changes.
+1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

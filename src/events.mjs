@@ -64,6 +64,21 @@ export function statusOf(event, now = new Date()) {
   return recentlyVerified(event, now) ? 'active' : 'unconfirmed';
 }
 
+// Present one direct Steam keep entrance while preserving independently dated
+// publisher records in the catalogue, history and manual-review report. Trials
+// remain separate: a Friend Pass need not have the same terms as a free weekend.
+export function preferSteamKeepOffers(events, now = new Date()) {
+  const product = event => {
+    if (storeOf(event) !== 'steam') return null;
+    const url = claimUrl(event);
+    return url ? new URL(url).pathname.match(/^\/app\/([1-9]\d*)(?:\/|$)/)?.[1] : null;
+  };
+  const official = new Set(events.filter(event => event.category === 'keep' && event.verificationMethod !== 'publisher' &&
+    statusOf(event,now) === 'active' && recentlyVerified(event,now)).map(product).filter(Boolean));
+  return events.filter(event => event.category !== 'keep' || event.verificationMethod !== 'publisher' ||
+    !['active','unconfirmed'].includes(statusOf(event,now)) || !official.has(product(event)));
+}
+
 function calendarText(value) {
   return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[,;]/g, '\\$&');

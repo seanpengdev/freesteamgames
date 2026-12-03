@@ -1,4 +1,4 @@
-import { recentlyVerified, statusOf } from './events.mjs';
+import { recentlyVerified, statusOf, preferSteamKeepOffers } from './events.mjs';
 import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
 
 function xml(value) {
@@ -16,7 +16,7 @@ function deadlineText(event) {
 export function giveawayFeed(catalog, now, origin, store = '') {
   const requested = String(store ?? '').trim().toLowerCase();
   const selected = Object.hasOwn(STORE_NAMES, requested) ? requested : '';
-  const offers = catalog.events.filter(event => event.category === 'keep' && (!selected || selected === storeOf(event))
+  const offers = preferSteamKeepOffers(catalog.events,now).filter(event => event.category === 'keep' && (!selected || selected === storeOf(event))
     && claimUrl(event) && recentlyVerified(event, now) && statusOf(event, now) === 'active');
   offers.sort((a, b) => (Date.parse(b.start) || 0) - (Date.parse(a.start) || 0) || a.id.localeCompare(b.id));
   const site = xml(origin);

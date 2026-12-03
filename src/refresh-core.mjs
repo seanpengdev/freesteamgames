@@ -236,12 +236,23 @@ async function inspect(appid, now, fetcher) {
 
 function nearestWindow(catalog, proposal, now) {
   return catalog.events.find(event => {
+    // A store package cannot renew publisher-specific access or inherit its
+    // instructions. Match official store campaigns independently of those records.
+    if (event.verificationMethod === 'publisher') return false;
     if (Number(event.appid) !== proposal.appid || event.category !== proposal.category) return false;
     if (event.end && Date.parse(event.end) === Date.parse(proposal.end)) return true;
     if (proposal.category === 'trial') return event.start?.slice(0, 10) === proposal.start.slice(0, 10);
     return (event.end && Date.parse(event.end) > now.getTime()) ||
       (!event.end && event.endDate && event.endDate >= now.toISOString().slice(0, 10));
   });
+}
+
+function uniqueOffer(catalog, proposal) {
+  const ids = new Set(catalog.events.map(event => event.id));
+  let id = proposal.id;
+  let suffix = 1;
+  while (ids.has(id)) id = proposal.id + '-store-' + suffix++;
+  return id === proposal.id ? proposal : { ...proposal, id };
 }
 
 function updateVerified(event, offer) {
@@ -272,7 +283,7 @@ export async function approveSteamOffer({ catalog, appid, category, recommendati
   const proposal = proposals.find(offer => offer.category === category);
   if (!proposal) throw new Error('No matching active, time-limited base-game offer on the US Steam store.');
   const old = nearestWindow(catalog, proposal, now);
-  const event = old ? updateVerified(old, proposal) : proposal;
+  const event = old ? updateVerified(old, proposal) : uniqueOffer(catalog, proposal);
   if (recommendation !== undefined) event.recommendation = recommendation;
   const events = old ? catalog.events.map(entry => entry.id === old.id ? event : entry) : [...catalog.events, event];
   // Approving a single offer does not advance the catalogue-wide discovery check.
@@ -420,7 +431,7 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
         events[index] = offer ? updateVerified(current, offer) :
           { ...current, unconfirmedAt: current.unconfirmedAt || timestamp };
       }
-      const pendingOffers = proposals.filter(entry => !nearestWindow(catalog, entry, now));
+      const pendingOffers = proposals.filter(entry => !nearestWindow(catalog, entry, now)).map(entry => uniqueOffer(catalog,entry));
       newOffers.push(...pendingOffers);
       const entries = [...queue.values()].filter(entry => Number(entry.appid) === appid);
       if (pendingOffers.length && !entries.length) {
