@@ -235,6 +235,22 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add store-specific game facts and evergreen descriptions`
 
+## 2026-12-04 · 15 · Verify the Epic weekly rotation against live sources
+
+**Observed update:** A real local three-store refresh at **2026-12-03 16:09:52.629 UTC** succeeded after Epic's 16:00 UTC transition. The official US promotions feed now verifies [Strange Antiquities](https://store.epicgames.com/en-US/p/strange-antiquities-e37660) as a current zero-price offer, ending December 10 at 16:00 UTC. Its existing campaign ID, dates and game URL remain unchanged; only fresh evidence removes the announcement-only state. Bread and Fred's ended record is retained unchanged.
+
+**Local changes:**
+
+- Save the actual successful source checks and normal health diagnostics. The current free-to-keep list contains Strange Antiquities on Epic and [Overclocked](https://www.gog.com/en/game/overclocked_a_history_of_violence) on GOG, ordered by deadline.
+- Capture live Steam platform/play-mode evidence for the already tracked Fallout 76 trial and GOG facts for Overclocked using the previous iteration's implementation.
+- Preserve all ten recorded campaigns and every existing game URL. Arkheron's publisher-only verification time remains unchanged; it is not renewed by an unrelated Steam check. No new candidate or editorial review was published.
+
+**Validation:** Full suite remains 132/132; build and diff checks passed. An independent offline review confirmed matching homepage, store-filter, RSS and archive classifications. Rebuilt local pages passed Chrome checks at 1440px and 390px: exactly two current claim actions, Strange Antiquities' active detail title and action, Bread and Fred's ended state and history, no page errors or horizontal overflow. The RSS includes both current games and excludes the ended one; all 16 sitemap pages return 200 with one H1. Screenshots were inspected, and analytics requests were blocked.
+
+**Scope:** Only the local file catalogue changed. The current preview has no stored catalogue row and therefore uses the rebuilt seed; the SQLite database was not overwritten. No Cloudflare D1 update, Git push or deployment was performed. These availability observations describe the stated check time, not a future guarantee.
+
+**Commit message:** `Refresh verified giveaways after the Epic weekly rotation`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.

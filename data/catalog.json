@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T13:14:48.829Z",
+  "checkedAt": "2026-12-03T16:09:52.629Z",
   "events": [
     {
       "id": "fallout-76-2026-12",
@@ -12,7 +12,7 @@
       "summary": "Leave Vault 76 and explore the Appalachian wasteland, alone or with other survivors.",
       "sourceUrl": "https://fallout.bethesda.net/en-US/freeplay",
       "storeUrl": "https://store.steampowered.com/app/1151340/?cc=us",
-      "verifiedAt": "2026-12-03T13:14:48.829Z",
+      "verifiedAt": "2026-12-03T16:09:52.629Z",
       "image": "/media/fallout-76.webp",
       "region": "US",
       "hero": "/media/fallout-76-hero.webp",
@@ -21,7 +21,19 @@
       ],
       "gameSlug": "fallout-76",
       "store": "steam",
-      "productId": "1151340"
+      "productId": "1151340",
+      "facts": {
+        "platforms": [
+          "windows"
+        ],
+        "playModes": [
+          "co-op",
+          "online-multiplayer",
+          "online-co-op"
+        ],
+        "sourceUrl": "https://store.steampowered.com/app/1151340/?cc=US&l=english",
+        "observedAt": "2026-12-03T16:09:52.629Z"
+      }
     },
     {
       "id": "arkheron-2026-12",
@@ -159,9 +171,8 @@
       "category": "keep",
       "start": "2026-12-03T16:00:00.000Z",
       "end": "2026-12-10T16:00:00.000Z",
-      "announcedOnly": true,
       "region": "US",
-      "verifiedAt": "2026-12-03T13:14:48.829Z",
+      "verifiedAt": "2026-12-03T16:09:52.629Z",
       "storeUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
       "sourceUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
       "originalPrice": "$17.99",
@@ -179,10 +190,20 @@
       "start": "2026-12-03T13:08:45.289Z",
       "startEvidence": "first-verified",
       "end": "2026-12-05T14:00:59.000Z",
-      "verifiedAt": "2026-12-03T13:14:48.829Z",
+      "verifiedAt": "2026-12-03T16:09:52.629Z",
       "storeUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "originalPrice": "$14.99",
+      "facts": {
+        "platforms": [
+          "windows"
+        ],
+        "playModes": [
+          "single-player"
+        ],
+        "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
+        "observedAt": "2026-12-03T16:09:52.629Z"
+      },
       "genre": "Adventure",
       "summary": "Set against the backdrop of a catastrophic thunderstorm raging over New York City, Overclocked explores an archetypical, yet actual condition of mankind: violence.",
       "image": "https://images.gog-statics.com/fb019256dc5372861f1a97ade5637c6b894418f9f8bc5edcee22400d5ee55d24.png",
@@ -194,18 +215,27 @@
   "stores": {
     "steam": {
       "ok": true,
-      "checkedAt": "2026-12-03T13:14:48.829Z",
-      "attemptedAt": "2026-12-03T13:14:48.829Z"
+      "checkedAt": "2026-12-03T16:09:52.629Z",
+      "attemptedAt": "2026-12-03T16:09:52.629Z",
+      "consecutiveFailures": 0,
+      "failedSince": null,
+      "lastErrors": []
     },
     "epic": {
       "ok": true,
-      "checkedAt": "2026-12-03T13:14:48.829Z",
-      "attemptedAt": "2026-12-03T13:14:48.829Z"
+      "checkedAt": "2026-12-03T16:09:52.629Z",
+      "attemptedAt": "2026-12-03T16:09:52.629Z",
+      "consecutiveFailures": 0,
+      "failedSince": null,
+      "lastErrors": []
     },
     "gog": {
       "ok": true,
-      "checkedAt": "2026-12-03T13:14:48.829Z",
-      "attemptedAt": "2026-12-03T13:14:48.829Z"
+      "checkedAt": "2026-12-03T16:09:52.629Z",
+      "attemptedAt": "2026-12-03T16:09:52.629Z",
+      "consecutiveFailures": 0,
+      "failedSince": null,
+      "lastErrors": []
     }
   }
 }
