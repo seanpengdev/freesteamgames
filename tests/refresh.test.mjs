@@ -31,6 +31,24 @@ function minimumHTML(fields) {
     '<li><strong>' + label + ':</strong> ' + value + '<br></li>').join('') + '</ul>';
 }
 
+test('Steam account notices and minimum network requirements survive capture and clear when no longer supplied', async () => {
+  const details = { ...meta, platforms: { windows: true },
+    ext_user_account_notice: 'Bethesda.net (Supports Linking to Steam Account)',
+    pc_requirements: { minimum: minimumHTML([['Memory', '8 GB RAM'], ['Network', 'Broadband Internet connection']]) } };
+  const first = await approveSteamOffer({ catalog: emptyCatalog, appid: 1151340, category: 'trial', now,
+    fetcher: upstream({ details }) });
+  assert.equal(first.event.facts.thirdPartyAccount, details.ext_user_account_notice);
+  assert.deepEqual(first.event.requirements.minimum, [{ platform: 'windows', memory: '8 GB RAM', network: 'Broadband Internet connection' }]);
+  const missing = { ...details, ext_user_account_notice: undefined,
+    pc_requirements: { minimum: minimumHTML([['Memory', '8 GB RAM']]) } };
+  const next = await refreshCatalog({ catalog: first.catalog, now, fetcher: upstream({ details: missing }) });
+  assert.equal(next.ok, true);
+  assert.equal(next.catalog.events[0].facts.thirdPartyAccount, undefined);
+  assert.deepEqual(next.catalog.events[0].requirements.minimum, [{ platform: 'windows', memory: '8 GB RAM' }]);
+  assert.equal(next.catalog.events[0].id, first.event.id);
+  assert.equal(next.catalog.events[0].end, first.event.end);
+});
+
 test('trial deadline comes from the free license even when the sale lasts another week', async () => {
   const result = await refreshCatalog({ catalog, now, fetcher: upstream() });
   assert.equal(result.ok, true);

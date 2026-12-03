@@ -925,6 +925,26 @@ A temporary local server then compared unchanged HTML, display-font preload and 
 
 **Commit message:** `Clarify that Strange Antiquities needs no prior game`
 
+## 2026-12-04 · 53 · Show Steam account notices and explicit network requirements
+
+**Observed access gap:** Fallout 76's description permits solo exploration, but its page did not show the separate Bethesda.net account or network requirements. Saved [official Steam HTML](https://store.steampowered.com/app/1151340/?cc=US&l=english) from **2026-12-03 21:01:00.809 UTC** explicitly identified the third-party account requirement; the corresponding [appdetails response](https://store.steampowered.com/api/appdetails?appids=1151340&cc=US&l=english) at **21:01:01.494** supplied `ext_user_account_notice` and a Network row within Windows minimum requirements. This distinction affects whether the visitor can actually play, rather than how the game is recommended.
+
+**Changes:** Capture a supported plain-text account notice as `facts.thirdPartyAccount`, preserving the source's linking qualification, and extend the existing minimum-requirements parser to include an explicit Network row. Render **Third-party account** and the operating-system-specific **network requirement** inside the corresponding store version. Use the existing source/observation identity checks, value normalization and HTML escaping. Account-only facts and network-only requirement rows remain useful. Later absent values remove earlier notices; a failed request preserves the earlier capture. No account-registration instructions, subscription rule, always-online claim or offline-support inference is added. Fields are not propagated to another store edition, cards, RSS or structured game descriptions.
+
+**Offline validation:** Replayed the two saved official requests for each of Fallout 76 and Starship Troopers at their original observation time, without writing a catalogue. Fallout gained only the account and network metadata; Starship was unchanged. Each still made the same two requests. Additional controls accepted account-only/network-only information and rejected foreign product sources. Independent review confirmed the complete capture → update → latest-version selection → rendering path and its existing failure/omission behavior.
+
+Two new behavioral regressions failed before implementation and passed afterward. They cover capture followed by removal of source fields, stable offer identity/deadline, network-only rendering, escaped account text, cross-store separation and replacement of older campaign metadata. All **279 tests**, the build and diff checks passed.
+
+**Actual source update:** The next due full check started at **2026-12-03 22:03:02.836 UTC**. Seven source requests returned HTTP 200: Steam discovery, Fallout 76/Starship store pages and metadata, and Epic's featured feed. Fallout's fresh product response at **22:03:06.557** confirmed both new fields. GOG's homepage-section request failed at **22:03:13.379** with `fetch failed`; record the failed attempt and preserve its **21:00:58.323** successful check, complete offer and facts unchanged. Do not renew its observation or treat an unavailable source as a withdrawal. Steam/Epic checks advanced, while Arkheron's independent publisher record and player-review captures stayed unchanged. No new candidates appeared; the **11 campaigns**, deadlines, game URLs and next Epic reveal remained the same.
+
+**Browser validation:** After rebuilding/restarting the actual preview, Chrome checked Fallout's detail and a Starship omission control at **1440px, 768px, 390px and 320px**: **eight visits**, including **eight normal/200% text layouts** for the changed version block. The original account qualifier and network value, one trial action, matching source link and visible focus passed without page errors or horizontal overflow. Desktop/mobile screenshots were inspected. A temporary assertion was narrowed to the trial hero because the page correctly retains separate current-keep recommendations. The homepage still had **two keep actions and no trial action**, RSS **two items**, and the sitemap **17 URLs**. The real GOG source warning appeared while its still-fresh, independently retained giveaway remained available.
+
+**Separate long-open-page audit:** Before the live update, two isolated Chrome/Worker scenarios verified an hourly reload into source failure and a verification-expiry reload into source failure. The former retained a still-fresh claim with a source warning; the latter removed the claim and showed awaiting confirmation. Each loaded exactly two documents without page errors or reload loops. These were in-memory fixtures, not source observations or database writes. No additional lifecycle defect was found.
+
+**Scope:** Optional Steam detail metadata and rendering, two regressions, the real local source refresh, maintenance notes and this log. No local database overwrite, remote write, push or deployment occurred.
+
+**Commit message:** `Show Steam account notices and network requirements`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

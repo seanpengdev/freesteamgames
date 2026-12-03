@@ -131,11 +131,12 @@ function normalizedFacts(event, facts, now) {
   const supportedPlatforms = platforms.filter(value => Array.isArray(facts.platforms) && facts.platforms.includes(value));
   const supportedModes = playModes.filter(value => Array.isArray(facts.playModes) && facts.playModes.includes(value));
   const languages = listedLanguages(facts.languages);
-  if (!supportedPlatforms.length && !supportedModes.length && !languages.length) return null;
+  const thirdPartyAccount = requirementText(facts.thirdPartyAccount);
+  if (!supportedPlatforms.length && !supportedModes.length && !languages.length && !thirdPartyAccount) return null;
   const sourceUrl = sourceFor(event, facts.sourceUrl);
   const observedAt = observation(facts.observedAt, now);
   return sourceUrl && observedAt ? { platforms: supportedPlatforms, playModes: supportedModes,
-    ...(languages.length ? {languages} : {}), sourceUrl, observedAt } : null;
+    ...(languages.length ? {languages} : {}), ...(thirdPartyAccount ? {thirdPartyAccount} : {}), sourceUrl, observedAt } : null;
 }
 
 export function gameFactsFor(event, now = new Date()) {
@@ -168,8 +169,9 @@ function normalizedRequirements(event, requirements, now) {
       if (!row || typeof row !== 'object' || Array.isArray(row) || row.platform !== platform) continue;
       const memory = requirementText(row.memory);
       const storage = requirementText(row.storage);
-      if (!memory && !storage) continue;
-      const normalized = { platform, ...(memory ? { memory } : {}), ...(storage ? { storage } : {}) };
+      const network = requirementText(row.network);
+      if (!memory && !storage && !network) continue;
+      const normalized = { platform, ...(memory ? { memory } : {}), ...(storage ? { storage } : {}), ...(network ? { network } : {}) };
       alternatives.set(JSON.stringify(normalized), normalized);
     }
     // Identical rows are harmless. Conflicting rows must not choose an arbitrary

@@ -507,8 +507,9 @@ function versionFacts(events, now) {
     <h3>${labelStore(event)} version</h3><dl>
     ${facts?.platforms.length ? `<div><dt>Operating systems</dt><dd>${facts.platforms.map(value => platformLabels[value]).join(' · ')}</dd></div>` : ''}
     ${facts?.playModes.length ? `<div><dt>Play modes</dt><dd>${facts.playModes.map(value => modeLabels[value]).join(' · ')}</dd></div>` : ''}
+    ${facts?.thirdPartyAccount ? `<div><dt>Third-party account</dt><dd>${escape(facts.thirdPartyAccount)}</dd></div>` : ''}
     ${facts?.languages?.length ? `<div><dt>Languages listed by ${shortStores[storeOf(event)]}</dt><dd>${facts.languages.map(escape).join(' · ')}</dd></div>` : ''}
-    ${requirements ? requirements.minimum.map(row => `${row.memory ? `<div><dt>${platformLabels[row.platform]} minimum memory</dt><dd>${escape(row.memory)}</dd></div>` : ''}${row.storage ? `<div><dt>${platformLabels[row.platform]} minimum storage</dt><dd>${escape(row.storage)}</dd></div>` : ''}`).join('') : ''}
+    ${requirements ? requirements.minimum.map(row => `${row.memory ? `<div><dt>${platformLabels[row.platform]} minimum memory</dt><dd>${escape(row.memory)}</dd></div>` : ''}${row.storage ? `<div><dt>${platformLabels[row.platform]} minimum storage</dt><dd>${escape(row.storage)}</dd></div>` : ''}${row.network ? `<div><dt>${platformLabels[row.platform]} network requirement</dt><dd>${escape(row.network)}</dd></div>` : ''}`).join('') : ''}
     </dl><a class="evidence-link" href="${escape(requirements?.sourceUrl || facts.sourceUrl)}">${icon('link')}${requirements ? 'Full system requirements' : 'Official game details'}</a>
     </div>`).join('')}</div>`;
 }

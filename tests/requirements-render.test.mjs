@@ -13,6 +13,25 @@ const requirements = {minimum:[{platform:'windows',memory:'8 GB RAM',storage:'3 
 const render = events => renderGame({events},now,'https://dropweek.example','example');
 const blocks = html => [...html.matchAll(/<div class="version-facts">([\s\S]*?)<\/dl>/g)].map(match=>match[1]);
 
+test('account notices and network requirements stay in their version and newer omissions replace old notices', () => {
+  const steamURL = 'https://store.steampowered.com/app/123/';
+  const steam = { ...base, id: 'steam', store: 'steam', productId: '123', appid: 123, storeUrl: steamURL,
+    facts: { ...facts, sourceUrl: steamURL, thirdPartyAccount: 'Publisher account & Steam linking' },
+    requirements: { ...requirements, sourceUrl: steamURL,
+      minimum: [{ platform: 'windows', network: 'Broadband Internet connection' }] } };
+  const html = render([steam, { ...base, facts, requirements }]);
+  const steamBlock = blocks(html).find(block => block.includes('Steam version'));
+  const epicBlock = blocks(html).find(block => block.includes('Epic Games Store version'));
+  assert.match(steamBlock, /Third-party account<\/dt><dd>Publisher account &amp; Steam linking/);
+  assert.match(steamBlock, /Windows network requirement<\/dt><dd>Broadband Internet connection/);
+  assert.doesNotMatch(epicBlock, /Publisher account|Broadband/);
+  const newer = { ...steam, id: 'newer', facts: { ...steam.facts, thirdPartyAccount: undefined, observedAt: '2026-12-03T21:00:00Z' },
+    requirements: { ...steam.requirements, minimum: [{ platform: 'windows', memory: '8 GB RAM' }], observedAt: '2026-12-03T21:00:00Z' } };
+  const cleared = render([steam, newer]);
+  assert.doesNotMatch(cleared, /Third-party account|network requirement|Publisher account|Broadband/);
+  assert.match(cleared, /Windows minimum memory<\/dt><dd>8 GB RAM/);
+});
+
 test('minimum memory and storage remain specific to the store and operating system', () => {
   const epic = {...base,facts,requirements};
   const steamURL = 'https://store.steampowered.com/app/123/';

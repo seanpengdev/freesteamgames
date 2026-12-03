@@ -148,7 +148,9 @@ function factsFrom(details, sourceUrl, observedAt) {
   const labels = Array.isArray(details.categories) ? details.categories.map(category => category?.description) : [];
   // Generic multiplayer and Remote Play support do not establish online play.
   const playModes = [...factPlayModes].filter(([label]) => labels.includes(label)).map(([, mode]) => mode);
-  return platforms.length || playModes.length ? { platforms, playModes, sourceUrl, observedAt } : null;
+  const thirdPartyAccount = typeof details.ext_user_account_notice === 'string' ? requirementText(details.ext_user_account_notice) : null;
+  return platforms.length || playModes.length || thirdPartyAccount ? { platforms, playModes,
+    ...(thirdPartyAccount ? { thirdPartyAccount } : {}), sourceUrl, observedAt } : null;
 }
 
 function requirementText(value) {
@@ -177,9 +179,9 @@ function minimumRequirements(html) {
   if (!rows.length || block[1].replace(rowPattern, '').trim()) return {};
   const fields = new Map();
   for (const [, row] of rows) {
-    const labels = [...row.matchAll(/\b(Memory|Storage)\s*:/gi)].map(match => match[1].toLowerCase());
+    const labels = [...row.matchAll(/\b(Memory|Storage|Network)\s*:/gi)].map(match => match[1].toLowerCase());
     if (!labels.length) continue;
-    const label = row.match(/^(?:<strong>\s*(Memory|Storage)\s*:\s*<\/strong>|(Memory|Storage)\s*:)\s*([\s\S]*)$/i);
+    const label = row.match(/^(?:<strong>\s*(Memory|Storage|Network)\s*:\s*<\/strong>|(Memory|Storage|Network)\s*:)\s*([\s\S]*)$/i);
     for (const field of labels) {
       const valid = labels.length === 1 && label && !fields.has(field);
       fields.set(field, valid ? requirementText(label[3]) : null);
@@ -192,7 +194,7 @@ function requirementsFrom(details, sourceUrl, observedAt) {
   const minimum = [['windows', 'windows', 'pc_requirements'], ['mac', 'macos', 'mac_requirements'], ['linux', 'linux', 'linux_requirements']]
     .filter(([key]) => details.platforms?.[key] === true)
     .map(([, platform, key]) => ({ platform, ...minimumRequirements(details[key]?.minimum) }))
-    .filter(entry => entry.memory || entry.storage);
+    .filter(entry => entry.memory || entry.storage || entry.network);
   return minimum.length ? { minimum, sourceUrl, observedAt } : null;
 }
 
