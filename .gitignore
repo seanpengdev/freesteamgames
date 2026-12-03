@@ -5,3 +5,6 @@ dist/
 .DS_Store
 data/candidates.json
 data/*.lock
+.wrangler/
+.dev.vars
+.dev.vars.*

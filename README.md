@@ -6,6 +6,14 @@ An English-language tracker for time-limited US Steam base-game offers. The home
 
 Use Node.js 24 or newer. Run `npm ci`, `npm run build`, and `npm run dev`. Open the printed localhost address. Rebuild and restart after editing the source. Run `npm test` for classification, calendar, refresh, and HTTP regression coverage. The local SQLite database lives in the ignored .sites-runtime directory and remains separate from hosted D1.
 
+## Deploy on Cloudflare Workers
+
+Connect this repository to the `freesteamgames` Worker with `main` as its production branch. Use the repository root for the build. Leave the dashboard build command empty, and set the **production deploy command** to `npm run deploy`. Wrangler runs `npm run build` through the build command in wrangler.jsonc, then uploads the ES module at `dist/server/index.js`. The module serves its own CSS, images and other assets.
+
+The deploy script also applies pending SQL migrations from `drizzle/` to the `DB` binding. Wrangler provisions or reuses `freesteamgames-db` in your Cloudflare account. The build token needs permission to deploy Workers and edit D1. If the Worker was already deployed with the dashboard default `npx wrangler deploy`, run `npx wrangler d1 migrations apply DB --remote` once from an authenticated checkout, or set the production deploy command above and retry. Preview builds should retain the dashboard's preview command.
+
+A standalone Cloudflare deployment has its own D1 database and secrets. The existing Sites verification task updates its linked Site. Direct a separate updater at the Cloudflare deployment if it should receive hourly updates.
+
 ## Keeping offers accurate
 
 The candidate feed is GamerPower’s Steam game API plus featured promotions on the US Steam store. Steam store evidence confirms eligibility and supplies the claim or trial deadline. Each offer also has an official source link. The publisher-only Friend Pass record retains its own verification date. Unknown cutoff hours are displayed as dates. A failed refresh retains the previous published catalogue and exposes the last successful verification time.

@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "freesteamgames",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-11-01",
+  "build": {
+    "command": "npm run build"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "freesteamgames-db",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
