@@ -111,6 +111,8 @@ Explicitly reviewed Steam screenshot pairs in `src/artwork.mjs` can offer a smal
 
 ## Search metadata and navigation
 
+Image-only game-card links use the same descriptive text for the link's accessible name and image alternative, including related current giveaways on detail pages. Decorative detail artwork and archive thumbnails beside linked game titles keep empty alternatives. Linked images retain a readable line height for native broken-image text without changing their normal dimensions.
+
 Game titles and descriptions follow the selected offer's actual state: current, announced, awaiting verification or ended. Free-to-keep game breadcrumbs lead to the store's giveaway page; trial breadcrumbs lead to that store's filtered trial archive, where current and past trials are reachable. The visible trail and `BreadcrumbList` use the same labels and destinations. Game canonicals remain stable, filtered archives canonicalize to `/archive/`, and filter URLs are not added to the sitemap.
 
 Sitemap game URLs use the same supported-store and `keep`/`trial` membership as detail pages. Pending and ended campaigns remain discoverable; unrelated or unsupported legacy records do not create links to missing pages. Multiple qualifying records for the same game produce one URL.

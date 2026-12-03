@@ -27,12 +27,12 @@ function images(html) {
     [...attributes.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, name, value]) =>
       [name, value.replace(/&(?:amp|quot|lt|gt);|&#39;/g, entity => entities[entity])])));
 }
-function responsive(image, hash, thumbnail = false) {
+function responsive(image, hash, thumbnail = false, alt = '') {
   assert.equal(image.src, variant(hash, thumbnail ? 450 : 855));
   const widths = thumbnail ? [450, 639, 855, 1710] : [855, 1710];
   assert.deepEqual(image.srcset.split(', '), widths.map(width => variant(hash, width) + ' ' + width + 'w'));
   assert.equal(image.sizes, thumbnail ? thumbSizes : fullSizes);
-  assert.equal(image.alt, '');
+  assert.equal(image.alt, alt);
 }
 
 test('GOG hash covers use responsive variants with the correct priority on cards and lazy history thumbnails', () => {
@@ -44,10 +44,10 @@ test('GOG hash covers use responsive variants with the correct priority on cards
   const before = structuredClone(data);
   const home = images(renderHome(data, now, origin));
   assert.equal(home.length, 3);
-  responsive(home[0], firstHash);
+  responsive(home[0], firstHash, false, 'Details for first');
   assert.equal(home[0].fetchpriority, 'high');
   assert.equal(home[0].loading, undefined);
-  responsive(home[1], secondHash);
+  responsive(home[1], secondHash, false, 'Details for second');
   assert.equal(home[1].loading, 'lazy');
   assert.equal(home[1].fetchpriority, undefined);
   responsive(home[2], firstHash, true);
@@ -76,7 +76,7 @@ test('detail heroes use responsive GOG artwork while sharing metadata and struct
     assert.ok(html.includes('<meta name="twitter:image" content="' + original + '">'));
     const structured = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(structured['@graph'].find(item => item['@type'] === 'VideoGame').image, original);
-    responsive(images(renderHome(data, now, origin))[0], hero ? secondHash : firstHash);
+    responsive(images(renderHome(data, now, origin))[0], hero ? secondHash : firstHash, false, 'Details for featured');
     assert.deepEqual(data, before);
   }
 });

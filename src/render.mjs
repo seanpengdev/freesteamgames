@@ -65,9 +65,9 @@ function artworkSource(value, thumbnail = false) {
   return `src="${variant(thumbnail ? 450 : 855)}" srcset="${widths.map(width => variant(width) + ' ' + width + 'w').join(', ')}" sizes="${sizes}"`;
 }
 
-function gameArtwork(value, highPriority = false) {
+function gameArtwork(value, highPriority = false, alt = '') {
   const url = mediaURL(value);
-  const image = `<img ${artworkSource(url)} alt="" ${highPriority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+  const image = `<img ${artworkSource(url)} alt="${escape(alt)}" ${highPriority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
   const variants = screenshotVariantsFor(url);
   if (!variants) return image;
   // Wide layouts can crop tall panels, so retain the full screenshot there.
@@ -200,7 +200,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=rss-help"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=rss-help" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=artwork-alt"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=rss-help" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -311,7 +311,7 @@ function gameCard(events, catalog, now, featured) {
   const summary = featured ? recommendationFor(first) : curatedRecommendationFor(first);
   const heading = featured ? 'h2' : 'h3';
   return `<article class="game-card${featured ? ' featured-offer' : ''}">
-    ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}">${gameArtwork(image,featured)}</a>` : ''}
+    ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}">${gameArtwork(image,featured,'Details for ' + first.title)}</a>` : ''}
     <div class="game-copy"><${heading}><a href="${path}">${escape(first.title)}</a></${heading}>
     ${events.map(event => activeOffer(event, now)).join('')}
     ${summary ? `<p class="game-summary">${escape(summary)}</p>` : ''}

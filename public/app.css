@@ -94,6 +94,7 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .game-card{overflow:hidden;border:1px solid #383c45;border-radius:.42rem;background:var(--surface);min-width:0}
 .game-art,.detail-art{display:block;position:relative;overflow:hidden;background:var(--soft);border-bottom:1px solid var(--line);line-height:0}
 .game-art img,.detail-art img{width:100%;height:100%;object-fit:cover}
+.game-art img{line-height:1.4}
 .game-card .game-art{aspect-ratio:16/8}
 .game-card a.game-art:focus-visible{outline-offset:-5px}
 .game-copy{padding:1.1rem 1.3rem 1rem;min-width:0}
