@@ -269,6 +269,23 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Serve responsive GOG covers from official image variants`
 
+## 2026-12-04 · 17 · Reconcile live competitor coverage and detail-page states
+
+**Live comparison, 2026-12-03 16:25:55–16:27:47 UTC:** The [FreeToKeep Steam](https://freetokeep.gg/steam) page showed no current offers. Its [Epic page](https://freetokeep.gg/epic) listed Strange Antiquities, MAFIA HOTEL and two mobile-platform offers for Hidden Around the World. Its [GOG page](https://freetokeep.gg/gog) listed Overclocked. These were ordinary live HTML responses rather than search-index snapshots. GamerPower's live Steam/Epic/GOG feeds provided no additional matching, confirmed PC store giveaway.
+
+**Decisions and remaining evidence gaps:**
+
+- Strange Antiquities and Overclocked are already present with official evidence. The observed comparison does not justify adding another verified game or changing the displayed deadlines.
+- [Hidden Around the World](https://freetokeep.gg/game/hidden-around-the-world) was listed specifically for Android and iOS. These offers are outside the site's PC scope; two platform offers do not represent two missing PC games.
+- [Dwarven Realms](https://www.gamerpower.com/dwarven-realms-steam-key-giveaway) was described by the third party as an Alienware account/10 ARP key redemption, with no stated deadline. It is outside direct store-claim coverage. Remaining key stock was not independently verified.
+- [MAFIA HOTEL](https://freetokeep.gg/game/mafia-hotel) remains an unresolved US eligibility lead. This round did not renew the earlier JPY observation, retry blocked Epic requests, or publish the game. GamerPower's timezone-free 23:59 dates remain discovery text and do not replace exact official deadlines.
+
+**Detail-page audit:** Independent offline fixtures checked simultaneous cross-store giveaways and trials, one store ending while another remains active, upcoming and stale evidence, all-stale records, and three campaigns of one product crossing their boundaries. Active giveaway actions and metadata remain consistent; trials do not outrank an active free-to-keep offer. Announcements do not become claimable without verification, expired unverified announcements retain that distinction, canonicals stay stable, and visible/structured breadcrumbs agree. Store-specific compatibility facts remain separate.
+
+**Outcome:** No new publishable candidate or reproducible metadata defect was found in this bounded check. The public catalogue and UI were left unchanged. This is a dated comparison of the inspected sources, not proof that every promotion on the internet has been discovered.
+
+**Commit message:** `Record live giveaway coverage and metadata audit`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.
