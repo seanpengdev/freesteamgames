@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T20:01:08.593Z",
+  "checkedAt": "2026-12-03T21:00:58.323Z",
   "playerReviews": {
     "339850": {
       "appid": 339850,
@@ -18,6 +18,15 @@
       "total": 79488,
       "observedAt": "2026-12-03T17:34:08.947Z",
       "attemptedAt": "2026-12-03T17:34:08.947Z"
+    },
+    "1268750": {
+      "appid": 1268750,
+      "scope": "steam-purchases-all-languages",
+      "positive": 24073,
+      "negative": 5771,
+      "total": 29844,
+      "observedAt": "2026-12-03T21:00:58.323Z",
+      "attemptedAt": "2026-12-03T21:00:58.323Z"
     },
     "2885870": {
       "appid": 2885870,
@@ -50,7 +59,7 @@
       "summary": "Leave Vault 76 and explore the Appalachian wasteland, alone or with other survivors.",
       "sourceUrl": "https://fallout.bethesda.net/en-US/freeplay",
       "storeUrl": "https://store.steampowered.com/app/1151340/?cc=us",
-      "verifiedAt": "2026-12-03T20:01:08.593Z",
+      "verifiedAt": "2026-12-03T21:00:58.323Z",
       "image": "/media/fallout-76.webp",
       "region": "US",
       "hero": "/media/fallout-76-hero.webp",
@@ -70,7 +79,7 @@
           "online-co-op"
         ],
         "sourceUrl": "https://store.steampowered.com/app/1151340/?cc=US&l=english",
-        "observedAt": "2026-12-03T20:01:08.593Z"
+        "observedAt": "2026-12-03T21:00:58.323Z"
       },
       "requirements": {
         "minimum": [
@@ -81,7 +90,7 @@
           }
         ],
         "sourceUrl": "https://store.steampowered.com/app/1151340/?cc=US&l=english",
-        "observedAt": "2026-12-03T20:01:08.593Z"
+        "observedAt": "2026-12-03T21:00:58.323Z"
       }
     },
     {
@@ -229,6 +238,51 @@
       }
     },
     {
+      "id": "steam-1268750-trial-2026-12-03",
+      "appid": 1268750,
+      "title": "Starship Troopers: Extermination",
+      "category": "trial",
+      "start": "2026-12-03T18:00:00.000Z",
+      "end": "2026-12-07T18:00:00.000Z",
+      "region": "US",
+      "genre": "Action",
+      "summary": "Fight Arachnid swarms in a cooperative first-person shooter for up to 16 players, gathering resources and building defenses to protect objectives.",
+      "verifiedAt": "2026-12-03T21:00:58.323Z",
+      "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
+      "storeUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
+      "facts": {
+        "platforms": [
+          "windows"
+        ],
+        "playModes": [
+          "co-op",
+          "online-co-op"
+        ],
+        "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
+        "observedAt": "2026-12-03T21:00:58.323Z"
+      },
+      "requirements": {
+        "minimum": [
+          {
+            "platform": "windows",
+            "memory": "12 GB RAM",
+            "storage": "20 GB available space"
+          }
+        ],
+        "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
+        "observedAt": "2026-12-03T21:00:58.323Z"
+      },
+      "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1268750/header.jpg?t=1796324196",
+      "categories": [
+        "Online Co-op"
+      ],
+      "recommendation": "A fit for groups looking for shared objectives, distinct combat roles and base defense against large enemy swarms.",
+      "hero": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1268750/316b281183e7aa7edf411d5ebe83ba85c238c328/ss_316b281183e7aa7edf411d5ebe83ba85c238c328.1920x1080.jpg?t=1796324196",
+      "store": "steam",
+      "productId": "1268750",
+      "gameSlug": "starship-troopers-extermination"
+    },
+    {
       "id": "epic-f0a333114190492c84a9decd2bb43875-1795708800000",
       "store": "epic",
       "productId": "7e95faaa77054b80828dd7d64bbeb4ff",
@@ -254,7 +308,7 @@
       "start": "2026-12-03T16:00:00.000Z",
       "end": "2026-12-10T16:00:00.000Z",
       "region": "US",
-      "verifiedAt": "2026-12-03T20:01:08.593Z",
+      "verifiedAt": "2026-12-03T21:00:58.323Z",
       "storeUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
       "sourceUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
       "originalPrice": "$17.99",
@@ -273,7 +327,7 @@
       "start": "2026-12-03T13:08:45.289Z",
       "startEvidence": "first-verified",
       "end": "2026-12-05T14:00:59.000Z",
-      "verifiedAt": "2026-12-03T20:01:08.593Z",
+      "verifiedAt": "2026-12-03T21:00:58.323Z",
       "storeUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "originalPrice": "$14.99",
@@ -284,8 +338,17 @@
         "playModes": [
           "single-player"
         ],
+        "languages": [
+          "Deutsch",
+          "English",
+          "español",
+          "français",
+          "italiano",
+          "polski",
+          "русский"
+        ],
         "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
-        "observedAt": "2026-12-03T20:01:08.593Z"
+        "observedAt": "2026-12-03T21:00:58.323Z"
       },
       "genre": "Adventure",
       "summary": "Set against the backdrop of a catastrophic thunderstorm raging over New York City, Overclocked explores an archetypical, yet actual condition of mankind: violence.",
@@ -293,71 +356,29 @@
       "claimInstructions": "Sign in to GOG and select Add to library on the giveaway banner. Review GOG’s marketing email consent at the button.",
       "claimUrl": "https://www.gog.com/en/#giveaway",
       "gameSlug": "overclocked-a-history-of-violence"
-    },
-    {
-      "id": "steam-1268750-trial-2026-12-03",
-      "appid": 1268750,
-      "title": "Starship Troopers: Extermination",
-      "category": "trial",
-      "start": "2026-12-03T18:00:00.000Z",
-      "end": "2026-12-07T18:00:00.000Z",
-      "region": "US",
-      "genre": "Action",
-      "summary": "Fight Arachnid swarms in a cooperative first-person shooter for up to 16 players, gathering resources and building defenses to protect objectives.",
-      "verifiedAt": "2026-12-03T20:04:38.520Z",
-      "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
-      "storeUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
-      "facts": {
-        "platforms": [
-          "windows"
-        ],
-        "playModes": [
-          "co-op",
-          "online-co-op"
-        ],
-        "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
-        "observedAt": "2026-12-03T20:04:38.520Z"
-      },
-      "requirements": {
-        "minimum": [
-          {
-            "platform": "windows",
-            "memory": "12 GB RAM",
-            "storage": "20 GB available space"
-          }
-        ],
-        "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
-        "observedAt": "2026-12-03T20:04:38.520Z"
-      },
-      "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1268750/header.jpg?t=1796324196",
-      "categories": [
-        "Online Co-op"
-      ],
-      "recommendation": "A fit for groups looking for shared objectives, distinct combat roles and base defense against large enemy swarms.",
-      "hero": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1268750/316b281183e7aa7edf411d5ebe83ba85c238c328/ss_316b281183e7aa7edf411d5ebe83ba85c238c328.1920x1080.jpg?t=1796324196"
     }
   ],
   "stores": {
     "steam": {
       "ok": true,
-      "checkedAt": "2026-12-03T20:01:08.593Z",
-      "attemptedAt": "2026-12-03T20:01:08.593Z",
+      "checkedAt": "2026-12-03T21:00:58.323Z",
+      "attemptedAt": "2026-12-03T21:00:58.323Z",
       "consecutiveFailures": 0,
       "failedSince": null,
       "lastErrors": []
     },
     "epic": {
       "ok": true,
-      "checkedAt": "2026-12-03T20:01:08.593Z",
-      "attemptedAt": "2026-12-03T20:01:08.593Z",
+      "checkedAt": "2026-12-03T21:00:58.323Z",
+      "attemptedAt": "2026-12-03T21:00:58.323Z",
       "consecutiveFailures": 0,
       "failedSince": null,
       "lastErrors": []
     },
     "gog": {
       "ok": true,
-      "checkedAt": "2026-12-03T20:01:08.593Z",
-      "attemptedAt": "2026-12-03T20:01:08.593Z",
+      "checkedAt": "2026-12-03T21:00:58.323Z",
+      "attemptedAt": "2026-12-03T21:00:58.323Z",
       "consecutiveFailures": 0,
       "failedSince": null,
       "lastErrors": []
@@ -370,7 +391,7 @@
         "store": "epic",
         "type": "mystery-reveal",
         "revealAt": "2026-12-10T16:00:00.000Z",
-        "verifiedAt": "2026-12-03T20:01:08.593Z",
+        "verifiedAt": "2026-12-03T21:00:58.323Z",
         "sourceUrl": "https://store.epicgames.com/en-US/free-games"
       }
     ]

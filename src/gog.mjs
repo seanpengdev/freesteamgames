@@ -1,3 +1,5 @@
+import { listedLanguages } from './game-info.mjs';
+
 const sectionsUrl = 'https://sections.gog.com/v1/pages/2f';
 const market = '?countryCode=US&locale=en-US&currencyCode=USD';
 const giveawayBanner = 'https://www.gog.com/en/#giveaway';
@@ -30,7 +32,11 @@ function factsFrom(product, info, sourceUrl, observedAt) {
   // Only this feature slug has been verified against the official section data.
   const playModes = Array.isArray(product.features) && product.features.some(feature => feature?.slug === 'single')
     ? ['single-player'] : [];
-  return platforms.length || playModes.length ? { platforms, playModes, sourceUrl, observedAt } : null;
+  // The product API lists names without separating interface, subtitles or audio.
+  const languages = listedLanguages(info.languages && typeof info.languages === 'object' && !Array.isArray(info.languages)
+    ? Object.values(info.languages) : []);
+  return platforms.length || playModes.length || languages.length ? { platforms, playModes,
+    ...(languages.length ? {languages} : {}), sourceUrl, observedAt } : null;
 }
 
 async function readSection(section, now, fetcher) {

@@ -120,14 +120,22 @@ function observation(value, now) {
   return new Date(parsed).toISOString();
 }
 
+export function listedLanguages(value) {
+  if (!Array.isArray(value) || value.length > 64) return [];
+  return [...new Set(value.filter(name => typeof name === 'string' && name.length <= 80 &&
+    !/[<>\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name)).map(name => name.trim()).filter(Boolean))];
+}
+
 function normalizedFacts(event, facts, now) {
   if (!facts || typeof facts !== 'object' || Array.isArray(facts)) return null;
   const supportedPlatforms = platforms.filter(value => Array.isArray(facts.platforms) && facts.platforms.includes(value));
   const supportedModes = playModes.filter(value => Array.isArray(facts.playModes) && facts.playModes.includes(value));
-  if (!supportedPlatforms.length && !supportedModes.length) return null;
+  const languages = listedLanguages(facts.languages);
+  if (!supportedPlatforms.length && !supportedModes.length && !languages.length) return null;
   const sourceUrl = sourceFor(event, facts.sourceUrl);
   const observedAt = observation(facts.observedAt, now);
-  return sourceUrl && observedAt ? { platforms: supportedPlatforms, playModes: supportedModes, sourceUrl, observedAt } : null;
+  return sourceUrl && observedAt ? { platforms: supportedPlatforms, playModes: supportedModes,
+    ...(languages.length ? {languages} : {}), sourceUrl, observedAt } : null;
 }
 
 export function gameFactsFor(event, now = new Date()) {
