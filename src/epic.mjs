@@ -40,15 +40,28 @@ function gameEligibility(offer) {
   return true;
 }
 
-function giveawayWindows(groups, now, upcoming, parseTime = Date.parse) {
+function giveawayWindows(groups, now, upcoming, strict = true) {
   const windows = [];
+  const invalid = () => {
+    if (strict) throw new Error('Epic giveaway window evidence unavailable');
+  };
+  if (groups == null) return windows;
+  if (!Array.isArray(groups)) { invalid(); return windows; }
   for (const group of groups || []) {
-    for (const promo of group.promotionalOffers || []) {
+    if (!Array.isArray(group?.promotionalOffers)) { invalid(); continue; }
+    for (const promo of group.promotionalOffers) {
       // Epic stores the percentage of the price payable: zero is a full giveaway.
-      if (promo?.discountSetting?.discountType !== 'PERCENTAGE' || promo.discountSetting.discountPercentage !== 0) continue;
-      const start = parseTime(promo.startDate);
-      const end = parseTime(promo.endDate);
-      if (!(start < end && end > now) || (start > now) !== upcoming) continue;
+      const discount = promo?.discountSetting;
+      if (typeof discount?.discountType !== 'string' || !discount.discountType.trim()) { invalid(); continue; }
+      if (discount.discountType !== 'PERCENTAGE') continue;
+      if (!Number.isFinite(discount.discountPercentage) || discount.discountPercentage < 0 || discount.discountPercentage > 100) {
+        invalid(); continue;
+      }
+      if (discount.discountPercentage !== 0) continue;
+      const start = promotionTime(promo.startDate);
+      const end = promotionTime(promo.endDate);
+      if (!(start < end)) { invalid(); continue; }
+      if (end <= now || (start > now) !== upcoming) continue;
       windows.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString() });
     }
   }
@@ -69,7 +82,16 @@ function currentlyFree(price, offerId) {
   return price.discountPrice === 0;
 }
 
-function revealTime(value) {
+function normallyPaid(price, offerId) {
+  if (price?.originalPrice === 0 ||
+      (typeof price?.currencyCode === 'string' && /^[A-Z]{3}$/.test(price.currencyCode) && price.currencyCode !== 'USD')) return false;
+  if (price?.currencyCode !== 'USD' || !Number.isSafeInteger(price.originalPrice) || price.originalPrice <= 0) {
+    throw new Error('Epic giveaway base-price evidence unavailable for offer ' + offerId);
+  }
+  return true;
+}
+
+function promotionTime(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN;
   const date = value.slice(0, 10);
   const time = Date.parse(value);
@@ -94,7 +116,7 @@ function mysteryRevealWindows(offer, now) {
   }
   const groups = offer.promotions?.upcomingPromotionalOffers;
   if (!Array.isArray(groups) || !groups.every(group => Array.isArray(group?.promotionalOffers))) return [];
-  return giveawayWindows(groups, now, true, revealTime);
+  return giveawayWindows(groups, now, true, false);
 }
 
 export async function readEpicPromotions({ now = new Date(), fetcher = fetch } = {}) {
@@ -122,10 +144,10 @@ export async function readEpicPromotions({ now = new Date(), fetcher = fetch } =
     if (!currentWindows.length && !upcoming.length) continue;
     const active = currentWindows.length && currentlyFree(price, offer.id) ? currentWindows : [];
     if (!active.length && !upcoming.length) continue;
-    if (eligibility === null) throw new Error('Epic giveaway eligibility evidence unavailable');
     // A future announcement does not require a free current price, but still
     // needs evidence that this is a normally paid game on the US storefront.
-    if (price?.currencyCode !== 'USD' || !Number.isSafeInteger(price.originalPrice) || price.originalPrice <= 0) continue;
+    if (!normallyPaid(price,offer.id)) continue;
+    if (eligibility === null) throw new Error('Epic giveaway eligibility evidence unavailable');
     const storeUrl = productPage(offer);
     if (!storeUrl || typeof offer.title !== 'string' || !offer.title.trim() ||
         typeof offer.namespace !== 'string' || !/^[a-z\d_-]{1,64}$/i.test(offer.namespace) ||

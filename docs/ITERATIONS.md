@@ -659,6 +659,29 @@ The saved **2026-12-03 18:57:00.831 UTC** official GOG responses were replayed o
 
 **Commit message:** `Preserve GOG history across repeated giveaway windows`
 
+## 2026-12-04 · 37 · Verify Epic announcement prices and exact promotion windows
+
+**Reproduced defects:** Two remaining evidence paths bypassed the previous qualification fix. Removing the original price or currency from an already recorded future giveaway marked the source healthy, advanced its check and flagged the announcement as unconfirmed. For fully discounted windows, missing endpoints were silently skipped, while permissive date parsing converted date-only strings and impossible calendar dates into exact times. An input without a timezone produced deadlines eight hours apart under UTC versus America/Los_Angeles, including different campaign IDs. These were controlled offline response scenarios.
+
+**Changes:**
+
+- Require a future giveaway's normally paid US base price. Missing/malformed price or currency fails the source check; an explicit zero regular price or known non-USD quote remains a valid exclusion. A positive current price still permits a properly verified future announcement.
+- Require full, valid ISO instants with explicit timezone offsets for named-game promotion windows. Reject missing endpoints, date-only or timezone-free input, impossible dates/times and unordered intervals. Equivalent explicit offsets normalize to the same campaign identity.
+- Validate supplied promotion groups and discount evidence. Optional absent/null groups, valid non-free discounts and valid expired windows retain their existing meanings. Unknown evidence preserves saved events and original check times and cannot publish a new game.
+- Preserve the separate mystery-placeholder behavior: an unusable reveal date produces no announcement, without turning a valid named giveaway into a failed feed. Publisher-reviewed date-only offers are unaffected.
+
+**Validation:** Seven new behavior tests produced **three failures and four passes** against fixed pre-change `a3a5d78` snapshots, then **seven passes** with the final parser. They cover retention and first-publication refusal, exact-time validation, malformed groups/discounts, future price evidence, offset identity, a real leap day, explicit exclusions, and the announcement-to-live transition. In particular, reaching an announced start still cannot create a claim button without a new live free-price check. All **268 tests**, the build and diff checks passed; independent review found no issue within this contract.
+
+The saved official **2026-12-03 18:57:00.831 UTC** feed replayed identically to the previous parser: Strange Antiquities and the December 10 mystery reveal. The restarted local Worker retained two homepage claims, two RSS entries and 16 sitemap URLs. No frontend layout or visitor-timezone display changed.
+
+**Competitor check:** At **19:39:42–43 UTC**, [FreeToKeep's homepage](https://freetokeep.gg/), its [Steam](https://freetokeep.gg/steam), [Epic](https://freetokeep.gg/epic) and [GOG](https://freetokeep.gg/gog) pages and the three GamerPower [Steam](https://www.gamerpower.com/api/giveaways?platform=steam&type=game), [Epic](https://www.gamerpower.com/api/giveaways?platform=epic-games-store&type=game) and [GOG](https://www.gamerpower.com/api/giveaways?platform=gog&type=game) discovery feeds all returned HTTP 200. No new qualifying direct PC keep offer appeared. FreeToKeep's homepage count fell from 17 to 16 and no longer listed MAFIA HOTEL, but its Epic page and GamerPower still listed it. That disagreement establishes neither official expiry nor current US eligibility. Prime, key/points and mobile exclusions remain appropriate.
+
+FreeToKeep's [Strange Antiquities detail](https://freetokeep.gg/game/strange-antiquities) also returned HTTP 200 at **19:40:11 UTC** and offers trailer videos. A verified official gameplay-trailer link is a possible later content improvement; the competitor's links were not adopted as verified publisher sources.
+
+**Scope:** Code, tests, maintenance notes and research log only. No live catalogue verification, offer timestamp, database, push or deployment changed. No challenged Epic product or GraphQL route was retried.
+
+**Commit message:** `Validate Epic announcement prices and promotion timestamps`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
