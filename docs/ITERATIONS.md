@@ -791,6 +791,22 @@ The current Starship page used **64,805 bytes instead of 488,019** for its main 
 
 **Commit message:** `Serve verified smaller Steam screenshots on narrow screens`
 
+## 2026-12-04 · 45 · Find archived games despite ordinary title punctuation differences
+
+**Reproduced problem:** The archive returned zero matches for `Asleep Act 1`, `IL-2 Sturmovik Battle of Stalingrad` and `Bread & Fred`, although all three games were recorded. Search compared only lowercased exact substrings, so omitted colons and the ampersand/word difference blocked discovery. Separately, the Steam trial archive could visibly show current Fallout 76 while the search below said no archived games matched it; the input did not clearly say it searched only ended offers.
+
+**Changes:** Normalize only the strings used for matching: Unicode compatibility forms, English lowercase, `&` as `and`, and punctuation/repeated spaces as word separators. Retain continuous-substring matching, the original displayed game names, entered query and existing history restoration. Label the field **Search ended offers**, and align the visible and screen-reader zero-result messages with that scope. Update the browser script version so a cached old script cannot retain the earlier behavior. Current trials, store/type filters and recorded offers retain their existing meaning.
+
+**Competitor check:** [FreeToKeep's homepage](https://freetokeep.gg/) and [Steam](https://freetokeep.gg/steam), [Epic](https://freetokeep.gg/epic) and [GOG](https://freetokeep.gg/gog) pages returned HTTP 200 at **2026-12-03 20:49:28 UTC**. No newly verified in-scope keep was established. MAFIA HOTEL reappeared on its homepage but remains unsupported by complete official US evidence here; mobile and Prime entries remain outside this catalogue. Its [archive](https://freetokeep.gg/free-games), [history search](https://freetokeep.gg/history) and [Bread & Fred detail](https://freetokeep.gg/game/bread-and-fred) were read at **20:49:46 UTC**. Month navigation and pagination suit its much larger archive; this review did not justify adding them to our current records. These third-party reads did not renew any official offer observation.
+
+**Validation:** Two new behavior tests failed against the unchanged pre-fix browser script, then passed with the correction. They cover the actual missed titles, repeated spaces, preservation of the input/display strings, and the unchanged rule that missing intermediate words do not match. All **276 tests**, the build and diff checks passed.
+
+Actual Chrome reproduced **three zero-result searches before the fix**, then found the correct record in all **12 ordinary-query checks** across **1440px, 768px, 390px and 320px**. Each width also checked a full-width colon/repeated-space query, keyboard navigation into the matching detail and Back restoration, and a current Fallout 76 search that correctly finds no ended offer while retaining the current trial list. Scope labels, live-region text, unchanged URL, and layouts at normal/200% root text passed without horizontal overflow or page errors. Desktop/mobile screenshots were inspected. A temporary browser assertion was corrected to read the zero-result paragraph directly instead of assuming a particular number of layout-generated newlines. Independent review found no change to query privacy, display names or search scope.
+
+**Scope:** Archive matching and its explanatory labels, two regressions, maintenance notes and this log. No catalogue/source timestamps, database, remote state, page design or SEO routes changed. No push or deployment occurred.
+
+**Commit message:** `Match common title variations in archive search`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

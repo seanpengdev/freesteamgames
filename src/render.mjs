@@ -183,7 +183,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=game-trailers"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=trial-access" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=game-trailers"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=archive-search" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -592,10 +592,10 @@ export function renderArchive(catalog, now = new Date(), origin = '', type = nul
     ${statusList(trials.filter(event => displayState(event,now) === 'unconfirmed'),catalog,'Trials awaiting confirmation','unconfirmed')}
     ${statusList(offers.filter(event => (selected === 'all' || event.category === selected) && displayState(event,now) === 'announcement-ended'),catalog,'Unverified past announcements','announcement-ended')}
     <section aria-labelledby="history-title"><div class="archive-toolbar"><h2 id="history-title">Ended offers <span class="archive-count" data-archive-count>${visible.length}</span></h2>
-    ${visible.length ? `<label class="search-field">${icon('search')}<input type="search" data-archive-search placeholder="Search games" aria-label="Search archived games"></label>` : ''}</div>
+    ${visible.length ? `<label class="search-field">${icon('search')}<input type="search" data-archive-search placeholder="Search ended offers" aria-label="Search ended offers"></label>` : ''}</div>
     <p class="visually-hidden" data-archive-status role="status" aria-atomic="true"></p>
     <div class="history-list" data-archive-list>${visible.map(event => historyRow(event,catalog)).join('') || `<div class="type-empty"><p>${empty}</p>${allStoresLink}</div>`}</div>
-    <div hidden data-no-results class="type-empty"><p>No archived games match your search.</p>${allStoresLink}</div></section></div>`;
+    <div hidden data-no-results class="type-empty"><p>No ended offers match your search.</p>${allStoresLink}</div></section></div>`;
   return shell({body,page:'archive',path:'/archive/',origin,title:'PC Game Giveaway & Trial Archive | Dropweek',
     description:'Browse past Steam, Epic Games Store and GOG PC game giveaways. Check promotion dates, library platforms and official sources.'});
 }

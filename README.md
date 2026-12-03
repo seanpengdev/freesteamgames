@@ -24,6 +24,8 @@ The Cloudflare Worker has its own D1 catalogue. Its Cron Trigger runs at seven m
 
 Open tracker, archive and game pages align countdowns and refresh boundaries with the server's render time, using elapsed browser time instead of trusting the device clock. They check every 15 seconds while visible and when a page is restored. A detected clock adjustment or sleep-related timing gap requests a fresh page; old claim actions are removed while it reloads. The archive also withdraws its old current/upcoming status lists during a pending refresh. Home and store pages refresh when their displayed source evidence reaches the 24-hour limit. Reloading reads the catalogue and does not renew any source observation. Dates continue to use the visitor's local time zone.
 
+Archive search covers ended offers within the selected store/type filters. Matching treats punctuation as word separators, collapses repeated spaces, and equates `&` with `and`, so `Asleep Act 1` and `Bread & Fred` find their recorded titles. It still matches a continuous sequence rather than reordered or missing words. Displayed names and the entered search remain unchanged.
+
 Archive searches are reapplied when a browser restores form values after Back/Forward navigation. The current query is kept in that page's browser history entry when leaving or refreshing, with the store/type query string identifying its scope. Counts, rows and the no-results message are restored together; clearing the search is preserved too. The search text is not added to URLs, sent to analytics or stored in localStorage. If history state is unavailable, filtering still works with the input value the browser provides.
 
 ## Source health

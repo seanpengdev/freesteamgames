@@ -4,14 +4,15 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const script = readFileSync('public/app.js','utf8');
-function archive(initialValue = '', {state = null, historyUnavailable = false, boundary = null} = {}) {
+function archive(initialValue = '', {state = null, historyUnavailable = false, boundary = null,
+  titles = ['Bread and Fred','Asleep: Act 1','PAYDAY 3']} = {}) {
   const tasks = [], windowListeners = {}, inputListeners = {};
   let reloads = 0;
   const history = {get state() {if(historyUnavailable) throw new Error('History unavailable');return state;},
     replaceState(value) {if(historyUnavailable) throw new Error('History unavailable');state=value;}};
   const location = {pathname:'/archive/',search:'?type=trial&store=steam',reload:()=>{reloads++;}};
-  const rows = ['Bread and Fred','Asleep: Act 1','PAYDAY 3'].map(title=>({dataset:{title},hidden:false}));
-  const count = {textContent:3}, empty = {hidden:true};
+  const rows = titles.map(title=>({dataset:{title},hidden:false}));
+  const count = {textContent:rows.length}, empty = {hidden:true};
   const search = {value:initialValue,addEventListener:(type,callback)=>{inputListeners[type]=callback;}};
   const document = {body:{dataset:{page:'archive'}},addEventListener(){},
     querySelector(selector) {return {'[data-archive-search]':search,'[data-archive-count]':count,'[data-no-results]':empty,
@@ -39,6 +40,26 @@ test('archive rows and count reflect an input value restored before the script r
   assert.equal(page.count.textContent,1);
   assert.equal(page.empty.hidden,true);
   assert.equal(page.search.value,'  BREAD  ');
+});
+
+test('archive search matches titles despite omitted punctuation or repeated spaces and preserves the original text', () => {
+  const asleep = 'Asleep: Act 1';
+  const sturmovik = 'IL-2 Sturmovik: Battle of Stalingrad';
+  const page = archive('', {titles: [asleep, sturmovik, 'PAYDAY 3']});
+  const queries = ['Asleep Act 1', 'IL-2 Sturmovik Battle of Stalingrad', '  IL 2   Sturmovik  ', 'Battle Stalingrad'];
+  const results = queries.map(query => {
+    page.input(query);
+    assert.equal(page.search.value, query);
+    return page.visible();
+  });
+  assert.deepEqual(results, [[asleep], [sturmovik], [sturmovik], []]);
+});
+
+test('an ampersand in an archive search matches the word and in the displayed title', () => {
+  const page = archive();
+  page.input('Bread & Fred');
+  assert.equal(page.search.value, 'Bread & Fred');
+  assert.deepEqual(page.visible(), ['Bread and Fred']);
 });
 
 test('history navigation reapplies late-restored search values for new and cached documents',()=>{

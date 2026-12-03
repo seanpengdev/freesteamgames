@@ -20,17 +20,21 @@
       }}, '');
     } catch { /* History state is optional; filtering still works without it. */ }
   }
+  function archiveSearchText(value) {
+    return value.normalize('NFKC').toLocaleLowerCase('en-US').replace(/&/g, ' and ')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  }
   function filterArchive() {
     if (!search) return;
-    const query = search.value.trim().toLocaleLowerCase();
+    const query = archiveSearchText(search.value);
     const rows = all('[data-archive-row]');
-    for (const item of rows) item.hidden = !item.dataset.title.toLocaleLowerCase().includes(query);
+    for (const item of rows) item.hidden = !archiveSearchText(item.dataset.title).includes(query);
     const matches = rows.filter(item => !item.hidden).length;
     document.querySelector('[data-no-results]').hidden = matches > 0;
     document.querySelector('[data-archive-count]').textContent = matches;
     const status = document.querySelector('[data-archive-status]');
     const message = query ? (matches ? `${matches} ended ${matches === 1 ? 'offer matches' : 'offers match'} your search.`
-      : 'No archived games match your search.') : `${matches} ended ${matches === 1 ? 'offer' : 'offers'} shown.`;
+      : 'No ended offers match your search.') : `${matches} ended ${matches === 1 ? 'offer' : 'offers'} shown.`;
     // Keep one complete announcement, and avoid repeating it while the count
     // is unchanged or a history-restoration pass reapplies the same filter.
     if (status && status.textContent !== message) status.textContent = message;
