@@ -132,3 +132,75 @@ test('an unchecked announcement can expire without becoming a confirmed past giv
   assert.doesNotMatch(detail,/Giveaway ended|data-offer-action/);
   assert.match(renderArchive(data,now,origin,'keep'),/Unverified past announcements/);
 });
+
+test('unavailable game pages recommend verified giveaways, preferring the same store and unique games', () => {
+  const old = offer('old','steam',{title:'Old & Gold',end:'2026-12-01T12:00:00Z'});
+  const candidates = [
+    offer('other-store','gog',{end:'2026-12-03T14:00:00Z'}),
+    offer('same-store-late','steam',{end:'2026-12-10T12:00:00Z'}),
+    offer('same-store-early','steam',{title:'Shared',gameSlug:'shared',end:'2026-12-08T12:00:00Z'}),
+    offer('duplicate','epic',{title:'Shared',gameSlug:'shared',end:'2026-12-03T13:00:00Z'}),
+    offer('overflow','epic',{end:'2026-12-04T12:00:00Z'}),
+    offer('trial','steam',{category:'trial'}),
+    offer('future','steam',{start:'2026-12-05T12:00:00Z'}),
+    offer('stale','steam',{verifiedAt:'2026-12-01T12:00:00Z'}),
+    offer('unconfirmed','steam',{unconfirmedAt:stamp}),
+    offer('unsafe','steam',{claimUrl:'https://example.com/free-game'})
+  ];
+  const data = catalog([old,...candidates]);
+  const html = renderGame(data,now,origin,gameSlug(old,data));
+  const related = html.match(/<section class="offer-section related-offers"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(related);
+  assert.deepEqual([...related.matchAll(/data-event-id="([^"]+)"/g)].map(match=>match[1]),['same-store-early','same-store-late','other-store']);
+  assert.equal([...related.matchAll(/class="game-card/g)].length,3);
+  assert.match(related,/data-countdown=/);
+  assert.match(related,/href="\/game\/shared\/"/);
+  assert.doesNotMatch(related,/href="\/game\/old-and-gold\/"/);
+  assert.match(html,/Only promotions tracked by Dropweek/);
+
+  const available = {...old,end:'2026-12-07T12:00:00Z'};
+  assert.doesNotMatch(renderGame(catalog([available,...candidates]),now,origin,'old-and-gold'),/related-offers/);
+  const empty = renderGame(catalog([old]),now,origin,'old-and-gold');
+  assert.doesNotMatch(empty,/related-offers/);
+  assert.match(empty,/Browse current giveaways/);
+});
+
+test('game search metadata distinguishes available, announced, unconfirmed, ended and trial offers', () => {
+  const cases = [
+    [{}, /Free to Keep on Epic/, /Claim Status Check free to keep/],
+    [{start:'2026-12-05T12:00:00Z',announcedOnly:true}, /Upcoming Free Giveaway/, /announced free-to-keep offer/],
+    [{verifiedAt:'2026-12-01T12:00:00Z'}, /Giveaway Status &amp; History/, /awaiting a fresh store check/],
+    [{end:null,verifiedAt:'2026-12-01T12:00:00Z'}, /Giveaway Status &amp; History/, /awaiting a fresh store check/],
+    [{end:'2026-12-01T12:00:00Z'}, /Giveaway Ended/, /giveaway for Status Check has ended/],
+    [{end:'2026-12-01T12:00:00Z',announcedOnly:true}, /Announced Giveaway Window Ended/, /Availability was not verified/],
+    [{category:'trial'}, /Free Trial on Epic/, /does not grant a permanent copy/],
+    [{category:'trial',start:'2026-12-05T12:00:00Z'}, /Upcoming Free Trial/, /announced free trial/],
+    [{category:'trial',end:'2026-12-01T12:00:00Z'}, /Free Trial Ended/, /free trial for Status Check has ended/]
+  ];
+  for (const [extra,title,description] of cases) {
+    const current = offer('current','epic',{title:'Status Check',gameSlug:'status-check',...extra});
+    const prior = offer('prior','epic',{title:'Status Check',gameSlug:'status-check',end:'2026-11-01T12:00:00Z',start:'2026-10-25T12:00:00Z'});
+    const html = renderGame(catalog([current,prior]),now,origin,'status-check');
+    assert.match(html.match(/<title>(.*?)<\/title>/)[1],title);
+    assert.match(html.match(/<meta name="description" content="([^"]*)"/)[1],description);
+    assert.match(html,/rel="canonical" href="https:\/\/dropweek.example\/game\/status-check\/"/);
+    assert.doesNotMatch(html,/ended Awaiting confirmation/);
+  }
+  const recentEnd = offer('long-window','steam',{title:'Repeat Offer',gameSlug:'repeat-offer',start:'2026-11-01T12:00:00Z',end:'2026-12-01T12:00:00Z'});
+  const earlierEnd = offer('short-window','epic',{title:'Repeat Offer',gameSlug:'repeat-offer',category:'trial',start:'2026-11-15T12:00:00Z',end:'2026-11-20T12:00:00Z'});
+  const repeated = renderGame(catalog([recentEnd,earlierEnd]),now,origin,'repeat-offer');
+  assert.match(repeated,/<title>Repeat Offer Giveaway Ended/);
+  assert.match(repeated,/The tracked Steam giveaway for Repeat Offer has ended/);
+  assert.match(repeated,/<p>This giveaway ended <time data-local data-local-year datetime="2026-12-01/);
+});
+
+test('game details show supplied editorial guidance without repeating the store summary', () => {
+  const event = offer('editorial','epic',{summary:'A co-op platformer.',recommendation:'Play with a friend & plan each jump together.'});
+  const html = renderGame(catalog([event]),now,origin,'editorial');
+  assert.match(html,/<h2>Why play it<\/h2>/);
+  assert.match(html,/Play with a friend &amp; plan each jump together\./);
+  const duplicate = {...event,recommendation:event.summary};
+  assert.doesNotMatch(renderGame(catalog([duplicate]),now,origin,'editorial'),/<h2>Why play it<\/h2>/);
+  const noNote = {...event,recommendation:undefined};
+  assert.doesNotMatch(renderGame(catalog([noNote]),now,origin,'editorial'),/<h2>Why play it<\/h2>/);
+});

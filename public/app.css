@@ -159,6 +159,9 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .claim-steps strong{color:var(--text);font-weight:650}
 .about-game{margin-top:2rem;max-width:50rem}
 .about-game p{margin-top:.5rem;color:#cbd0d8}
+.history-note{margin-top:.6rem;color:var(--muted);font-size:.85rem;max-width:50rem}
+.related-offers .section-heading{align-items:baseline;flex-wrap:wrap}
+.related-offers .archive-link{flex:none;white-space:nowrap}
 .timeline ol{border-top:1px solid var(--line);margin:.9rem 0 0}
 .timeline li{padding:1rem 0;border-bottom:1px solid var(--line)}
 .timeline-head{gap:.5rem}.timeline-head strong{font-size:.93rem}

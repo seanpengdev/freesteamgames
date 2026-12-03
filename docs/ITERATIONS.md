@@ -61,6 +61,24 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add read-only Epic giveaway coverage audits`
 
+## 2026-12-03 · 04 · Give old game pages useful next steps and accurate search metadata
+
+**Research:** [GamerPower’s expired Dead Age 2 page](https://www.gamerpower.com/dead-age-2-gog-giveaway) retains an expired label and other-game links. [FreeToKeep’s Bread & Fred page](https://freetokeep.gg/game/bread-and-fred) retains a stable game page with availability and history. These are structural references, not verification of a current offer. The expected benefit of recommending live games on old pages is a product hypothesis; conversion data has not established it yet.
+
+**Changes:**
+
+- When a game has no currently claimable keep offer, show up to three verified free-to-keep alternatives, preferring the same store and then the nearest deadline. Exclude the current game, duplicates, trials, future offers, stale checks, unsafe links, and withdrawn offers.
+- Preserve the return-to-current-giveaways link when no alternatives qualify. Recommendation claim buttons share the existing expiry behavior.
+- Give active, announced, awaiting-check, ended, and unverified-announcement pages distinct accurate titles and descriptions. A historical giveaway no longer makes a current trial sound like a permanent license. Permanent game URLs remain unchanged.
+- Show original, source-based “Why play it” notes separately from the store synopsis. Add notes for Bread and Fred, Strange Antiquities, and Overclocked; avoid claiming hands-on play experience or carrying time-limited claim instructions into old editorial notes.
+- Explain that offer history covers the promotions tracked by Dropweek, not every past promotion.
+
+**Editorial sources reviewed:** [Bread & Fred on Epic](https://store.epicgames.com/en-US/p/bread-and-fred-1db362) for cooperative climbing and shared movement; [Strange Antiquities on Epic](https://store.epicgames.com/en-US/p/strange-antiquities-e37660) for solo deduction, reference books, and item choices; [Overclocked on GOG](https://www.gog.com/en/game/overclocked_a_history_of_violence) for point-and-click investigation and the six-character narrative. These notes describe gameplay and do not establish promotional availability.
+
+**Validation:** Full suite: 57 tests passed. Build and diff checks passed. Browser inspection covered 1440/768/390px expired-page layouts, loaded recommendation artwork, three editorial detail pages, and removal of a recommendation’s claim button at expiry. All 15 current local sitemap URLs returned 200 with one H1; HTTPS canonical output was checked separately because localhost uses HTTP. No page errors or horizontal overflow were found.
+
+**Commit message:** `Improve expired game discovery and state-aware page metadata`
+
 ## Next iteration candidates
 
 1. Find real activity coverage gaps without accepting third-party deadlines as proof.

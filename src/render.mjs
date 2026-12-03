@@ -1,5 +1,5 @@
 import { recentlyVerified, statusOf } from './events.mjs';
-import { recommendationFor } from './recommendations.mjs';
+import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
 
 const icons = {
@@ -107,7 +107,7 @@ function shell({ body, page, title, description, origin, path, store = null, str
 ${canonical ? `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website">
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=store-copy"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=store-copy" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=detail-discovery"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=store-copy" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></footer></body></html>`;
 }
@@ -294,6 +294,49 @@ function historyEntry(event, now) {
     ${url ? `<a class="evidence-link" href="${url}">${icon('link')}${event.verificationMethod === 'publisher' ? 'Publisher’s trial instructions' : 'Official source'}</a>` : ''}</li>`;
 }
 
+function currentAlternatives(catalog, now, slug, preferredStore) {
+  const candidates = (catalog.events || []).filter(event => storeOf(event) && event.category === 'keep' &&
+    displayState(event, now) === 'active' && gameSlug(event, catalog) !== slug)
+    .sort((a, b) => Number(storeOf(b) === preferredStore) - Number(storeOf(a) === preferredStore) || closingSoon(a, b));
+  const games = new Map();
+  for (const event of candidates) {
+    const key = gameSlug(event, catalog);
+    if (!games.has(key)) games.set(key, event);
+    if (games.size === 3) break;
+  }
+  if (!games.size) return '';
+  return `<section class="offer-section related-offers" aria-labelledby="current-offers-title"><div class="section-heading"><h2 id="current-offers-title">Free games you can claim now</h2><a class="archive-link" href="/">View all ${icon('arrow')}</a></div>
+    <div class="offer-grid">${[...games.values()].map(event => gameCard([event],catalog,now,false)).join('')}</div></section>`;
+}
+
+function gameMetadata(event, now) {
+  const state = displayState(event, now);
+  const keep = event.category === 'keep';
+  const name = event.title;
+  const store = labelStore(event);
+  const kind = keep ? 'giveaway' : 'free trial';
+  let title, description;
+  if (state === 'active') {
+    title = `${name} ${keep ? 'Free to Keep' : 'Free Trial'} on ${shortStores[storeOf(event)]}`;
+    description = keep
+      ? `Claim ${name} free to keep on ${store}. Check the claim deadline, official store link, step-by-step instructions and giveaway history.`
+      : `Play ${name} during a limited-time free trial on ${store}. Check access dates and official instructions. This trial does not grant a permanent copy.`;
+  } else if (state === 'upcoming') {
+    title = `${name} Upcoming ${keep ? 'Free Giveaway' : 'Free Trial'}`;
+    description = `${name} has an announced ${keep ? 'free-to-keep offer' : 'free trial'} on ${store}. Check the scheduled dates and availability before it opens.`;
+  } else if (state === 'unconfirmed') {
+    title = `${name} ${keep ? 'Giveaway' : 'Free Trial'} Status & History`;
+    description = `${name}’s ${kind} on ${store} is awaiting a fresh store check. Review the recorded dates, official source and past promotions.`;
+  } else if (state === 'announcement-ended') {
+    title = `${name} Announced ${keep ? 'Giveaway' : 'Trial'} Window Ended`;
+    description = `The announced ${kind} window for ${name} has ended. Availability was not verified during this window. Review the recorded dates and official source.`;
+  } else {
+    title = `${name} ${keep ? 'Giveaway' : 'Free Trial'} Ended – Offer History`;
+    description = `The tracked ${store} ${kind} for ${name} has ended. Review its dates and official source, or browse current free-to-keep games.`;
+  }
+  return { title: title + ' | Dropweek', description };
+}
+
 export function renderGame(catalog, now = new Date(), origin = '', slug) {
   if (!slug) return null;
   const events = (catalog.events || []).filter(event => storeOf(event) && ['keep', 'trial'].includes(event.category) && gameSlug(event, catalog) === slug);
@@ -303,27 +346,32 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     .sort((a, b) => Number(b.category === 'keep') - Number(a.category === 'keep') || closingSoon(a,b));
   const upcoming = events.filter(event => displayState(event, now) === 'upcoming').sort((a,b) => Date.parse(a.start) - Date.parse(b.start));
   const pending = events.filter(event => displayState(event, now) === 'unconfirmed');
-  const record = live[0] || upcoming[0] || pending[0] || events[0];
+  const completed = events.filter(event => ['ended','announcement-ended'].includes(displayState(event, now))).sort(newestEnd);
+  const record = live[0] || upcoming[0] || pending[0] || completed[0] || events[0];
   const image = safeMedia(record.hero) || safeMedia(record.image);
   const summary = record.summary ? escape(record.summary) : '';
+  const recommendation = curatedRecommendationFor(record);
+  const editorial = recommendation && recommendation !== String(record.summary || '').trim() ? escape(recommendation) : '';
   const name = escape(record.title);
-  const last = [...events].filter(event => displayState(event, now) === 'ended').sort(newestEnd)[0];
-  const hasGiveaway = events.some(event => event.category === 'keep');
+  const keep = record.category === 'keep';
   const store = storeOf(record);
-  const statusCopy = upcoming.length ? '<strong>Announced</strong><p>Starts ' + localTime(upcoming[0].start) + ' on ' + labelStore(upcoming[0]) + '.</p>' :
-    pending.length ? '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>' :
-    displayState(record, now) === 'announcement-ended' ? '<strong>Announced window ended</strong><p>Claim availability was never verified during this window.</p>' :
-    `<strong>${hasGiveaway ? 'Giveaway ended' : 'Trial ended'}</strong>${last ? '<p>The last tracked ' + (last.category === 'keep' ? 'giveaway' : 'trial') + ' ended ' + localTime(last.end || last.endDate, true) + ' on ' + labelStore(last) + '.</p>' : ''}`;
-  const title = `${record.title} – ${hasGiveaway ? 'Free Game Offers' : 'Free Trial'} & History | Dropweek`;
-  const description = `Check ${record.title}’s ${hasGiveaway ? 'free-to-keep offers' : 'free trials'}, store availability, dates and past promotions on Dropweek.`;
+  const state = displayState(record, now);
+  const cutoff = asDate(record.end) ? record.end : record.endDate;
+  const statusCopy = state === 'upcoming' ? '<strong>Announced</strong><p>Starts ' + localTime(record.start) + ' on ' + labelStore(record) + '.</p>' :
+    state === 'announcement-ended' ? '<strong>Announced window ended</strong><p>Claim availability was never verified during this window.</p>' :
+    state === 'ended' ? `<strong>${keep ? 'Giveaway ended' : 'Trial ended'}</strong>${asDate(cutoff) ? `<p>This ${keep ? 'giveaway' : 'trial'} ended ${localTime(cutoff, true)} on ${labelStore(record)}.</p>` : ''}` :
+    '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
+  const { title, description } = gameMetadata(record, now);
   const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span>/</span><a href="${storePath(store)}">${labelStore(record)}</a></nav>
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art"><img src="${image}" alt="" fetchpriority="high"></div>` : ''}
-      <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${hasGiveaway ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
+      <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
         `<div class="availability">${statusCopy}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div>`}</div></div>
     ${claimGuides(live)}
+    ${live.some(event => event.category === 'keep') ? '' : currentAlternatives(catalog,now,slug,store)}
     ${summary ? `<section class="about-game"><h2>About ${name}</h2><p>${summary}</p></section>` : ''}
-    <section class="offer-section timeline"><h2>Offer history</h2><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
+    ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
+    <section class="offer-section timeline"><h2>Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing.</p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);
   const structured = { '@context':'https://schema.org', '@type':'VideoGame', name:record.title, gamePlatform:'PC' };
   if (record.summary) structured.description = record.summary;
