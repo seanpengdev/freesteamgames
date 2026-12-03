@@ -107,10 +107,25 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add verification guide and anonymous giveaway analytics`
 
+## 2026-12-03 · 07 · Add useful sharing previews and complete game breadcrumbs
+
+**Basis:** The [Open Graph protocol](https://ogp.me/) defines representative images and image descriptions for shared pages. [Google's breadcrumb documentation](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb) explains how a visible hierarchy can support navigation and structured data. Neither guarantees a particular search appearance or social-platform cache result.
+
+**Changes:**
+
+- Add a 1200 × 630 brand preview for home, store, archive, and verification pages; use valid official game artwork on detail pages, with the brand image as the sharing fallback.
+- Supply Open Graph and Twitter image, title, description, and alternative text. Include dimensions only for the known-size brand asset.
+- Complete visible game breadcrumbs and matching `BreadcrumbList` data. Add the actual game URL and available artwork to `VideoGame`, without invented offers or ratings.
+- Separate raw validated media URLs from HTML escaping so JSON-LD preserves URL query parameters correctly. Keep the existing official image-host allowlist.
+- Keep an editable local source in `scripts/social-preview.html`; the bundled PNG requires no external image-generation or rendering service.
+
+**Validation:** Full suite: 72 tests passed; build and diff checks passed. Browser checks at 1440px and 390px confirmed complete breadcrumbs, no horizontal overflow, and no page errors. All 16 sitemap pages returned 200 with one H1, and all four current-offer pages retained the approved heading. The preview endpoint returned `image/png` with 1200 × 630 dimensions. Tests checked HTTPS metadata and structured data separately from the HTTP local preview. External social previews and Google indexing have not been verified on a deployed site.
+
+**Commit message:** `Add social previews and game breadcrumb metadata`
+
 ## Next iteration candidates
 
-1. Find real activity coverage gaps without accepting third-party deadlines as proof.
-2. Persist source failure diagnostics and expose authenticated freshness checks.
-3. Guide visitors from expired game pages to currently verified giveaways; make page metadata reflect the actual offer state.
-4. Explain verification and coverage, then improve individual game content using verifiable details.
-5. Add meaningful page/store/game-level measurements before expanding topic pages.
+1. Audit current refresh and indexing behavior for reproducible gaps before expanding the interface.
+2. Evaluate an explicit, auditable manual verification workflow for real Epic offers outside its featured feed, without silently refreshing manual evidence or accepting third-party deadlines.
+3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
+4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

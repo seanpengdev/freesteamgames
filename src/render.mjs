@@ -31,18 +31,35 @@ function safeLink(value) {
   } catch { return ''; }
 }
 
-function safeMedia(value) {
+function mediaURL(value) {
   if (typeof value !== 'string') return '';
-  if (/^\/media\/[\w.-]+$/.test(value)) return value;
+  if (/^\/media\/[\w.-]+$/.test(value) && !['/media/.', '/media/..'].includes(value)) return value;
   try {
     const url = new URL(value);
     const steamArtwork = /^(?:shared|cdn)(?:\.(?:fastly|akamai|cloudflare))?\.steamstatic\.com$/;
     const steamUserArtwork = /^(?:images|shared)(?:\.(?:fastly|akamai|cloudflare))?\.steamusercontent\.com$/;
     const publisherArtwork = /^(?:(?:images|images2|cdn[0-9]*|itemstore)\.unrealengine\.com|(?:cdn[0-9]*|media|images|static-assets-prod)\.epicgames\.com|(?:images|images[0-9]+|items)\.gog-statics\.com)$/;
     if (url.protocol === 'https:' && !url.port && !url.username && !url.password &&
-        (steamArtwork.test(url.hostname) || steamUserArtwork.test(url.hostname) || publisherArtwork.test(url.hostname))) return escape(url.href);
+        (steamArtwork.test(url.hostname) || steamUserArtwork.test(url.hostname) || publisherArtwork.test(url.hostname))) return url.href;
   } catch { /* Restrict remote artwork to official store CDNs. */ }
   return '';
+}
+
+function safeMedia(value) {
+  return escape(mediaURL(value));
+}
+
+function siteURL(path, origin) {
+  try {
+    const base = new URL(origin);
+    if (base.protocol !== 'https:' || base.username || base.password) return '';
+    return new URL(path, base.origin).href;
+  } catch { return ''; }
+}
+
+function absoluteMedia(value, origin) {
+  const image = mediaURL(value);
+  return image.startsWith('/') ? siteURL(image, origin) : image;
 }
 
 const dateFmt = (options) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...options });
@@ -99,15 +116,20 @@ function navigation(page) {
     <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a></nav></div></header>`;
 }
 
-function shell({ body, page, title, description, origin, path, store = null, structured = null }) {
-  const canonical = safeLink(String(origin || '').replace(/\/$/, '') + path);
+function shell({ body, page, title, description, origin, path, store = null, structured = null, image = '', imageAlt = '' }) {
+  const canonical = siteURL(path, origin);
+  const artwork = absoluteMedia(image, origin);
+  const preview = canonical && (artwork || siteURL('/media/social-preview.png', origin));
+  const previewAlt = artwork ? imageAlt : 'Dropweek: free games to keep on Steam, Epic, and GOG.';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#111318">
-${canonical ? `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website">
+${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Dropweek">
+${preview ? `<meta property="og:image" content="${escape(preview)}"><meta property="og:image:alt" content="${escape(previewAlt)}">${artwork ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=how-we-verify"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=share-preview"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -348,7 +370,8 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const pending = events.filter(event => displayState(event, now) === 'unconfirmed');
   const completed = events.filter(event => ['ended','announcement-ended'].includes(displayState(event, now))).sort(newestEnd);
   const record = live[0] || upcoming[0] || pending[0] || completed[0] || events[0];
-  const image = safeMedia(record.hero) || safeMedia(record.image);
+  const artwork = mediaURL(record.hero) || mediaURL(record.image);
+  const image = escape(artwork);
   const summary = record.summary ? escape(record.summary) : '';
   const recommendation = curatedRecommendationFor(record);
   const editorial = recommendation && recommendation !== String(record.summary || '').trim() ? escape(recommendation) : '';
@@ -362,7 +385,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     state === 'ended' ? `<strong>${keep ? 'Giveaway ended' : 'Trial ended'}</strong>${asDate(cutoff) ? `<p>This ${keep ? 'giveaway' : 'trial'} ended ${localTime(cutoff, true)} on ${labelStore(record)}.</p>` : ''}` :
     '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
   const { title, description } = gameMetadata(record, now);
-  const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span>/</span><a href="${storePath(store)}">${labelStore(record)}</a></nav>
+  const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${storePath(store)}">${labelStore(record)}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art"><img src="${image}" alt="" fetchpriority="high"></div>` : ''}
       <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
@@ -373,9 +396,21 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
     <section class="offer-section timeline"><h2>Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);
-  const structured = { '@context':'https://schema.org', '@type':'VideoGame', name:record.title, gamePlatform:'PC' };
-  if (record.summary) structured.description = record.summary;
-  return shell({body,page:'game',title,description,origin,path,structured});
+  const canonical = siteURL(path, origin);
+  let structured = null;
+  if (canonical) {
+    const game = { '@type':'VideoGame', name:record.title, gamePlatform:'PC', url:canonical };
+    if (record.summary) game.description = record.summary;
+    const gameImage = absoluteMedia(artwork, origin);
+    if (gameImage) game.image = gameImage;
+    const breadcrumb = { '@type':'BreadcrumbList', itemListElement: [
+      { '@type':'ListItem', position:1, name:'Giveaways', item:siteURL('/', origin) },
+      { '@type':'ListItem', position:2, name:labelStore(record), item:siteURL(storePath(store), origin) },
+      { '@type':'ListItem', position:3, name:record.title, item:canonical }
+    ] };
+    structured = { '@context':'https://schema.org', '@graph':[game, breadcrumb] };
+  }
+  return shell({body,page:'game',title,description,origin,path,structured,image:artwork,imageAlt:record.title + ' game artwork'});
 }
 
 export function renderArchive(catalog, now = new Date(), origin = '', type = null) {

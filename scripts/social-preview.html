@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1200, initial-scale=1">
+  <title>Dropweek social preview artwork</title>
+  <!-- Editable source for public/media/social-preview.png.
+       Open this file in Chromium at 1200 x 630 with deviceScaleFactor 1.
+       Await document.fonts.ready, then capture the viewport as PNG.
+       All fonts and artwork are local; no runtime dependency or network is needed. -->
+  <style>
+    @font-face{font-family:"Barlow Condensed";src:url("../public/fonts/display.woff2") format("woff2");font-weight:700 900}
+    @font-face{font-family:"DM Sans";src:url("../public/fonts/body.woff2") format("woff2");font-weight:100 1000}
+    *{box-sizing:border-box}
+    html,body{width:1200px;height:630px;margin:0;overflow:hidden}
+    body{color:#f6f4f0;background:#111318;font-family:"DM Sans",sans-serif;-webkit-font-smoothing:antialiased}
+    main{position:relative;width:100%;height:100%;padding:52px 72px 48px;isolation:isolate;border-top:8px solid #ff7954}
+    main::before{content:"";position:absolute;inset:0 0 0 53%;background:repeating-linear-gradient(-58deg,transparent 0 35px,#ffffff0b 35px 36px);mask-image:linear-gradient(90deg,transparent,#000);z-index:-1}
+    header{display:flex;align-items:center;justify-content:space-between;padding-bottom:30px;border-bottom:1px solid #30343d}
+    .brand{display:flex;align-items:center;gap:10px;font-size:39px;font-weight:850;letter-spacing:-.065em;line-height:1}
+    .brand svg{width:47px;height:46px;color:#ff7954;flex:none}
+    .kicker{color:#b0b4bc;font-size:18px;font-weight:650;letter-spacing:.11em;text-transform:uppercase}
+    h1{margin:39px 0 0;font:800 143px/.9 "Barlow Condensed",sans-serif;letter-spacing:-.018em;text-transform:uppercase}
+    h1 span{display:block;color:#ff7954;margin-top:6px}
+    .stores{display:flex;align-items:center;gap:19px;margin:36px 0 0;font-size:28px;font-weight:650;letter-spacing:.01em}
+    .stores i{display:block;width:5px;height:5px;border-radius:50%;background:#969ea9}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><svg viewBox="0 0 36 35" fill="none" aria-hidden="true"><g fill="currentColor" transform="skewX(-10)"><path d="M7 4h8v13l5 4-6 5-7-6z"/><path d="M18 4h8v9l3-2V4h6v11L20 28l-5-4 11-10-8 6z"/></g></svg>Dropweek</div>
+      <div class="kicker">Limited-time PC giveaways</div>
+    </header>
+    <h1>Free games<span>to keep</span></h1>
+    <p class="stores"><span>Steam</span><i aria-hidden="true"></i><span>Epic</span><i aria-hidden="true"></i><span>GOG</span></p>
+  </main>
+</body>
+</html>

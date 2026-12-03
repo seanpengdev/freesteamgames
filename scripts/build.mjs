@@ -3,7 +3,7 @@ import { mkdir, cp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 process.chdir(new URL('../', import.meta.url).pathname);
-const types = { '.woff2': 'font/woff2', '.txt': 'text/plain', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const types = { '.woff2': 'font/woff2', '.txt': 'text/plain', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' };
 const assets = {};
 async function walk(folder, prefix = '') {
   for (const entry of await readdir(folder, { withFileTypes: true })) {
