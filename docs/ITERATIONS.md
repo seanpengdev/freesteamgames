@@ -759,9 +759,28 @@ Actual Chrome exercised the unavailable page and native keyboard retry at **1440
 
 **Commit message:** `Show reviewed game recommendations on ordinary giveaway cards`
 
+## 2026-12-04 · 43 · Select official full-size artwork for newly recorded Steam games
+
+**Observed problem:** New Steam proposals saved only the product header, so their detail artwork could enlarge a **460×215** image to a **600px-wide** panel. Round 40 manually supplied a larger Starship Troopers screenshot; the next automatically recorded game would still inherit the small-header behavior. Both the Starship Troopers and Fallout 76 responses already captured during the **2026-12-03 20:01 UTC** official check contain full-size screenshot URLs. Direct Chrome inspection confirmed that each first screenshot is a **1920×1080** game scene suitable as a default preview. The existing hand-picked Fallout artwork remains the preferred saved choice.
+
+**Changes:**
+
+- Read the first usable `screenshots[].path_full` from the appdetails response already required by offer verification. Require HTTPS, a supported Steam image host, no credentials/nondefault port, and an exact matching app ID in the product path. Support both current hash-directory and direct screenshot paths; retain the supplied URL/query without inventing dimensions or making another verification request.
+- Carry the optional `hero` through new candidates, approval and automatic publication. Fill it on an existing store campaign only if the field is absent; preserve all explicit choices, including empty overrides. Keep header images for ordinary cards/history and retain publisher/store campaign separation.
+- If the screenshot field or destination is unusable, omit the optional hero and keep the current header fallback. Artwork does not authorize a giveaway, alter its category/window, or turn incomplete image metadata into a failed offer check. Runtime CDN image errors remain outside this metadata fallback.
+
+**Validation:** Offline before/after replays of the two captured official products added **only the hero field** to newly approved events, with the same two verification requests per game. Additional replay cases preserved existing artwork and editorial text, filled an absent hero, retained explicit empty values, skipped unusable/cross-product destinations, and passed the selected image through review and automatic-publication paths. None of these fixture observations were written into the real catalogue or used to renew a source check. Independent review found no issue in the selection, preservation or publisher-isolation paths.
+
+All **274 existing tests**, the build and diff checks passed. Actual Chrome rendered both replayed games at **1440px, 768px, 390px and 320px**, plus desktop small-header comparisons: **10 visual cases**. It measured the original 460px and new 1920px image widths, checked loaded artwork, correct trial actions and no overflow or page errors, and produced desktop/mobile screenshots for inspection. The viewport-width field in the temporary report was given its own name so image width could not overwrite it. No persistent tests were added for this optional artwork improvement.
+
+**Scope:** Steam metadata selection, maintenance notes and this log only. Existing catalogue artwork, verification timestamps, local database and deployed state are unchanged. No push or deployment occurred.
+
+**Commit message:** `Use official full-size screenshots for new Steam game artwork`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
+5. Measure Steam screenshot transfer sizes and compare the official full/thumbnail pairs before considering responsive screenshot delivery. Retain image identity and avoid guessed CDN variants.

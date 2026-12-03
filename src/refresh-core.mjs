@@ -128,6 +128,20 @@ function safeImage(url, appid) {
     ? url : 'https://cdn.akamai.steamstatic.com/steam/apps/' + appid + '/header.jpg';
 }
 
+function screenshotFor(details, appid) {
+  if (!Array.isArray(details.screenshots)) return '';
+  const hosts = /^(?:(?:shared|cdn)(?:\.(?:fastly|akamai|cloudflare))?\.steamstatic\.com|(?:images|shared)(?:\.(?:fastly|akamai|cloudflare))?\.steamusercontent\.com)$/;
+  for (const shot of details.screenshots) {
+    const value = shot?.path_full;
+    if (typeof value !== 'string' || value.length > 1200 || value.trim() !== value || /[\p{Cc}\p{Cf}\\]/u.test(value)) continue;
+    const url = httpURL(value);
+    if (!url || url.username || url.password || url.port || !hosts.test(url.hostname)) continue;
+    const product = url.pathname.match(/^\/(?:store_item_assets\/)?steam\/apps\/(\d+)\//)?.[1];
+    if (product === String(appid) && /\.(?:jpe?g|png|webp)$/i.test(url.pathname)) return url.href;
+  }
+  return '';
+}
+
 function factsFrom(details, sourceUrl, observedAt) {
   const platforms = [['windows', 'windows'], ['mac', 'macos'], ['linux', 'linux']]
     .filter(([key]) => details.platforms?.[key] === true).map(([, platform]) => platform);
@@ -216,6 +230,7 @@ async function inspect(appid, now, fetcher) {
     throw new Error(`Steam base-game metadata unavailable for app ${appid}`);
   }
   if (details.is_free && !windows.some(window => window.category === 'keep')) return { title:item.name, proposals:[] };
+  const hero = screenshotFor(details, appid);
   const proposals = windows.map(window => ({
     id: `steam-${appid}-${window.category}-${window.start.slice(0, 10)}`,
     appid, title: details.name, ...window, region: 'US',
@@ -224,7 +239,7 @@ async function inspect(appid, now, fetcher) {
     verifiedAt: now.toISOString(), sourceUrl: url, storeUrl: url,
     facts: factsFrom(details, url, now.toISOString()),
     requirements: requirementsFrom(details, url, now.toISOString()),
-    image: safeImage(details.header_image, appid)
+    image: safeImage(details.header_image, appid), ...(hero ? {hero} : {})
   }));
   if (Array.isArray(details.categories)) {
     const labels = details.categories.map(category => category?.description);
@@ -257,6 +272,8 @@ function uniqueOffer(catalog, proposal) {
 
 function updateVerified(event, offer) {
   const updated = { ...event, end: offer.end, verifiedAt: offer.verifiedAt };
+  // Explicit artwork choices, including an empty hero override, stay editorial.
+  if (!Object.hasOwn(event, 'hero') && offer.hero) updated.hero = offer.hero;
   if (offer.category === 'trial') updated.start = offer.start;
   if (offer.categories) updated.categories = offer.categories;
   // A successful metadata read can explicitly clear unavailable descriptive data. A failed
