@@ -5,7 +5,7 @@ import { gameSummaryFor } from './game-info.mjs';
 const launchNotes = new Map([
   ['fallout-76-2026-12', 'Try it if you like exploring at your own pace. Set up a camp in Appalachia, then head out on quests solo or with friends.'],
   ['arkheron-2026-12', 'For squads that like PvP, the items you pick up change which abilities you can use.'],
-  ['asleep-act-1-2026-10', 'A pick for solo horror fans who enjoy puzzles. Learning which creatures fear your flashlight is part of surviving the dark.']
+  ['asleep-act-1-2026-10', 'A pick for solo horror fans who enjoy puzzles. Learning how each creature responds to your flashlight is part of surviving the dark.']
 ]);
 
 // Gameplay notes checked against the official product pages on 2026-12-03.

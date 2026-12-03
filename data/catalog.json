@@ -185,7 +185,7 @@
       "start": "2026-10-30T17:00:00Z",
       "end": "2026-11-02T18:00:00Z",
       "genre": "Psychological horror",
-      "summary": "Guide Ana through a pixel-art nightmare set in northeastern Brazil in the 1990s.",
+      "summary": "Guide Ana Lúcia through the opening chapter of a psychological horror story set in 1990s northeastern Brazil. Search pixel-art environments for clues, record discoveries in her sketchbook and solve puzzles. Stealth and lighting shape encounters with monsters, while spending too long in darkness makes her nightmares increasingly dangerous.",
       "sourceUrl": "https://store.steampowered.com/news/app/1583850/view/683017363938871485",
       "storeUrl": "https://store.steampowered.com/app/1583850/?cc=us",
       "verifiedAt": "2026-12-03T08:27:11Z",
@@ -193,7 +193,39 @@
       "region": "US",
       "gameSlug": "asleep-act-1",
       "store": "steam",
-      "productId": "1583850"
+      "productId": "1583850",
+      "facts": {
+        "platforms": [
+          "windows",
+          "macos",
+          "linux"
+        ],
+        "playModes": [
+          "single-player"
+        ],
+        "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1583850&cc=US&l=english",
+        "observedAt": "2026-12-03T18:07:30.396Z"
+      },
+      "requirements": {
+        "minimum": [
+          {
+            "platform": "windows",
+            "memory": "1 GB RAM",
+            "storage": "1 GB available space"
+          },
+          {
+            "platform": "macos",
+            "memory": "1 GB RAM",
+            "storage": "1 GB available space"
+          },
+          {
+            "platform": "linux",
+            "memory": "1 GB RAM"
+          }
+        ],
+        "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1583850&cc=US&l=english",
+        "observedAt": "2026-12-03T18:07:30.396Z"
+      }
     },
     {
       "id": "epic-f0a333114190492c84a9decd2bb43875-1795708800000",

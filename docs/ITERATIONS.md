@@ -469,6 +469,24 @@ Actual Chrome completed each of the six real trial → filtered archive → same
 
 **Commit message:** `Align trial breadcrumbs and declare the site name`
 
+## 2026-12-04 · 27 · Enrich the Asleep giveaway archive with official game details
+
+**Content gap and evidence:** Asleep: Act 1 was the only tracked free-to-keep game without operating-system, play-mode or minimum-requirements facts. Read its [official Steam app-details response](https://store.steampowered.com/api/appdetails?appids=1583850&cc=US&l=english) successfully at **2026-12-03 18:07:30.396 UTC**, confirming app 1583850 is the full game. An independent read of the [official product page](https://store.steampowered.com/app/1583850/) at **18:07:42 UTC** checked the Act 1 description and single-player classification. These are descriptive observations, not a new giveaway check.
+
+**Changes:**
+
+- Expand the short synopsis into an original, source-based description of Ana Lúcia's setting, exploration, sketchbook, puzzles and light/darkness mechanics. The same synopsis supplies the visible About section and VideoGame description; the page's search title and snippet still identify the giveaway as ended.
+- Add Windows, macOS and Linux support and single-player mode. Record the official minimum 1 GB RAM for each platform and 1 GB storage for Windows/macOS. The Linux minimum section supplies no storage value, so none is inferred. Recommended values and outdated OS-version labels are not presented as minimum or modern compatibility guarantees.
+- Keep the existing official full-requirements link and layout. Correct the editorial note from creatures that “fear” the flashlight to how each creature “responds,” since the official description says light can attract as well as deter enemies.
+
+**Validation:** All **32 relevant existing tests**, the build and diff checks passed. An independent data review and a whole-catalogue comparison confirmed that only this game's synopsis, facts and requirements changed: campaign dates, giveaway verification, source-health records, other games and player reviews are identical to the previous commit. No new tests were added solely to repeat the copy.
+
+Actual Chrome checks passed at **1440px, 768px, 390px and 320px**: all seven fact rows were correct, the source link retained visible keyboard focus, and no horizontal overflow or page errors occurred. Desktop/mobile screenshots were inspected. The hero still says Giveaway ended with its original **November 2, 2026** cutoff, has no claim action or claiming instructions, and retains the Steam breadcrumb and two currently claimable alternatives. HTTPS structured data contains the new synopsis; homepage claims and RSS remain at **two**, and the sitemap at **16 URLs**. Analytics were blocked during browser checks.
+
+**Scope:** No refresh of the historical promotion, local database overwrite, push or deployment occurred. The historical review section retains its existing official Steam link without inventing a review score.
+
+**Commit message:** `Enrich the Asleep giveaway archive with official game details`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
