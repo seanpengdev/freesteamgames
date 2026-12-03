@@ -18,7 +18,12 @@ export async function getState(db) {
 }
 
 export function fallbackState() {
-  return { catalog: { ...seed, refreshFailed: true }, ok: false };
+  // A bundled snapshot can keep the page usable, but a failed database read is
+  // not evidence that its sources are currently healthy. Keep the original
+  // evidence dates and flag every source so the public page shows the warning.
+  const stores = Object.fromEntries(Object.entries(seed.stores || {}).map(([store, record]) =>
+    [store, { ...record, ok: false }]));
+  return { catalog: { ...seed, stores, refreshFailed: true }, ok: false };
 }
 
 export async function getScheduledState(db) {

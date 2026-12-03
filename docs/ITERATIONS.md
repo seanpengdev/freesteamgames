@@ -79,6 +79,16 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Improve expired game discovery and state-aware page metadata`
 
+## 2026-12-03 · 05 · Keep database fallback visibly degraded
+
+**Defect found during review:** If D1 could not be read, the public page fell back to the bundled catalogue and set a global failure flag. Its per-store seed flags still said successful, and the homepage checks those individual flags first. A recent seed could therefore display without the source-warning line even though storage was unavailable.
+
+**Change:** Mark each fallback store unsuccessful while preserving the original evidence timestamps and saved offer records. Do not mutate the shared seed, invent a new check, or change the existing 24-hour claim policy.
+
+**Validation:** A regression test exercises the fallback, verifies all three source warnings in rendered HTML, checks unchanged evidence dates, and confirms a subsequent normal empty-state read still gets an intact seed. The test and diff check passed.
+
+**Commit message:** `Show degraded source status when catalogue storage is unavailable`
+
 ## Next iteration candidates
 
 1. Find real activity coverage gaps without accepting third-party deadlines as proof.
