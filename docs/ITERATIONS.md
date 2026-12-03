@@ -682,6 +682,18 @@ FreeToKeep's [Strange Antiquities detail](https://freetokeep.gg/game/strange-ant
 
 **Commit message:** `Validate Epic announcement prices and promotion timestamps`
 
+## 2026-12-04 · 38 · Help players confirm that a claimed game belongs to their account
+
+**Finding and official evidence:** The generic Epic instruction asked users to confirm a game in their Epic Games Store library without explaining where that library is. Epic's [website-library help article](https://www.epicgames.com/help/c-32735058/c-31292734/a19747728) explicitly says the library is available in the Launcher, not on the website. Its [ownership troubleshooting article](https://www.epicgames.com/help/c-32735058/c-37477814/a20951084) directs users to account transactions to check a completed purchase. These pages were reviewed at approximately **2026-12-03 19:44–19:49 UTC**. The [receipt article](https://www.epicgames.com/help/c-41804731/c-32596660/a14263843) supplies the official transactions destination and distinguishes weekly giveaway receipts from permanently free items; the shared claim template should not promise an email for every independently reviewed promotion.
+
+**Changes:** In the third claim step, link **Epic Games transactions** and identify the alternative **Epic Games Launcher library**. Link **GOG library** to the same official account destination already used in the site's GOG guide. Retain Steam's library wording, the three-step flow, and the existing rule that claim instructions only appear for verified current keeps. Make inline links visibly underlined, retain their keyboard outline, and use a smaller outline offset so it does not crowd adjacent words. Update the stylesheet cache key.
+
+**Validation:** All **268 existing tests**, the build and diff checks passed. Actual Chrome checked both current game guides at **1440px, 768px, 390px and 320px**, each at 100% and 200% root text: **16 layout cases**, with the correct destinations, three steps, one primary claim action and visible keyboard focus. Ended and trial controls showed no claim guide; evidence-expiry rendering removed both confirmation links. After inspecting screenshots, the final focus-offset adjustment was rebuilt and checked again at desktop/mobile widths and both text sizes. Final screenshots were inspected; no page errors or horizontal overflow occurred. No test was added just to mirror this copy/style change.
+
+**Scope:** Rendering, styling and this log only. Official support sources and link destinations were checked, but authenticated account pages and the checkout flow were not tested. No login, game claim, download, source-verification renewal, catalogue/database change, push or deployment occurred.
+
+**Commit message:** `Clarify where players can confirm claimed games`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

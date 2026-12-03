@@ -172,7 +172,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=archive-row-link"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=trial-access" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=claim-confirmation"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=trial-access" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -260,13 +260,18 @@ function claimGuides(events) {
     epic: 'Sign in to your Epic Games account and select Get. Check that the order is free, then complete the checkout before the deadline.',
     gog: 'Sign in to GOG and follow the free offer’s instructions to add the game to your library before the deadline.'
   };
+  const confirmation = {
+    steam: 'Steam library',
+    epic: '<a href="https://www.epicgames.com/account/transactions">Epic Games transactions</a> or Epic Games Launcher library',
+    gog: '<a href="https://www.gog.com/account">GOG library</a>'
+  };
   return `<section class="offer-section claim-guides" data-claim-guides aria-labelledby="claim-heading"><h2 id="claim-heading">How to claim</h2>
     ${giveaways.map(event => {
       const store = storeOf(event);
       return `<div class="claim-guide" data-claim-guide="${escape(event.id)}"><h3>${labelStore(event)}</h3><ol class="claim-steps">
         <li>Open the official offer using <strong>Claim on ${shortStores[store]}</strong> above.${store === 'gog' ? ' Follow GOG’s link to the giveaway if shown.' : ''}</li>
         <li>${escape(event.claimInstructions || instructions[store])}</li>
-        <li>Confirm <strong>${escape(event.title)}</strong> is in your ${labelStore(event)} library. Once claimed, it’s yours to keep. You can install it later.</li>
+        <li>Confirm <strong>${escape(event.title)}</strong> appears in your ${confirmation[store]}. Once claimed, it’s yours to keep. You can install it later.</li>
       </ol></div>`;
     }).join('')}</section>`;
 }
