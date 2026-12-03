@@ -4,6 +4,7 @@ import { gameFactsFor, gameRequirementsFor, gameSummaryFor } from './game-info.m
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
 import { steamReviewSourceForGame } from './review-sources.mjs';
 import { playerReviewFor } from './player-reviews.mjs';
+import { upcomingReveals } from './announcements.mjs';
 
 const icons = {
   archive: '<path d="M4 4h16v4H4zM6 8v11h12V8m-8 4h4"/>',
@@ -171,7 +172,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=player-reviews"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=archive-history" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=player-reviews"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=reveal-schedule" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -294,11 +295,12 @@ function historyRow(event, catalog) {
     <a class="history-source" href="${path}" aria-label="View ${escape(event.title)} offer history">${icon('arrow')}</a></article>`;
 }
 
-function statusList(events, catalog, heading, kind) {
-  if (!events.length) return '';
+function statusList(events, catalog, heading, kind, reveals = []) {
+  if (!events.length && !reveals.length) return '';
   return `<section class="offer-section"${kind === 'trial' || kind === 'upcoming' ? ' data-live-status' : ''}><h2>${heading}</h2><ul class="status-list">${events.map(event =>
     `<li id="offer-${escape(event.id)}"><div>${storeTag(event)}<a href="${escape(gamePath(event, catalog))}">${escape(event.title)}</a></div>
-    <span>${kind === 'announcement-ended' ? 'Announced window ended ' + localTime(event.end || event.endDate, true) : kind === 'upcoming' ? 'Starts ' + localTime(event.start) : kind === 'trial' ? (event.end || event.endDate ? 'Play until ' + localTime(event.end || event.endDate) : 'End time unannounced') : 'Awaiting store confirmation'}</span></li>`).join('')}</ul></section>`;
+    <span>${kind === 'announcement-ended' ? 'Announced window ended ' + localTime(event.end || event.endDate, true) : kind === 'upcoming' ? 'Starts ' + localTime(event.start) : kind === 'trial' ? (event.end || event.endDate ? 'Play until ' + localTime(event.end || event.endDate) : 'End time unannounced') : 'Awaiting store confirmation'}</span></li>`).join('')}${reveals.map(reveal =>
+    `<li data-reveal-expires="${escape(reveal.expiresAt)}"><div>${storeTag(reveal)}<a href="${escape(reveal.sourceUrl)}">Mystery game reveal</a></div><span>Reveals ${localTime(reveal.revealAt)}</span></li>`).join('')}</ul></section>`;
 }
 
 function staleStores(catalog, stores, now) {
@@ -342,7 +344,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       ${gameCard(groups[0],catalog,now,true)}${groups.length > 1 ? `<div class="offer-grid">${groups.slice(1).map(group => gameCard(group,catalog,now,false)).join('')}</div>` : ''}`
       : `<div class="empty-panel">${icon('gift')}<div><h2>${emptyTitle}</h2>${store ? '<a class="detail-link" href="/">Browse all stores ' + icon('arrow') + '</a>' : '<a class="detail-link" href="/giveaways.xml">Follow new giveaways via RSS ' + icon('rss') + '</a>'}</div></div>`}
       ${stale.length ? `<p class="data-notice" role="status">Awaiting a fresh check from ${stale.map(s => STORE_NAMES[s]).join(', ')}.</p>` : ''}
-      ${statusList(upcoming,catalog,'Coming soon','upcoming')}${statusList(unconfirmed,catalog,'Awaiting confirmation','unconfirmed')}
+      ${statusList(upcoming,catalog,'Coming soon','upcoming',upcomingReveals(catalog,now,stores))}${statusList(unconfirmed,catalog,'Awaiting confirmation','unconfirmed')}
       <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>
       ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section>${storeGuide(store)}</div>`;
   return shell({body,page:'tracker',title,description,origin,path:storePath(store),store});

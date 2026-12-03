@@ -9,7 +9,7 @@ const hour = 3_600_000;
 const iso = value => new Date(value).toISOString();
 
 function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour),
-  deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000, page = 'game'} = {}) {
+  deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000, page = 'game', otherUpcoming = false} = {}) {
   let wall = stamp + skew, monotonic = monotonicStart, reloads = 0, interval;
   const listeners = {}, windowListeners = {};
   const removable = extra => ({removed:false, remove() {this.removed = true;}, ...extra});
@@ -17,6 +17,8 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
   const liveStatus = removable({});
   const guide = removable({dataset:{claimGuide:'offer'}});
   const review = removable({dataset:{reviewExpires:iso(stamp+60_000)}});
+  const reveal = removable({dataset:{revealExpires:iso(stamp+60_000)},closest:()=>revealSection});
+  const revealSection = removable({querySelector:()=>otherUpcoming ? {} : reveal.removed ? null : reveal});
   const offer = {dataset:{eventId:'offer'}, querySelectorAll:()=>[claim,instructions].filter(el=>!el.removed)};
   const timer = {dataset:{countdown:iso(deadline)}, textContent:'', closest:()=>offer};
   const guides = {hidden:false, querySelector:()=>guide.removed ? null : guide};
@@ -32,6 +34,7 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
       if (selector === '[data-countdown]') return [timer];
       if (selector === '[data-live-status]') return liveStatus.removed ? [] : [liveStatus];
       if (selector === '[data-review-expires]') return review.removed ? [] : [review];
+      if (selector === '[data-reveal-expires]') return reveal.removed ? [] : [reveal];
       if (selector === '[data-claim-guide]') return guide.removed ? [] : [guide];
       if (selector === '[data-offer-action], [data-steam], [download], [data-claim-guide]')
         return [claim,instructions,guide].filter(el=>!el.removed);
@@ -50,7 +53,7 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
     window:{addEventListener:(type,listener)=>{windowListeners[type] = listener;}},
     setInterval:callback=>{interval = callback;}
   });
-  return {claim,instructions,guide,guides,timer,document,review,liveStatus,
+  return {claim,instructions,guide,guides,timer,document,review,liveStatus,reveal,revealSection,
     get reloads() {return reloads;},
     advance(ms) {wall += ms; monotonic += ms;},
     moveWall(ms) {wall += ms;},
@@ -115,11 +118,22 @@ test('archive pages refresh timed classifications and withdraw old live-status l
   }
 });
 
+test('expired reveal rows leave other announcements and current claims intact',()=>{
+  for(const otherUpcoming of [false,true]) {
+    const page=browser({page:'tracker',boundary:'',otherUpcoming});
+    page.advance(60_000);page.tick();
+    assert.equal(page.reveal.removed,true);
+    assert.equal(page.revealSection.removed,!otherUpcoming);
+    assert.equal(page.claim.removed,false);assert.equal(page.reloads,0);
+  }
+});
+
 test('a wall clock correction requests one fresh page and cannot recreate the initial-skew loop', () => {
   for (const adjustment of [-2 * hour, 2 * hour]) {
     const page = browser(); page.moveWall(adjustment); page.tick();
     assert.equal(page.reloads, 1); assert.equal(page.claim.removed, true);
     assert.equal(page.review.removed, true);
+    assert.equal(page.reveal.removed, true);
     page.tick(); page.visible(); page.pageshow(true);
     assert.equal(page.reloads, 1);
     const freshPage = browser({skew:adjustment});

@@ -58,6 +58,9 @@
   }
 
   function updateClocks(now) {
+    for (const reveal of all('[data-reveal-expires]')) {
+      if (now >= Date.parse(reveal.dataset.revealExpires)) removeReveal(reveal);
+    }
     for (const summary of all('[data-review-expires]')) {
       if (now >= Date.parse(summary.dataset.reviewExpires)) summary.remove();
     }
@@ -82,6 +85,12 @@
     if (guides && !guides.querySelector('[data-claim-guide]')) guides.hidden = true;
   }
 
+  function removeReveal(reveal) {
+    const section = reveal.closest('.offer-section');
+    reveal.remove();
+    if (section && !section.querySelector('li')) section.remove();
+  }
+
   // Reload server-side classifications when the displayed list crosses a state boundary.
   const boundary = Date.parse(document.querySelector('meta[name="next-change"]')?.content);
   let refreshing = false;
@@ -98,6 +107,7 @@
       all('[data-offer-action], [data-steam], [download], [data-claim-guide]').forEach(element => element.remove());
       // A paused monotonic clock cannot establish whether the ratings are fresh.
       if (clockChanged) all('[data-review-expires]').forEach(element => element.remove());
+      if (clockChanged) all('[data-reveal-expires]').forEach(removeReveal);
       const guides = document.querySelector('[data-claim-guides]');
       if (guides) guides.hidden = true;
       if (page === 'archive') all('[data-live-status]').forEach(element => element.remove());

@@ -6,6 +6,34 @@ import { statusOf } from '../src/events.mjs';
 import { renderHome } from '../src/render.mjs';
 import { applyEpicReview } from '../src/epic-review.mjs';
 
+test('Epic reveal schedules update with their feed and retain their original observation during failure',async()=>{
+  const stamp='2026-12-04T12:00:00.000Z';
+  let mode='present';
+  const placeholder={id:'reveal1',namespace:'namespace1',offerType:'OTHERS',status:'ACTIVE',isCodeRedemptionOnly:true,
+    categories:[{path:'freegames/vaulted'}],tags:[],productSlug:'[]',
+    price:{totalPrice:{currencyCode:'USD',originalPrice:0,discountPrice:0,voucherDiscount:0}},
+    promotions:{upcomingPromotionalOffers:[{promotionalOffers:[{startDate:'2026-12-10T16:00:00.000Z',
+      endDate:'2026-12-17T16:00:00.000Z',discountSetting:{discountType:'PERCENTAGE',discountPercentage:0}}]}]}};
+  const fetcher=async url=>{
+    if(url.includes('gamerpower.com'))return Response.json([]);
+    if(url.includes('featuredcategories'))return Response.json({specials:{items:[]}});
+    if(url.includes('sections.gog.com'))return Response.json({config:{pageUrl:'/'},sections:[{sectionType:'HERO'}]});
+    if(url.includes('epicgames.com'))return mode==='failure' ? new Response(null,{status:503}) :
+      Response.json({data:{Catalog:{searchStore:{elements:mode==='present' ? [placeholder] : []}}}});
+    throw new Error('Unexpected request');
+  };
+  const first=await refreshAllStores({catalog:{events:[]},now:stamp,fetcher});
+  assert.equal(first.ok,true);assert.equal(first.catalog.announcements.epic.length,1);
+  assert.deepEqual(first.catalog.events,[]);
+  mode='failure';
+  const failed=await refreshAllStores({catalog:first.catalog,now:'2026-12-04T13:00:00.000Z',fetcher});
+  assert.equal(failed.ok,false);assert.deepEqual(failed.catalog.announcements,first.catalog.announcements);
+  assert.equal(failed.catalog.announcements.epic[0].verifiedAt,stamp);
+  mode='empty';
+  const cleared=await refreshAllStores({catalog:failed.catalog,now:'2026-12-04T14:00:00.000Z',fetcher});
+  assert.equal(cleared.ok,true);assert.deepEqual(cleared.catalog.announcements.epic,[]);
+});
+
 test('game URLs survive a rename, regrouping by store, and another giveaway of the same product', () => {
   const first = { store:'gog', productId:'12', id:'first', title:'Bread & Fred' };
   const steam = { appid:744, id:'second', title:'Bread and Fred' };

@@ -427,9 +427,31 @@ Chrome checks passed at **1440px, 768px, 390px and 320px** through store selecti
 
 **Commit message:** `Fix archive restoration and validate claim product identity`
 
+## 2026-12-04 · 25 · Show verified Epic mystery-game reveal schedules
+
+**Coverage research:** A fresh three-store source pass at **2026-12-03 17:50:45.663 UTC** completed successfully with eight HTTP 200 responses and no new Steam candidates. The current claimable games remain Epic's Strange Antiquities and GOG's Overclocked. Fallout 76's ongoing trial and its descriptive metadata were rechecked. Arkheron's publisher-only observation remains unchanged, as do player-review counts and every campaign's start/end dates.
+
+[FreeToKeep's homepage](https://freetokeep.gg/), [Steam listing](https://freetokeep.gg/steam) and [Epic listing](https://freetokeep.gg/epic), read at **17:50:41–17:51:01 UTC**, added no new confirmed PC game beyond the existing catalogue. GamerPower's three corresponding game feeds at **17:51:02 UTC** likewise added no qualifying candidate. MAFIA HOTEL still lacked complete official US/USD evidence; Hidden around the World's mobile offers and Dwarven Realms' external reward-key conditions remain outside the direct-store PC scope. No challenged Epic product or GraphQL interface was retried.
+
+**New evidence:** Both FreeToKeep and the actual [official US Epic promotions response](https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US) contain a mystery-game reveal scheduled for **2026-12-10 16:00 UTC**. The official record is an active vaulted placeholder with no product identity: `OTHERS`, `freegames/vaulted`, an empty tag list, zero USD placeholder prices, `productSlug: "[]"`, and a future zero-pay promotion window. FreeToKeep's outgoing `/p/[]` path is not a valid game destination. The useful information is the reveal schedule, not a new claimable game.
+
+**Changes:**
+
+- Parse offers and supported mystery-reveal metadata from one Epic request, preserving the existing offers-only reader for discovery callers. Keep reveal records outside the game events array and retain the actual source-observation time.
+- Show a compact **Mystery game reveal** row under the existing Coming soon section on the homepage and Epic page, linking to [Epic's official free-games page](https://store.epicgames.com/en-US/free-games). Keep current game counts, claim actions, game detail URLs, RSS and sitemap membership unchanged.
+- Validate the source, record identity, exact dates and independent 24-hour evidence window before display. Group simultaneous unnamed reveals into one schedule row without inventing titles or a count of free games.
+- Replace the schedule after a successful feed check, clear it on a successful empty result, and preserve its original observation on failure. Hide it at its reveal time or evidence expiry. The corresponding open pages refresh at that boundary; client cleanup also handles clock changes and preserves unrelated named announcements.
+- Parse the newly supported metadata from the response already captured at 17:50:45.663 UTC, rather than performing a redundant check or assigning a later verification time.
+
+**Validation:** All **222 tests**, the build and diff checks passed. New tests cover placeholder exclusions, price ambiguity, single-request behavior, exact reveal/verification boundaries, source failures and clearing, cross-store display scope, shared-section cleanup, and exclusion from claims, RSS, game pages and sitemap. Actual Chrome homepage/Epic checks passed at **1440px, 768px, 390px and 320px**, with New York and Shanghai date rendering, visible keyboard focus, no page errors or horizontal overflow. Two browser-only expiry transitions each requested one new document, removed the reveal, and retained a valid current claim and a separate named upcoming game: **10 browser scenarios** total. Desktop/mobile screenshots were inspected; analytics were blocked and no fixture was persisted. The local sitemap still contains **16 URLs** and RSS **two offers**.
+
+**Operational audit and scope:** Independent health/manual-review checks found the existing automatic-source and manual-evidence reporting consistent across source failure, evidence expiry, invalid claim links, date-only deadlines and future announcements. No monitoring endpoint or production setting was changed. All ten game records retain their identities and campaign dates. The local catalogue and build changed; no local database overwrite, push or deployment occurred. The mystery game's identity, platform details and actual future eligibility still require a new official check once revealed.
+
+**Commit message:** `Show verified Epic mystery-game reveal schedules`
+
 ## Next iteration candidates
 
-1. Review real discovery coverage and the freshness of upcoming announcements after the next source change. Expand only from complete official evidence, and prioritize user-facing failures over new interface controls.
+1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

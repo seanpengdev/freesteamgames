@@ -1,4 +1,5 @@
 const promotionsURL = 'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US';
+const freeGamesPage = 'https://store.epicgames.com/en-US/free-games';
 const desktopTags = new Set(['9547', '10719']); // Epic catalog tags for Windows and macOS.
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -22,14 +23,14 @@ function productPage(offer) {
     ? 'https://store.epicgames.com/en-US/p/' + slug : null;
 }
 
-function giveawayWindows(groups, now, upcoming) {
+function giveawayWindows(groups, now, upcoming, parseTime = Date.parse) {
   const windows = [];
   for (const group of groups || []) {
     for (const promo of group.promotionalOffers || []) {
       // Epic stores the percentage of the price payable: zero is a full giveaway.
-      if (promo.discountSetting?.discountType !== 'PERCENTAGE' || promo.discountSetting.discountPercentage !== 0) continue;
-      const start = Date.parse(promo.startDate);
-      const end = Date.parse(promo.endDate);
+      if (promo?.discountSetting?.discountType !== 'PERCENTAGE' || promo.discountSetting.discountPercentage !== 0) continue;
+      const start = parseTime(promo.startDate);
+      const end = parseTime(promo.endDate);
       if (!(start < end && end > now) || (start > now) !== upcoming) continue;
       windows.push({ start: new Date(start).toISOString(), end: new Date(end).toISOString() });
     }
@@ -51,7 +52,35 @@ function currentlyFree(price, offerId) {
   return price.discountPrice === 0;
 }
 
-export async function readEpicOffers({ now = new Date(), fetcher = fetch } = {}) {
+function revealTime(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN;
+  const date = value.slice(0, 10);
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(date + 'T00:00:00Z').toISOString().startsWith(date) ? time : NaN;
+}
+
+function mysteryRevealWindows(offer, now) {
+  if (offer?.offerType !== 'OTHERS' || offer.status !== 'ACTIVE' || offer.isCodeRedemptionOnly !== true) return [];
+  const categories = offer.categories;
+  if (!Array.isArray(categories) || !categories.some(entry => entry?.path === 'freegames/vaulted') ||
+      categories.some(entry => /^(?:games\/edition|addons|bundles|mobile)(?:\/|$)/.test(entry?.path)) ||
+      !Array.isArray(offer.tags) || offer.tags.length !== 0) return [];
+  const price = offer.price?.totalPrice;
+  if (price?.currencyCode !== 'USD' || price.originalPrice !== 0 || price.discountPrice !== 0 ||
+      price.voucherDiscount !== 0 || (price.discount !== undefined && price.discount !== 0)) return [];
+  if (typeof offer.id !== 'string' || !/^[a-z\d]{1,64}$/i.test(offer.id) ||
+      typeof offer.namespace !== 'string' || !/^[a-z\d_-]{1,64}$/i.test(offer.namespace)) return [];
+  // The vaulted row uses the literal string "[]" as its product slug.
+  if (offer.url || (offer.productSlug && offer.productSlug !== '[]')) return [];
+  for (const mappings of [offer.offerMappings, offer.catalogNs?.mappings]) {
+    if (mappings != null && (!Array.isArray(mappings) || mappings.some(mapping => mapping?.pageSlug))) return [];
+  }
+  const groups = offer.promotions?.upcomingPromotionalOffers;
+  if (!Array.isArray(groups) || !groups.every(group => Array.isArray(group?.promotionalOffers))) return [];
+  return giveawayWindows(groups, now, true, revealTime);
+}
+
+export async function readEpicPromotions({ now = new Date(), fetcher = fetch } = {}) {
   const response = await fetcher(promotionsURL, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error('Epic promotions returned HTTP ' + response.status);
   const feed = await response.json();
@@ -59,7 +88,15 @@ export async function readEpicOffers({ now = new Date(), fetcher = fetch } = {})
   if (feed?.errors?.length || !Array.isArray(offers)) throw new Error('Epic promotions feed is unavailable');
   const checked = new Date(now);
   const events = new Map();
+  const announcements = new Map();
   for (const offer of offers) {
+    for (const window of mysteryRevealWindows(offer, checked)) {
+      const id = 'epic-reveal-' + offer.id.toLowerCase() + '-' + Date.parse(window.start);
+      announcements.set(id, {
+        id, store: 'epic', type: 'mystery-reveal', revealAt: window.start,
+        verifiedAt: checked.toISOString(), sourceUrl: freeGamesPage
+      });
+    }
     const price = offer?.price?.totalPrice;
     if (offer?.offerType !== 'BASE_GAME' || offer.status !== 'ACTIVE' || offer.isCodeRedemptionOnly !== false ||
         !offer.categories?.some(entry => entry.path === 'games/edition/base') ||
@@ -85,5 +122,9 @@ export async function readEpicOffers({ now = new Date(), fetcher = fetch } = {})
       });
     }
   }
-  return [...events.values()];
+  return { offers: [...events.values()], announcements: [...announcements.values()] };
+}
+
+export async function readEpicOffers(options) {
+  return (await readEpicPromotions(options)).offers;
 }

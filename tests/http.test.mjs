@@ -11,6 +11,37 @@ const compiled = await build({entryPoints:['src/worker.mjs'],bundle:true,write:f
   }}]});
 const {default:worker} = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 const origin = 'https://dropweek.example';
+
+test('only pages displaying mystery reveals refresh at their expiry and no placeholder enters the sitemap or RSS',async t=>{
+  const now=Date.parse('2026-12-04T12:00:00.000Z');
+  t.mock.timers.enable({apis:['Date'],now});
+  const {call,sql}=setup();
+  const iso=offset=>new Date(now+offset).toISOString();
+  const stores=Object.fromEntries(['steam','epic','gog'].map(store=>[store,{ok:true,checkedAt:iso(0)}]));
+  const reveal={id:'epic-reveal-abc123-'+(now+300_000),store:'epic',type:'mystery-reveal',revealAt:iso(300_000),
+    verifiedAt:iso(0),sourceUrl:'https://store.epicgames.com/en-US/free-games'};
+  const save=()=>sql.prepare('INSERT OR REPLACE INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify({events:[],stores,announcements:{epic:[reveal]}}),iso(0));
+  save();
+  for(const path of ['/','/epic/']) {
+    const page=await(await call(path)).text();
+    assert.match(page,/Mystery game reveal/);
+    assert.match(page,/name="next-change" content="2026-12-04T12:05:00.000Z"/);
+  }
+  for(const path of ['/steam/','/gog/','/archive/']) {
+    const page=await(await call(path)).text();
+    assert.doesNotMatch(page,/Mystery game reveal/);
+    assert.match(page,/name="next-change" content="2026-12-04T13:00:00.000Z"/);
+  }
+  assert.doesNotMatch(await(await call('/sitemap.xml')).text(),/mystery|epic-reveal|\/game\//);
+  assert.doesNotMatch(await(await call('/giveaways.xml')).text(),/<item>/);
+  assert.equal((await call('/game/mystery-game/')).status,404);
+  reveal.revealAt=iso(7*86_400_000);reveal.id='epic-reveal-abc123-'+Date.parse(reveal.revealAt);
+  reveal.verifiedAt=iso(-86_400_000+300_000);save();
+  assert.match(await(await call('/epic/')).text(),/name="next-change" content="2026-12-04T12:05:00.000Z"/);
+  t.mock.timers.setTime(now+300_000);
+  assert.doesNotMatch(await(await call('/epic/')).text(),/Mystery game reveal/);
+});
 function setup({migrate = true, analytics = true} = {}) {
   const sql = new DatabaseSync(':memory:');
   if (migrate) sql.exec(readFileSync('drizzle/0000_tracker.sql','utf8'));

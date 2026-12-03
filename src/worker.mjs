@@ -10,6 +10,7 @@ import { publicCatalog, refreshHealth } from './health.mjs';
 import { manualReviewReport } from './manual-reviews.mjs';
 import { steamReviewSourceForGame } from './review-sources.mjs';
 import { playerReviewFor } from './player-reviews.mjs';
+import { upcomingReveals } from './announcements.mjs';
 import { parseSignal, readSignalBody, resolveSignal, recordSignal, recordTotal, readAnalytics, trackingDisabled } from './analytics.mjs';
 
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -65,6 +66,7 @@ function nextChange(catalog, now, visibleStores, reviewSource) {
   }
   const review = reviewSource && playerReviewFor(catalog,reviewSource.appid,now);
   if (review) next = Math.min(next,Date.parse(review.expiresAt));
+  for (const reveal of upcomingReveals(catalog,now,visibleStores)) next = Math.min(next,Date.parse(reveal.expiresAt));
   return new Date(next).toISOString();
 }
 

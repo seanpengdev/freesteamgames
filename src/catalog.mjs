@@ -1,4 +1,4 @@
-import { readEpicOffers } from './epic.mjs';
+import { readEpicPromotions } from './epic.mjs';
 import { readGogOffers } from './gog.mjs';
 import { refreshCatalog as refreshSteam } from './refresh-core.mjs';
 import { persistGameSlugs, STORE_NAMES, storeOf } from './games.mjs';
@@ -37,10 +37,13 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
   const steamCatalog = { events: offers.steam, checkedAt: catalog.stores?.steam?.checkedAt || catalog.checkedAt };
   const [steam, epic, gog] = await Promise.allSettled([
     refreshSteam({ catalog: steamCatalog, candidates, now, fetcher, discoverAppIds, publishVerified }),
-    readEpicOffers({ now, fetcher }).then(current => mergeEpicPromotions(offers.epic, current, now)),
+    readEpicPromotions({ now, fetcher }).then(current => ({
+      events:mergeEpicPromotions(offers.epic, current.offers, now), announcements:current.announcements
+    })),
     readGogOffers({ now, fetcher })
   ]);
   const stores = { ...catalog.stores };
+  const announcements = { ...catalog.announcements };
   const errors = [];
   for (const [store, result] of Object.entries({ steam, epic, gog })) {
     const problems = result.status === 'rejected' ? [result.reason?.message || 'Source unavailable']
@@ -64,11 +67,14 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
       lastErrors: ok ? [] : boundedErrors(problems)
     };
     errors.push(...problems.map(problem => STORE_NAMES[store] + ': ' + problem));
-    if (ok && store === 'epic') offers.epic = result.value;
+    if (ok && store === 'epic') {
+      offers.epic = result.value.events;
+      announcements.epic = result.value.announcements;
+    }
     if (ok && store === 'gog') offers.gog = mergePromotions(offers.gog, result.value, now);
   }
   const ok = errors.length === 0;
-  const next = persistGameSlugs({ ...catalog, stores, checkedAt: ok ? checkedAt : catalog.checkedAt,
+  const next = persistGameSlugs({ ...catalog, stores, announcements, checkedAt: ok ? checkedAt : catalog.checkedAt,
     events: Object.values(offers).flat() });
   return { catalog: await refreshPlayerReviews(next,{now,fetcher}), candidates, ok, errors };
 }
