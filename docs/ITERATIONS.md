@@ -357,9 +357,32 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Align open-page refreshes with server time and source expiry`
 
+## 2026-12-04 · 22 · Add sourced minimum memory and storage to game details
+
+**Decision:** The previous GG.deals comparison highlighted a useful question that operating systems and play modes do not answer: how much memory and storage a game lists as its minimum. Add those two compact fields within the existing store-version details, with a link to the full official requirements. Do not infer performance, install/download size or compatibility from them.
+
+**Official observations:** At **2026-12-03 17:14:47 UTC**, the [GOG Overclocked page](https://www.gog.com/en/game/overclocked_a_history_of_violence) listed Windows minimum memory `1 GB RAM` and storage `5 GB available space`; [Epic Strange Antiquities](https://store.epicgames.com/en-US/p/strange-antiquities-e37660) listed `8 GB RAM` and `3 GB SPACE`; [Epic Bread & Fred](https://store.epicgames.com/en-US/p/bread-and-fred-1db362) listed `2 GB RAM` and `1500 MB available space`. These were read from each particular store version, not copied from Steam. The current GOG product/section inputs and Epic promotions feed did not contain these specification fields. No blocked Epic interface was retried.
+
+The [Steam appdetails response for Fallout 76](https://store.steampowered.com/api/appdetails?appids=1151340&cc=US&l=english), read successfully at **2026-12-03 17:14:53.864 UTC**, matched app ID 1151340 and explicitly listed Windows minimum `8 GB RAM` and `96 GB available space`. Save that descriptive observation without changing its offer verification time, deadlines or prior platform facts.
+
+**Changes:**
+
+- Add independent requirements records, validated against the exact store/product, official source and observation time. Three reviewed Epic/GOG profiles cover the observed versions; explicit empty or invalid requirements override fallback data.
+- Capture Steam requirements during its existing metadata request, only for explicitly supported operating systems and from the minimum block. Preserve the publisher's units and qualifiers, omit ambiguous/unknown markup, and never use recommended values. Successful empty captures clear old values; failed checks retain the dated record.
+- Select requirements and platform/play-mode facts independently across campaigns and product aliases. A new promotion or platform-only check cannot redate or erase separately reviewed requirements. Explicit clearing affects only the corresponding kind of metadata.
+- Show the operating-system-specific minimum memory/storage below About, in the existing two-column desktop/one-column mobile details, with Full system requirements linking to the official product. Homepage cards remain unchanged.
+
+**Validation:** All 172 tests, the build and diff checks passed. New tests cover store identity, independent observation dates, empty/invalid captures, conflicting rows, minimum versus recommended values, platform separation, safe rendering, product alias migrations and preservation after failed requests. An independent integration review also passed its 45 focused checks. Actual local Chrome pages for Strange Antiquities, Overclocked, Bread & Fred and Fallout 76 passed at 1440px, 768px, 390px and 320px: exact observed values, correct official source links, visible focus, no page errors or horizontal overflow. Unknown requirements were omitted on Arkheron. Homepage H1 and its two current claim actions remained unchanged. Desktop/mobile screenshots were inspected; analytics were blocked.
+
+**Data audit and limitations:** Removing only Fallout 76's newly recorded requirements from the local JSON yields an object identical to the previous commit. No giveaway evidence or source-health timestamp was renewed, and the local database was not overwritten. Epic/GOG specifications remain manually reviewed descriptive data, linked to the official current requirements; they are not automatically reread by the promotions feed. No push or deployment occurred.
+
+**Player-feedback research:** Steam's [current official review interface](https://partner.steamgames.com/doc/webapi/IUserReviewsService?l=english) replaces the [deprecated appreviews endpoint](https://partner.steamgames.com/doc/store/getreviews?l=english). A future rating feature must retain its review-language/purchase filters and observation time rather than presenting an unexplained percentage. This round does not add copied ratings or a new review-fetch dependency.
+
+**Commit message:** `Add sourced minimum memory and storage to game details`
+
 ## Next iteration candidates
 
-1. Evaluate the reviewed competitor patterns against official evidence: source-linked player feedback and a compact set of minimum requirements for the specific store version. Prefer useful decision information over adding interface controls.
+1. Evaluate source-linked player feedback using verified game identities and the current official Steam interface. Keep any language/purchase filters and observation dates explicit; prefer useful decision information over adding interface controls.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

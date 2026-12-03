@@ -26,6 +26,11 @@ function upstream({ item = storeItem, details = meta, gp = [], fail = false } = 
   };
 }
 
+function minimumHTML(fields) {
+  return '<strong>Minimum:</strong><br><ul class="bb_ul">' + fields.map(([label, value]) =>
+    '<li><strong>' + label + ':</strong> ' + value + '<br></li>').join('') + '</ul>';
+}
+
 test('trial deadline comes from the free license even when the sale lasts another week', async () => {
   const result = await refreshCatalog({ catalog, now, fetcher: upstream() });
   assert.equal(result.ok, true);
@@ -227,4 +232,117 @@ test('metadata refresh updates or explicitly clears Steam facts while preserving
   assert.equal(failed.ok, false);
   assert.deepEqual(failed.catalog.events[0].facts, oldFacts);
   assert.equal(failed.catalog.events[0].verifiedAt, original.verifiedAt);
+});
+
+test('Steam requirements keep each supported platform separate and read minimum rather than recommended', async () => {
+  const details = { ...meta, platforms: { windows: true, mac: true, linux: true },
+    pc_requirements: { minimum: minimumHTML([['Memory', '8 GB RAM'], ['Storage', '96 GB available space']]),
+      recommended: minimumHTML([['Memory', '32 GB RAM'], ['Storage', '200 GB available space']]) },
+    mac_requirements: { minimum: minimumHTML([['Memory', '4 GB RAM (8 GB for larger maps)']]) },
+    linux_requirements: { minimum: minimumHTML([['Storage', '6 GB available space; SSD preferred']]) }
+  };
+  const calls = [];
+  const read = upstream({ details });
+  const created = await approveSteamOffer({ catalog: emptyCatalog, appid: 1151340, category: 'trial', now,
+    fetcher: (url, options) => { calls.push(url); return read(url, options); } });
+  assert.deepEqual(created.event.requirements, {
+    minimum: [
+      { platform: 'windows', memory: '8 GB RAM', storage: '96 GB available space' },
+      { platform: 'macos', memory: '4 GB RAM (8 GB for larger maps)' },
+      { platform: 'linux', storage: '6 GB available space; SSD preferred' }
+    ],
+    sourceUrl: 'https://store.steampowered.com/app/1151340/?cc=US&l=english', observedAt: now.toISOString()
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls.filter(url => url.includes('appdetails')).length, 1);
+
+  const unsupported = await approveSteamOffer({ catalog: emptyCatalog, appid: 1151340, category: 'trial', now,
+    fetcher: upstream({ details: { ...details, platforms: { windows: true, mac: 'true', linux: false } } }) });
+  assert.deepEqual(unsupported.event.requirements.minimum, [created.event.requirements.minimum[0]]);
+});
+
+test('Steam requirement list parsing preserves safe text and discards ambiguous or unknown field markup', async () => {
+  const cases = [
+    [minimumHTML([['Memory', '8&nbsp;GB RAM'], ['Storage', '96&#32;GB available space (SSD &amp; HDD)']]),
+      { memory: '8 GB RAM', storage: '96 GB available space (SSD & HDD)' }],
+    ['<ul><li>Memory: 8 GB RAM</li><li>Storage: 96 GB available space</li></ul>',
+      { memory: '8 GB RAM', storage: '96 GB available space' }],
+    [minimumHTML([['Memory', '4 GB RAM'], ['Memory', '8 GB RAM'], ['Storage', '96 GB available space']]),
+      { storage: '96 GB available space' }],
+    [minimumHTML([['Memory', '<em>8 GB RAM</em>'], ['Storage', '96 GB available space']]),
+      { storage: '96 GB available space' }],
+    [minimumHTML([['Memory', '8 GB RAM'], ['Memory', '8 GB RAM']]), null],
+    [minimumHTML([['Memory', '8 GB RAM Storage: 96 GB available space']]), null],
+    [minimumHTML([['Memory', '8 GB\u0000 RAM']]), null],
+    [minimumHTML([['Memory', '8 GB\u202e RAM']]), null],
+    [minimumHTML([['Memory', '8 GB&#10;RAM']]), null],
+    [minimumHTML([['Memory', '&lt;b&gt;8 GB RAM&lt;/b&gt;']]), null],
+    [minimumHTML([['Memory', '&unknown; 8 GB RAM']]), null],
+    [minimumHTML([['Memory', 'x'.repeat(161)]]), null],
+    ['<strong>Recommended:</strong><ul><li>Memory: 16 GB RAM</li></ul>', null],
+    ['<ul><li><strong>Memory:</strong>8 GB RAM</ul>', null],
+    ['<p><strong>Memory:</strong>8 GB RAM</p>', null],
+    ['<ul><li><span>Memory:</span>8 GB RAM</li></ul>', null]
+  ];
+  for (const [minimum, expected] of cases) {
+    const created = await approveSteamOffer({ catalog: emptyCatalog, appid: 1151340, category: 'trial', now,
+      fetcher: upstream({ details: { ...meta, platforms: { windows: true }, pc_requirements: { minimum } } }) });
+    assert.deepEqual(created.event.requirements?.minimum ?? null, expected ? [{ platform: 'windows', ...expected }] : null,
+      'Unexpected parse result for ' + JSON.stringify(minimum));
+  }
+});
+
+test('missing or malformed Steam minimum requirements explicitly produce null without reading recommended', async () => {
+  for (const pc_requirements of [undefined, null, [], '8 GB RAM', {}, { minimum: null }, { minimum: 8 },
+    { minimum: {} }, { minimum: minimumHTML([['Processor', 'Dual core']]) },
+    { recommended: minimumHTML([['Memory', '8 GB RAM'], ['Storage', '96 GB available space']]) }]) {
+    const result = await approveSteamOffer({ catalog: emptyCatalog, appid: 1151340, category: 'trial', now,
+      fetcher: upstream({ details: { ...meta, platforms: { windows: true }, pc_requirements } }) });
+    assert.ok(Object.hasOwn(result.event, 'requirements'));
+    assert.equal(result.event.requirements, null);
+  }
+});
+
+test('successful metadata replaces or clears requirements while failed metadata preserves evidence and authored copy', async () => {
+  const original = { ...trial, summary: 'An authored synopsis.', recommendation: 'Explore at your own pace.',
+    facts: { platforms: ['windows'], playModes: ['single-player'], sourceUrl: 'https://store.steampowered.com/app/1151340/', observedAt: start },
+    requirements: { minimum: [{ platform: 'windows', memory: '4 GB RAM' }],
+      sourceUrl: 'https://store.steampowered.com/app/1151340/', observedAt: start } };
+  const initial = { ...catalog, events: [original] };
+  const before = structuredClone(initial);
+  const details = { ...meta, platforms: { windows: true }, categories: [{ description: 'Co-op' }],
+    short_description: 'New store description.', pc_requirements: {
+      minimum: minimumHTML([['Memory', '8 GB RAM'], ['Storage', '96 GB available space']]) } };
+  const updated = await refreshCatalog({ catalog: initial, now, fetcher: upstream({ details }) });
+  assert.equal(updated.catalog.events[0].requirements.observedAt, now.toISOString());
+  assert.equal(updated.catalog.events[0].requirements.minimum[0].memory, '8 GB RAM');
+  assert.deepEqual(updated.catalog.events[0].facts.playModes, ['co-op']);
+  assert.equal(updated.catalog.events[0].summary, original.summary);
+  assert.equal(updated.catalog.events[0].recommendation, original.recommendation);
+  const cleared = await refreshCatalog({ catalog: updated.catalog, now,
+    fetcher: upstream({ details: { ...details, pc_requirements: {} } }) });
+  assert.equal(cleared.catalog.events[0].requirements, null);
+  assert.deepEqual(cleared.catalog.events[0].facts, updated.catalog.events[0].facts);
+
+  const read = upstream({ details });
+  const failed = await refreshCatalog({ catalog: initial, now, fetcher: (url, options) =>
+    url.includes('appdetails') ? new Response(null, { status: 503 }) : read(url, options) });
+  assert.equal(failed.ok, false);
+  assert.deepEqual(failed.catalog.events[0], original);
+  assert.deepEqual(initial, before);
+});
+
+test('Steam does not request or refresh requirements when no eligible offer remains', async () => {
+  const requirements = { minimum: [{ platform: 'windows', memory: '8 GB RAM' }],
+    sourceUrl: 'https://store.steampowered.com/app/1151340/', observedAt: start };
+  const initial = { ...catalog, events: [{ ...trial, requirements }] };
+  const read = upstream({ item: { ...storeItem, free_weekend: null } });
+  const result = await refreshCatalog({ catalog: initial, now, fetcher: (url, options) => {
+    assert.ok(!url.includes('appdetails'), 'No minimum configuration read without an eligible offer');
+    return read(url, options);
+  } });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.catalog.events[0].requirements, requirements);
+  assert.equal(result.catalog.events[0].verifiedAt, start);
+  assert.equal(result.catalog.events[0].unconfirmedAt, now.toISOString());
 });

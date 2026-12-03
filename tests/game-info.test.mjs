@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { gameFactsFor, gameSummaryFor } from '../src/game-info.mjs';
+import { gameFactsFor, gameRequirementsFor, gameSummaryFor } from '../src/game-info.mjs';
 
 const now = new Date('2026-12-03T17:00:00.000Z');
 const observedAt = '2026-12-03T16:00:00.000Z';
@@ -105,6 +105,115 @@ test('facts remain descriptive history and never renew an offer or expose mutabl
   assert.deepEqual(event, before);
   assert.equal(gameFactsFor({ store: 'unknown', facts: facts() }, now), null);
   assert.equal(gameFactsFor(null, now), null);
+});
+
+const requirementsNow = new Date('2026-12-03T18:00:00Z');
+const reviewedAt = '2026-12-03T17:14:47.000Z';
+function requirements(overrides = {}) {
+  return { minimum: [{ platform: 'windows', memory: '8 GB RAM', storage: '3 GB available space' }],
+    sourceUrl: steam.storeUrl, observedAt, ...overrides };
+}
+
+test('reviewed minimum requirements match the exact store product and preserve official wording', () => {
+  assert.deepEqual(gameRequirementsFor(bread, requirementsNow), {
+    minimum: [{ platform: 'windows', memory: '2 GB RAM', storage: '1500 MB available space' }],
+    sourceUrl: bread.storeUrl, observedAt: reviewedAt
+  });
+  assert.deepEqual(gameRequirementsFor({ store: 'epic', productId: 'ca2e8ee2cacc4b69abd275a50422b010' }, requirementsNow).minimum,
+    [{ platform: 'windows', memory: '8 GB RAM', storage: '3 GB SPACE' }]);
+  assert.deepEqual(gameRequirementsFor({ store: 'gog', productId: '1438770870' }, requirementsNow).minimum,
+    [{ platform: 'windows', memory: '1 GB RAM', storage: '5 GB available space' }]);
+  for (const event of [{ ...bread, store: 'steam' }, { ...bread, productId: 'other', title: 'Bread and Fred' },
+    { store: 'epic', title: 'Strange Antiquities' }, { store: 'steam', productId: '1438770870' },
+    { ...bread, storeUrl: 'https://store.epicgames.com/en-US/p/another-product' }]) {
+    assert.equal(gameRequirementsFor(event, requirementsNow), null);
+  }
+});
+
+test('minimum requirements validate same-product official sources and never borrow another store edition', () => {
+  for (const sourceUrl of [steam.storeUrl, 'https://store.steampowered.com/api/appdetails?appids=1607680&cc=US']) {
+    assert.equal(gameRequirementsFor({ ...steam, requirements: requirements({ sourceUrl }) }, requirementsNow).sourceUrl,
+      'https://store.steampowered.com/app/1607680/');
+  }
+  for (const sourceUrl of ['https://store.steampowered.com/app/999/', bread.storeUrl,
+    'https://store.steampowered.com.evil.test/app/1607680/', 'http://store.steampowered.com/app/1607680/',
+    'https://store.steampowered.com/api/appdetails?appids=1607680,999']) {
+    assert.equal(gameRequirementsFor({ ...steam, requirements: requirements({ sourceUrl }) }, requirementsNow), null);
+  }
+  assert.equal(gameRequirementsFor({ ...steam, productId: '999', requirements: requirements() }, requirementsNow), null);
+  const gog = { store: 'gog', productId: '42', storeUrl: 'https://www.gog.com/en/game/example' };
+  assert.equal(gameRequirementsFor({ ...gog, requirements: requirements({ sourceUrl: 'https://api.gog.com/products/42' }) }, requirementsNow).sourceUrl,
+    gog.storeUrl);
+  assert.equal(gameRequirementsFor({ ...gog, requirements: requirements({ sourceUrl: 'https://api.gog.com/products/43' }) }, requirementsNow), null);
+  assert.equal(gameRequirementsFor({ ...bread, requirements: requirements({ sourceUrl: 'https://www.gog.com/en/game/bread_and_fred' }) }, requirementsNow), null);
+});
+
+test('requirements keep only plain bounded fields, omit missing values and do not infer another platform', () => {
+  const minimum = [
+    { platform: 'linux', storage: '  2 GB available space (SSD recommended)  ' },
+    { platform: 'windows', memory: '8 GB RAM', storage: '' },
+    { platform: 'mac', memory: '4 GB RAM' },
+    { platform: 'macos' },
+    { platform: 'android', storage: '2 GB' }
+  ];
+  assert.deepEqual(gameRequirementsFor({ ...steam, requirements: requirements({ minimum }) }, requirementsNow).minimum, [
+    { platform: 'windows', memory: '8 GB RAM' },
+    { platform: 'linux', storage: '2 GB available space (SSD recommended)' }
+  ]);
+  for (const value of ['', '  ', 8, null, 'x'.repeat(161), '<b>8 GB</b>', '8 GB\nRAM', '8 GB\u0000RAM', '8\u202e GB']) {
+    const result = gameRequirementsFor({ ...steam, requirements: requirements({
+      minimum: [{ platform: 'windows', memory: value, storage: '3 GB available space' }]
+    }) }, requirementsNow);
+    assert.deepEqual(result.minimum, [{ platform: 'windows', storage: '3 GB available space' }]);
+  }
+  assert.equal(gameRequirementsFor({ ...steam, requirements: requirements({
+    minimum: [{ platform: 'windows', memory: '8'.repeat(160) }]
+  }) }, requirementsNow).minimum[0].memory.length, 160);
+});
+
+test('requirements deduplicate identical rows and omit ambiguous platform rows without choosing a value', () => {
+  const minimum = [
+    { platform: 'linux', memory: '4 GB RAM' },
+    { platform: 'windows', memory: '8 GB RAM', storage: '3 GB SPACE' },
+    { platform: 'windows', storage: '3 GB SPACE', memory: ' 8 GB RAM ' },
+    { platform: 'linux', memory: '8 GB RAM' },
+    { platform: 'macos', memory: '2 GB RAM' },
+    { platform: 'macos', storage: '1 GB SPACE' }
+  ];
+  const event = { ...steam, requirements: requirements({ minimum }) };
+  assert.deepEqual(gameRequirementsFor(event, requirementsNow).minimum,
+    [{ platform: 'windows', memory: '8 GB RAM', storage: '3 GB SPACE' }]);
+  assert.deepEqual(gameRequirementsFor({ ...event, requirements: requirements({ minimum: minimum.toReversed() }) }, requirementsNow),
+    gameRequirementsFor(event, requirementsNow));
+});
+
+test('explicit empty, invalid or future requirements suppress reviewed fallbacks independently from facts', () => {
+  assert.ok(gameRequirementsFor({ ...bread, facts: null }, requirementsNow));
+  for (const value of [null, undefined, [], {}, requirements(),
+    requirements({ sourceUrl: bread.storeUrl, minimum: [] }),
+    requirements({ sourceUrl: bread.storeUrl, minimum: [{ platform: 'windows', memory: '' }] }),
+    requirements({ sourceUrl: bread.storeUrl, observedAt: '2026-12-04T00:00:00Z' })]) {
+    assert.equal(gameRequirementsFor({ ...bread, requirements: value }, requirementsNow), null);
+  }
+  for (const observedAt of ['2026-12-03T16:00:00', '2026-02-30T16:00:00Z', 'bad', 0]) {
+    assert.equal(gameRequirementsFor({ ...steam, requirements: requirements({ observedAt }) }, requirementsNow), null);
+  }
+  assert.equal(gameRequirementsFor(bread, 'invalid'), null);
+  assert.equal(gameRequirementsFor(null, requirementsNow), null);
+});
+
+test('requirements retain their own observation time without renewing offers or platform captures', () => {
+  const event = { ...bread, verifiedAt: '2026-12-01T00:00:00Z', end: '2026-12-02T00:00:00Z',
+    facts: facts({ sourceUrl: bread.storeUrl, observedAt: '2026-12-03T17:30:00Z' }) };
+  const before = structuredClone(event);
+  assert.equal(gameRequirementsFor(event, new Date('2027-01-01T00:00:00Z')).observedAt, reviewedAt);
+  assert.equal(gameFactsFor(event, requirementsNow).observedAt, '2026-12-03T17:30:00.000Z');
+  assert.equal(gameRequirementsFor(event, new Date('2026-12-03T17:14:46.999Z')), null);
+  assert.equal(gameRequirementsFor(event, new Date(reviewedAt)).observedAt, reviewedAt);
+  const result = gameRequirementsFor(event, requirementsNow);
+  result.minimum[0].memory = 'changed';
+  assert.equal(gameRequirementsFor(event, requirementsNow).minimum[0].memory, '2 GB RAM');
+  assert.deepEqual(event, before);
 });
 
 test('Arkheron gets an evergreen Steam synopsis by product identity without altering saved promotions', () => {

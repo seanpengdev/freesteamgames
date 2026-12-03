@@ -1,6 +1,6 @@
 import { recentlyVerified, statusOf } from './events.mjs';
 import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
-import { gameFactsFor, gameSummaryFor } from './game-info.mjs';
+import { gameFactsFor, gameRequirementsFor, gameSummaryFor } from './game-info.mjs';
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
 
 const icons = {
@@ -169,7 +169,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=store-guides"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=server-clock" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=minimum-requirements"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=server-clock" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -411,11 +411,12 @@ function versionFacts(events, now) {
   const root = index => parents[index] === index ? index : (parents[index] = root(parents[index]));
   for (const event of events) {
     const facts = gameFactsFor(event,now);
+    const requirements = gameRequirementsFor(event,now);
     const store = storeOf(event);
     const productId = event.productId ?? (store === 'steam' ? event.appid : undefined);
     const id = typeof productId === 'string' || Number.isSafeInteger(productId) ? String(productId) : '';
     const keys = id && !/^https?:/i.test(id) ? [store + ':id:' + id] : [];
-    for (const value of [facts?.sourceUrl, event.storeUrl, id]) {
+    for (const value of [facts?.sourceUrl, requirements?.sourceUrl, event.storeUrl, id]) {
       try {
         const url = new URL(value);
         if (url.protocol !== 'https:' || url.username || url.password || url.port) continue;
@@ -431,10 +432,13 @@ function versionFacts(events, now) {
       } catch { /* A missing or invalid link establishes no product alias. */ }
     }
     if (!keys.length) keys.push(store + ':event:' + event.id);
-    // A newer explicit empty check must not resurrect older campaign facts.
-    const checked = Date.parse(facts?.observedAt || event.facts?.observedAt || event.verifiedAt) || 0;
-    const captured = Boolean(facts) || Object.hasOwn(event,'facts');
-    const index = records.push({event,facts,checked,captured}) - 1;
+    // Compatibility and minimum requirements may be checked separately. A new
+    // observation of one must not replace or redate the other.
+    const observations = Object.fromEntries(Object.entries({facts,requirements}).map(([field,value]) => [field, {
+      value, captured:Boolean(value) || Object.hasOwn(event,field),
+      checked:Date.parse(value?.observedAt || event[field]?.observedAt || event.verifiedAt) || 0
+    }]));
+    const index = records.push({event,observations}) - 1;
     parents.push(index);
     // A stable ID joins renamed product links; a shared official URL joins an
     // older URL identity to its namespace. Resolve every alias before selecting
@@ -446,19 +450,24 @@ function versionFacts(events, now) {
   }
   const versions = new Map();
   for (const [index, record] of records.entries()) {
-    // A promotion-only feed check can establish identity, but it did not reread
-    // descriptive metadata and cannot replace or redate earlier game facts.
-    if (!record.captured) continue;
     const key = root(index);
-    if (!versions.has(key) || record.checked > versions.get(key).checked) versions.set(key,record);
+    if (!versions.has(key)) versions.set(key,{event:record.event});
+    const version = versions.get(key);
+    for (const [field,observation] of Object.entries(record.observations)) {
+      // An explicit empty capture clears only its own kind of metadata.
+      if (observation.captured && (!version[field] || observation.checked > version[field].checked))
+        version[field] = observation;
+    }
   }
-  const details = [...versions.values()].filter(({facts}) => facts);
+  const details = [...versions.values()].map(version => ({event:version.event,
+    facts:version.facts?.value, requirements:version.requirements?.value})).filter(({facts,requirements}) => facts || requirements);
   if (!details.length) return '';
-  return `<div class="game-facts">${details.map(({event,facts}) => `<div class="version-facts">
+  return `<div class="game-facts">${details.map(({event,facts,requirements}) => `<div class="version-facts">
     <h3>${labelStore(event)} version</h3><dl>
-    ${facts.platforms.length ? `<div><dt>Operating systems</dt><dd>${facts.platforms.map(value => platformLabels[value]).join(' · ')}</dd></div>` : ''}
-    ${facts.playModes.length ? `<div><dt>Play modes</dt><dd>${facts.playModes.map(value => modeLabels[value]).join(' · ')}</dd></div>` : ''}
-    </dl><a class="evidence-link" href="${escape(facts.sourceUrl)}">${icon('link')}Official game details</a>
+    ${facts?.platforms.length ? `<div><dt>Operating systems</dt><dd>${facts.platforms.map(value => platformLabels[value]).join(' · ')}</dd></div>` : ''}
+    ${facts?.playModes.length ? `<div><dt>Play modes</dt><dd>${facts.playModes.map(value => modeLabels[value]).join(' · ')}</dd></div>` : ''}
+    ${requirements ? requirements.minimum.map(row => `${row.memory ? `<div><dt>${platformLabels[row.platform]} minimum memory</dt><dd>${escape(row.memory)}</dd></div>` : ''}${row.storage ? `<div><dt>${platformLabels[row.platform]} minimum storage</dt><dd>${escape(row.storage)}</dd></div>` : ''}`).join('') : ''}
+    </dl><a class="evidence-link" href="${escape(requirements?.sourceUrl || facts.sourceUrl)}">${icon('link')}${requirements ? 'Full system requirements' : 'Official game details'}</a>
     </div>`).join('')}</div>`;
 }
 

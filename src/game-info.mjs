@@ -21,6 +21,24 @@ const profiles = new Map([
   }]
 ]);
 
+// Minimum requirements were reviewed separately from platform/play-mode facts.
+// A later platform capture does not renew these recorded product requirements.
+const requirementsObservedAt = '2026-12-03T17:14:47.000Z';
+const requirementProfiles = new Map([
+  ['epic:7e95faaa77054b80828dd7d64bbeb4ff', {
+    minimum: [{ platform: 'windows', memory: '2 GB RAM', storage: '1500 MB available space' }],
+    sourceUrl: 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362', observedAt: requirementsObservedAt
+  }],
+  ['epic:ca2e8ee2cacc4b69abd275a50422b010', {
+    minimum: [{ platform: 'windows', memory: '8 GB RAM', storage: '3 GB SPACE' }],
+    sourceUrl: 'https://store.epicgames.com/en-US/p/strange-antiquities-e37660', observedAt: requirementsObservedAt
+  }],
+  ['gog:1438770870', {
+    minimum: [{ platform: 'windows', memory: '1 GB RAM', storage: '5 GB available space' }],
+    sourceUrl: 'https://www.gog.com/en/game/overclocked_a_history_of_violence', observedAt: requirementsObservedAt
+  }]
+]);
+
 function productId(event) {
   const value = event.productId ?? (storeOf(event) === 'steam' ? event.appid : undefined);
   if (typeof value !== 'string' && !Number.isSafeInteger(value)) return '';
@@ -101,6 +119,47 @@ export function gameFactsFor(event, now = new Date()) {
   if (Object.hasOwn(event, 'facts')) return normalizedFacts(event, event.facts, time);
   const profile = profiles.get(storeOf(event) + ':' + productId(event));
   return normalizedFacts(event, profile, time);
+}
+
+function requirementText(value) {
+  // Keep the official units and qualifications; never turn prose into a number.
+  return typeof value === 'string' && value.length <= 160 && !/[<>\p{Cc}\p{Cf}\u2028\u2029]/u.test(value)
+    ? value.trim() : '';
+}
+
+function normalizedRequirements(event, requirements, now) {
+  if (!requirements || typeof requirements !== 'object' || Array.isArray(requirements) ||
+      !Array.isArray(requirements.minimum)) return null;
+  const sourceUrl = sourceFor(event, requirements.sourceUrl);
+  const observedAt = observation(requirements.observedAt, now);
+  if (!sourceUrl || !observedAt) return null;
+  const minimum = [];
+  for (const platform of platforms) {
+    const alternatives = new Map();
+    for (const row of requirements.minimum) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) || row.platform !== platform) continue;
+      const memory = requirementText(row.memory);
+      const storage = requirementText(row.storage);
+      if (!memory && !storage) continue;
+      const normalized = { platform, ...(memory ? { memory } : {}), ...(storage ? { storage } : {}) };
+      alternatives.set(JSON.stringify(normalized), normalized);
+    }
+    // Identical rows are harmless. Conflicting rows must not choose an arbitrary
+    // minimum or combine requirements that may refer to different configurations.
+    if (alternatives.size === 1) minimum.push(alternatives.values().next().value);
+  }
+  return minimum.length ? { minimum, sourceUrl, observedAt } : null;
+}
+
+export function gameRequirementsFor(event, now = new Date()) {
+  if (!event || typeof event !== 'object') return null;
+  const time = new Date(now).getTime();
+  if (!Number.isFinite(time)) return null;
+  // Explicit captures, including an empty result, supersede reviewed fallbacks.
+  // This field is independent from facts and the promotion's verifiedAt.
+  const requirements = Object.hasOwn(event, 'requirements') ? event.requirements
+    : requirementProfiles.get(storeOf(event) + ':' + productId(event));
+  return normalizedRequirements(event, requirements, time);
 }
 
 // Evergreen synopsis checked against the official Steam description and

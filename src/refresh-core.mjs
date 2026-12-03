@@ -100,6 +100,51 @@ function factsFrom(details, sourceUrl, observedAt) {
   return platforms.length || playModes.length ? { platforms, playModes, sourceUrl, observedAt } : null;
 }
 
+function requirementText(value) {
+  // Only line breaks are understood inside a value. Do not flatten arbitrary
+  // markup, which could combine qualifiers, links or a second requirement.
+  const entities = { amp: '&', quot: '"', apos: "'", nbsp: ' ', lt: '<', gt: '>' };
+  const text = value.replace(/<br\s*\/?>/gi, ' ').replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, name) => {
+    if (name[0] !== '#') return entities[name.toLowerCase()] ?? entity;
+    const number = name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : Number(name.slice(1));
+    return number > 0 && number <= 0x10ffff && !(number >= 0xd800 && number <= 0xdfff)
+      ? String.fromCodePoint(number) : entity;
+  }).trim();
+  if (!text || /[<>\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|&(?:#[^;\s]*|[a-z]+);/iu.test(text)) return null;
+  const plain = text.replace(/\s+/gu, ' ');
+  return plain.length <= 160 ? plain : null;
+}
+
+function minimumRequirements(html) {
+  if (typeof html !== 'string' || html.length > 32_000) return {};
+  // The API's minimum property is the scope. Accept the observed Steam list
+  // structure, with or without its heading; other layouts need separate review.
+  const block = html.match(/^\s*(?:<strong>\s*Minimum:\s*<\/strong>\s*(?:<br\s*\/?>\s*)*)?<ul(?:\s+class=(?:"bb_ul"|'bb_ul'))?\s*>([\s\S]*?)<\/ul>\s*$/i);
+  if (!block) return {};
+  const rowPattern = /<li>\s*([\s\S]*?)\s*<\/li>/gi;
+  const rows = [...block[1].matchAll(rowPattern)];
+  if (!rows.length || block[1].replace(rowPattern, '').trim()) return {};
+  const fields = new Map();
+  for (const [, row] of rows) {
+    const labels = [...row.matchAll(/\b(Memory|Storage)\s*:/gi)].map(match => match[1].toLowerCase());
+    if (!labels.length) continue;
+    const label = row.match(/^(?:<strong>\s*(Memory|Storage)\s*:\s*<\/strong>|(Memory|Storage)\s*:)\s*([\s\S]*)$/i);
+    for (const field of labels) {
+      const valid = labels.length === 1 && label && !fields.has(field);
+      fields.set(field, valid ? requirementText(label[3]) : null);
+    }
+  }
+  return Object.fromEntries([...fields].filter(([, value]) => value !== null));
+}
+
+function requirementsFrom(details, sourceUrl, observedAt) {
+  const minimum = [['windows', 'windows', 'pc_requirements'], ['mac', 'macos', 'mac_requirements'], ['linux', 'linux', 'linux_requirements']]
+    .filter(([key]) => details.platforms?.[key] === true)
+    .map(([, platform, key]) => ({ platform, ...minimumRequirements(details[key]?.minimum) }))
+    .filter(entry => entry.memory || entry.storage);
+  return minimum.length ? { minimum, sourceUrl, observedAt } : null;
+}
+
 async function inspect(appid, now, fetcher) {
   const url = storeURL(appid);
   const page = await request(url, fetcher, {
@@ -126,6 +171,7 @@ async function inspect(appid, now, fetcher) {
     summary: unescapeHTML(String(details.short_description || '').replace(/<[^>]*>/g, '').trim()),
     verifiedAt: now.toISOString(), sourceUrl: url, storeUrl: url,
     facts: factsFrom(details, url, now.toISOString()),
+    requirements: requirementsFrom(details, url, now.toISOString()),
     image: safeImage(details.header_image, appid)
   }));
   if (Array.isArray(details.categories)) {
@@ -150,9 +196,10 @@ function updateVerified(event, offer) {
   const updated = { ...event, end: offer.end, verifiedAt: offer.verifiedAt };
   if (offer.category === 'trial') updated.start = offer.start;
   if (offer.categories) updated.categories = offer.categories;
-  // A successful metadata read can explicitly clear unavailable facts. A failed
+  // A successful metadata read can explicitly clear unavailable descriptive data. A failed
   // request never reaches this update, so its previous evidence remains dated.
   if (offer.facts !== undefined) updated.facts = offer.facts;
+  if (offer.requirements !== undefined) updated.requirements = offer.requirements;
   delete updated.endDate;
   delete updated.unconfirmedAt;
   return updated;

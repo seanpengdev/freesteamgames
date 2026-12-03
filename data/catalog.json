@@ -33,6 +33,17 @@
         ],
         "sourceUrl": "https://store.steampowered.com/app/1151340/?cc=US&l=english",
         "observedAt": "2026-12-03T16:09:52.629Z"
+      },
+      "requirements": {
+        "minimum": [
+          {
+            "platform": "windows",
+            "memory": "8 GB RAM",
+            "storage": "96 GB available space"
+          }
+        ],
+        "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1151340&cc=US&l=english",
+        "observedAt": "2026-12-03T17:14:53.864Z"
       }
     },
     {
