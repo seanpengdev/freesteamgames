@@ -30,6 +30,21 @@ Health includes the last successful check, last attempt, consecutive failures, f
 
 Worker observability records a compact `catalog_refresh` result after a scheduled update is saved, with per-store status and failure counts. Request invocation logs are disabled and query strings are redacted. This configuration takes effect only after deployment. A missed cron run produces no failure log: a separately configured monitor must poll the authenticated health endpoint to detect it. No email, chat, or external alert service has been connected by this change.
 
+## Manual evidence review
+
+The authenticated `/ops/status` response also contains `manualReviews`. It reports publisher-verified and editorial offers whose evidence must be reviewed by an operator, including upcoming announcements. `fresh` describes the evidence age, not current claim availability; check the separate `windowState`. `reviewDueAt` is the original verification time plus the existing 24-hour evidence window, not the game's claim deadline. Ended campaigns and offers taken over by the automatic Epic feed leave this report.
+
+Expired or invalid evidence, unconfirmed offers and invalid store links are marked `needs-review`. A withdrawal recorded by the audited Epic workflow is listed as `withdrawn` without a new review deadline; its newer withdrawal observation never renews the old free-offer evidence. Items needing review come first, with at most 100 returned. Summary counts cover all matching records, and `truncated` indicates when the list is incomplete. `/ops/health` retains its separate automatic-source health meaning.
+
+To inspect a local catalogue without starting the server or contacting any store, run:
+
+```sh
+npm run audit:reviews
+npm run audit:reviews -- --catalog /absolute/path/catalogue.json
+```
+
+The default input is `data/catalog.json`, independent of the local preview database or production D1. The command prints JSON and performs no writes. Exit codes are 0 when no listed evidence currently needs review, 1 when review is required, and 2 for invalid input or a read failure. Review the official source before using the existing review workflow to update evidence; reading this report never changes verification dates.
+
 ## Keeping offers accurate
 
 Steam discovery uses GamerPower’s Steam game API and featured promotions on the US Steam store. Steam package metadata verifies a time-limited free-to-keep license or a free weekend. The publisher-only Friend Pass record retains its own verification date. Unknown cutoff hours are displayed as dates.

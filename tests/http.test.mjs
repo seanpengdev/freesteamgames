@@ -154,6 +154,40 @@ test('a pending analytics migration does not disable legacy totals or the health
   assert.equal((await status.json()).analytics.reason,'migration_required');
   assert.equal((await call('/ops/health',{headers})).status,200);
 });
+test('private status exposes expired manual evidence independently of healthy automatic sources',async t=>{
+  const stamp='2026-12-04T08:27:08.000Z';
+  t.mock.timers.enable({apis:['Date'],now:Date.parse(stamp)});
+  const {call,sql}=setup();
+  const event={id:'manual-trial',appid:123,gameSlug:'manual-trial',store:'steam',title:'Manual Trial',category:'trial',
+    verificationMethod:'publisher',verifiedAt:'2026-12-03T08:27:08Z',start:'2026-12-01T12:00:00Z',end:'2026-12-20T16:00:00Z',
+    storeUrl:'https://store.steampowered.com/app/123/',sourceUrl:'https://publisher.example/trial/'};
+  const stores=Object.fromEntries(['steam','epic','gog'].map(store=>[store,{ok:true,checkedAt:stamp,attemptedAt:stamp}]));
+  sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify({events:[event],stores,checkedAt:stamp}),stamp);
+  const saved=sql.prepare('SELECT * FROM tracker_state WHERE id=1').get();
+  const headers={'X-Dropweek-Key':'test-key'};
+  assert.equal((await call('/ops/status')).status,401);
+  const response=await call('/ops/status',{headers});
+  assert.equal(response.status,200);
+  const status=await response.json();
+  assert.equal(status.health.status,'healthy');
+  assert.equal(status.manualReviews.summary.needsReview,1);
+  assert.equal(status.manualReviews.items[0].reviewDueAt,stamp);
+  assert.equal(status.manualReviews.items[0].reason,'verification-expired');
+  assert.equal(status.manualReviews.items[0].gamePath,'/game/manual-trial/');
+  assert.deepEqual(status.candidates,[]);
+  const health=await call('/ops/health',{headers});
+  assert.equal(health.status,200);
+  assert.equal((await health.json()).manualReviews,undefined);
+  const page=await(await call('/game/manual-trial/')).text();
+  assert.match(page,/Awaiting store confirmation/);
+  assert.doesNotMatch(page,/data-offer-action="play"/);
+  const publicData=await(await call('/api/catalog')).json();
+  assert.equal(publicData.manualReviews,undefined);
+  assert.doesNotMatch(JSON.stringify(publicData),/reviewDueAt|needsReview/);
+  assert.deepEqual(sql.prepare('SELECT * FROM tracker_state WHERE id=1').get(),saved);
+});
+
 test('source failures retain known cards and show a verification notice',async()=>{
   const {call,sql}=setup();
   sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt,refresh_ok) VALUES(1,?,?,0)').run(

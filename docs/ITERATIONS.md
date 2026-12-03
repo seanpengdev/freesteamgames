@@ -298,6 +298,24 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add Node 24 regression and build verification workflow`
 
+## 2026-12-04 · 19 · Surface manual evidence deadlines independently of source health
+
+**Reproduced gap:** Successful automatic store checks do not renew publisher or independent editorial evidence. Arkheron's saved publisher observation is `2026-12-03T08:27:08Z`; it reaches the existing 24-hour limit at `2026-12-04T08:27:08Z`. A fixture at that exact instant showed all three source-health records healthy while the game correctly became unconfirmed and lost its play action. The status endpoint previously had no list of existing manual records or their review deadlines.
+
+**Changes:**
+
+- Add a read-only `manualReviews` report to authenticated `/ops/status`, keeping automatic-source `/ops/health` behavior separate. The report includes current and upcoming publisher/editorial records, their original verification times, review deadlines, official entry links and game paths.
+- Distinguish evidence freshness from the scheduled activity window. `fresh` does not certify that an announcement is live or currently claimable. Expired/invalid evidence, unconfirmed records and invalid store links become actionable reasons.
+- Recognize intentional withdrawals using the audited Epic workflow's actual identity/time invariants. Retain the old free-offer verification time, show `withdrawn`, and avoid an unnecessary review deadline. Ended campaigns and automatic-feed takeovers leave the manual report.
+- Share the existing verification-window parser through `verificationExpiresAt`, without changing public claim rules. Sort required reviews first, cap the returned list at 100, and preserve total summary counts and an explicit truncation flag.
+- Add `npm run audit:reviews` for the local file catalogue, with an optional `--catalog FILE`. Exit 0 means no current review is required, 1 means review is required, and 2 means invalid input/read failure. An explicitly empty file argument is rejected instead of silently auditing the default seed.
+
+**Validation:** All 148 tests passed; build and diff checks passed. Regression coverage uses real editorial verify/withdraw/reverify/feed-takeover outputs, exact freshness boundaries, future announcements, date-only deadlines, malformed evidence, read-only CLI behavior, sorting/truncation, authentication and the unchanged database row. An independent review compared 11 report scenarios with rendered claim states. The rebuilt local homepage and catalogue returned 200 with the existing two giveaways; unauthenticated private endpoints remained 401.
+
+**Actual local audit at 2026-12-03 16:46:58.839 UTC:** One manual record, Arkheron (a trial), was still fresh; no review was currently overdue. Its review deadline was calculated from the original saved observation. The catalogue's bytes and modification time remained identical after running the command. No source request, evidence renewal, database write, external notification, push or deployment occurred.
+
+**Commit message:** `Report manual evidence deadlines without renewing offers`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.

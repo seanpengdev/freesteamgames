@@ -7,6 +7,7 @@ import { refreshAllStores } from './catalog.mjs';
 import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
 import { fallbackState, getScheduledState, getState, saveState } from './state.mjs';
 import { publicCatalog, refreshHealth } from './health.mjs';
+import { manualReviewReport } from './manual-reviews.mjs';
 import { parseSignal, readSignalBody, resolveSignal, recordSignal, recordTotal, readAnalytics, trackingDisabled } from './analytics.mjs';
 
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -92,7 +93,7 @@ async function maintenance(request, env, url) {
       const counts = await env.DB.prepare('SELECT day, action, total FROM activity_totals ORDER BY day DESC LIMIT 180').all();
       return json({revision:state.revision, ok:state.ok, checkedAt:state.catalog.checkedAt,
         attemptedAt:state.attemptedAt, candidates:state.candidates, totals:counts.results,
-        health:refreshHealth(state), analytics:await readAnalytics(env.DB)});
+        health:refreshHealth(state), manualReviews:manualReviewReport(state.catalog), analytics:await readAnalytics(env.DB)});
     } catch { return json({ok:false, status:'unavailable', error:'Status data unavailable'},503); }
   }
   const raw = await request.text();

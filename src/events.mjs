@@ -24,6 +24,16 @@ export function recentlyVerified(event, now = new Date()) {
   return age >= 0 && age < dayLength;
 }
 
+// Describes the existing evidence window without renewing or certifying it.
+// Expired evidence retains its original deadline; invalid/future evidence has none.
+export function verificationExpiresAt(event, now = new Date()) {
+  if (!(now instanceof Date) && typeof now !== 'string' && typeof now !== 'number') return null;
+  const time = new Date(now).getTime();
+  const verified = instant(event?.verifiedAt);
+  if (!Number.isFinite(time) || !Number.isFinite(verified) || verified > time) return null;
+  return new Date(verified + dayLength).toISOString();
+}
+
 export function statusOf(event, now = new Date()) {
   const time = new Date(now).getTime();
   if (!Number.isFinite(time)) return 'unconfirmed';

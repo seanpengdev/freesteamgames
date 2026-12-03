@@ -10,6 +10,7 @@
     "refresh": "node scripts/refresh.mjs",
     "review:epic": "node scripts/review-epic-offer.mjs",
     "audit:coverage": "node scripts/audit-coverage.mjs",
+    "audit:reviews": "node scripts/audit-reviews.mjs",
     "deploy": "wrangler deploy && wrangler d1 migrations apply DB --remote"
   },
   "devDependencies": {
