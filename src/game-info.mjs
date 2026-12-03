@@ -39,12 +39,32 @@ const requirementProfiles = new Map([
   }]
 ]);
 
+// Official trailer destinations reviewed independently of giveaway availability.
+// Keep one editorial link per product; no embedded player or browser API request.
+const trailerProfiles = new Map([
+  ['epic:ca2e8ee2cacc4b69abd275a50422b010', {
+    url: 'https://www.youtube.com/watch?v=x5SmaoTT8r8',
+    sourceUrl: 'https://iceberg-interactive.prezly.com/strange-antiquities-opens-its-doors-to-all-aspiring-thaumaturges-out-now-on-steam-egs-and-switch',
+    observedAt: '2026-12-03T19:55:24.816Z'
+  }],
+  ['gog:1438770870', {
+    url: 'https://www.youtube.com/watch?v=Ed4Aa8Entdk',
+    sourceUrl: 'https://api.gog.com/products/1438770870?expand=videos',
+    observedAt: '2026-12-03T19:54:24.417Z'
+  }]
+]);
+
 function productId(event) {
   const value = event.productId ?? (storeOf(event) === 'steam' ? event.appid : undefined);
   if (typeof value !== 'string' && !Number.isSafeInteger(value)) return '';
   const id = String(value);
   if (storeOf(event) === 'steam' && event.appid !== undefined && String(event.appid) !== id) return '';
   return id;
+}
+
+export function gameTrailerFor(event) {
+  if (!event || typeof event !== 'object') return null;
+  return trailerProfiles.get(storeOf(event) + ':' + productId(event)) || null;
 }
 
 function officialURL(value) {

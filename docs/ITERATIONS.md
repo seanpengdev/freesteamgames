@@ -694,6 +694,24 @@ FreeToKeep's [Strange Antiquities detail](https://freetokeep.gg/game/strange-ant
 
 **Commit message:** `Clarify where players can confirm claimed games`
 
+## 2026-12-04 · 39 · Add official game previews and describe storefront content accurately
+
+**Research and scope:** FreeToKeep's video section suggested a useful way to supplement the existing game descriptions. Each adopted destination was traced independently to an official source. [Iceberg's Strange Antiquities launch announcement](https://iceberg-interactive.prezly.com/strange-antiquities-opens-its-doors-to-all-aspiring-thaumaturges-out-now-on-steam-egs-and-switch) returned HTTP 200 at **2026-12-03 19:55:24.816 UTC** and links the launch trailer to `x5SmaoTT8r8`. The [Bad Viking developer site](https://www.badviking.com/) independently links the same video from its Strange Antiquities section. [GOG's product video response](https://api.gog.com/products/1438770870?expand=videos) returned HTTP 200 at **19:54:24.417 UTC**, with the correct Overclocked identity and video `Ed4Aa8Entdk`; YouTube oEmbed confirmed the matching title and GOG author at **19:54:45.262 UTC**. These checks establish official referring sources and video identities, not a complete playback review or new giveaway verification.
+
+**Changes:**
+
+- Add one **Watch the official trailer on YouTube** link beneath each of the two games' synopses. Keep the existing text and store requirements. Record the product-specific source and review date separately from campaign evidence, and retain the useful introduction link after the giveaway ends.
+- Use an ordinary external link with a comfortably sized target and visible focus. Its accessible name starts with the full visible wording and adds the game title. Do not embed a player, request video metadata from visitors' browsers, copy a competitor's media, or publish video structured data.
+- Revise the Steam and Epic store descriptions. Steam invites readers to check whether a keep offer is available; Epic describes both announced offers and mystery reveal dates. This avoids implying that an empty Steam page contains current claim links or that Epic's unnamed next game has already been identified. Preserve the approved visible heading and shared introduction.
+
+**SEO basis:** [Google's snippet documentation](https://developers.google.com/search/docs/appearance/snippet), reviewed in this round, recommends relevant descriptions that accurately summarize each page. Google may derive a different snippet from page content; this copy update does not establish an indexing, ranking or traffic improvement.
+
+**Validation:** All **268 existing tests**, the build and diff checks passed. Final actual Chrome checks covered both trailer links at **1440px, 768px, 390px and 320px**, with normal and 200% root text: **16 layout cases**. They verified one correct destination per game, accessible visible-name matching, target height, focus, no overflow, one primary claim action and no iframe/video element. No YouTube, image-thumbnail or video-host request was made while loading these pages. Desktop/mobile screenshots were inspected and link spacing was adjusted before the final run. All four storefronts kept their visible heading/introduction, Steam remained empty, both new descriptions matched Open Graph output, and no storefront gained a trailer link. Separate expired-time renders retained the trailers without restoring claim guides or actions; an unprofiled game's detail had no invented video. No page errors occurred. No persistent tests were added for this editorial change.
+
+**Scope:** Editorial game profiles, rendering, small link styling, maintenance notes and this log. No source-verification timestamp, catalogue, database, push or deployment changed.
+
+**Commit message:** `Add official game trailers and refine storefront descriptions`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

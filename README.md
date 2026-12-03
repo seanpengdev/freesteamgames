@@ -85,6 +85,8 @@ Review metadata refreshes independently during catalogue checks for recently ver
 
 GOG covers with the standard original content-hash URL use the JPEG size variants published on GOG's official product pages. Cards and detail artwork select 855px or 1710px sources; history thumbnails can use smaller variants. The minimum card resolution accommodates `object-fit: cover` in tall desktop layouts. Other validated image URLs pass through unchanged, and the catalogue and sharing metadata retain the original artwork source. Featured/detail images keep high loading priority; other cards and history images remain lazy-loaded.
 
+Reviewed products can have one official YouTube trailer link beside their game synopsis. The editorial profiles in `src/game-info.mjs` record the exact product, official referring source and observation time. Verify the source's destination before adding or changing a link; do not adopt a competitor's video solely by matching its title. Trailers remain useful after a giveaway ends and do not establish or renew offer availability. Pages link out without loading a player or video metadata, and these links are not published as video structured data.
+
 ## Search metadata and navigation
 
 Game titles and descriptions follow the selected offer's actual state: current, announced, awaiting verification or ended. Free-to-keep game breadcrumbs lead to the store's giveaway page; trial breadcrumbs lead to that store's filtered trial archive, where current and past trials are reachable. The visible trail and `BreadcrumbList` use the same labels and destinations. Game canonicals remain stable, filtered archives canonicalize to `/archive/`, and filter URLs are not added to the sitemap.

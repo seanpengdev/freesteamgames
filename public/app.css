@@ -193,6 +193,7 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .claim-steps a:focus-visible{outline-offset:2px}
 .about-game{margin-top:2rem;max-width:50rem}
 .about-game p{margin-top:.5rem;color:#cbd0d8}
+.game-trailer{margin-top:.4rem;min-height:2.75rem}
 .game-facts{margin-top:1.15rem}
 .version-facts{border-top:1px solid var(--line);padding-top:1rem}
 .version-facts+.version-facts{margin-top:1rem}
