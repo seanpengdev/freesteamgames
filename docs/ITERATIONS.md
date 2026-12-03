@@ -827,6 +827,24 @@ All **276 existing tests**, the build and diff checks passed. Actual Chrome chec
 
 **Commit message:** `Show GOG language listings in game details`
 
+## 2026-12-04 · 47 · Explain what an ended offer means for a player's library
+
+**Finding:** All six ended game pages identified the closed promotion and its date, but their visible status did not answer whether someone who participated still had a permanent copy. The current two historical keeps and four historical trials need different answers. An independent content review also found that the verification guide's broad hourly-check wording did not clearly distinguish automatically checked store offers from publisher-specific trials such as Arkheron.
+
+**Changes:** Add one concise paragraph only to an ended offer's existing status block. For a keep, make the result conditional on having claimed during that giveaway: the game stays in the player's library and can be installed later. For a trial, explain that this promotion provided temporary access without granting a permanent copy. Retain the dated end statement, history action, current-giveaway route and alternatives. Do not make either claim for an announcement whose availability was never verified, an upcoming offer or an offer awaiting confirmation.
+
+The verification guide now explicitly describes **automatic store checks** as hourly and says publisher-specific Steam trials are reviewed separately against their announcement and access instructions. It does not imply that the normal store pass renews manual publisher evidence. This is a description of the existing workflow, not a new checking or publishing rule.
+
+**Basis:** [Steamworks' Free to Keep documentation](https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english), [Free Weekends documentation](https://partner.steamgames.com/doc/marketing/discounts/freeweekends?language=english), and the [Epic Games Store FAQ](https://www.epicgames.com/site/epic-games-store-faq?lang=en-US) were reviewed in this round. They distinguish a claimed permanent license from temporary trial access. The copy does not assume that the visitor participated or claim that an unrelated purchased license is removed.
+
+**Validation:** All **276 existing tests**, the build and diff checks passed. Actual Chrome checked all **six ended games at 1440px, 768px, 390px and 320px**: **24 journeys and 48 normal/200% text layouts**. Each retained its exact recorded deadline, had no old-offer claim/play action or claiming guide, and still showed the two current keep alternatives. History links kept visible keyboard focus, and no horizontal overflow or page errors occurred. Desktop/mobile hero screenshots were inspected. The verification page also passed **eight text layouts**.
+
+An additional **24 in-memory render controls** covered current, upcoming, stale and unverified-ended announcements across three stores and both offer types; none acquired the new ended-result paragraph. Independent review confirmed the conditional ownership wording and distinction between automatic and publisher checks. No new persistent test was added merely to repeat these sentences, and no test fixture was written into the catalogue.
+
+**Scope:** Detail-status and verification-guide copy plus this log. Catalogue observations, source requests for offers, database, styles, routes and existing page design remain unchanged. No push or deployment occurred.
+
+**Commit message:** `Explain library access after giveaways and trials end`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
@@ -834,3 +852,4 @@ All **276 existing tests**, the build and diff checks passed. Actual Chrome chec
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
 5. Use actual image requests for newly tracked games to decide whether more verified full/thumbnail pairs are worthwhile. Check decoded widths and image identity before adding a responsive profile.
+6. Replace the abstract Overclocked store excerpt and vague Strange Antiquities synopsis with concise original explanations of their core play, using already reviewed official material. Keep these editorial descriptions independent of automated store-summary refreshes; Asleep's existing detailed synopsis needs no rewrite.
