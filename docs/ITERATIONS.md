@@ -893,6 +893,20 @@ Separate browser controls covered clipboard refusal, an absent API, query-string
 
 **Commit message:** `Include reviewed gameplay recommendations in RSS`
 
+## 2026-12-04 · 51 · Connect the Steam trial explanation to its existing list
+
+**Finding and change:** The Steam page's Free Weekend answer explained temporary access and linked to Valve documentation, but offered no direct path to the site's Steam trial list. Its archive link instead opened past keep offers. Add one native **Browse Steam free trials** link within that existing folded answer to `/archive/?type=trial&store=steam`. The destination currently lists Fallout 76, Arkheron and Starship Troopers: Extermination and retains trial history when nothing is current. The anchor does not promise that a trial is always available. Keep the current giveaway board, masthead, navigation and canonical archive URL unchanged.
+
+This follows [Google's contextual internal-link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable#internal-links), reviewed in this round: use an ordinary anchor with a descriptive destination and relevant surrounding explanation. No new keyword page or structured-data claim was needed. The broader read-only audit found unique titles across the sitemap's **17 URLs**, matching canonical URLs when rendered for HTTPS, and VideoGame data on all **11 game pages**. No search-ranking improvement has been measured.
+
+**Validation:** All **277 existing tests**, the build and diff checks passed. Chrome completed **eight keyboard journeys** at **1440px, 768px, 390px and 320px**, each with JavaScript enabled and disabled. The native answer opened, the link had visible focus, and Enter reached the correctly selected Steam/free-trials archive and its three current trials. **16 normal/200% text layouts** had no horizontal overflow or page errors; desktop/mobile screenshots were inspected. No persistent test was added to mirror one anchor.
+
+A separate read-only lifecycle audit passed **eight fixed-time in-memory scenarios** covering overlapping current keeps/trials and upcoming/ended offers, campaign expiry, verification expiry and an announced window reaching its start. Metadata and artwork followed the selected available record; announcements did not gain a claim action. No defect was found there and no lifecycle code changed.
+
+**Scope:** One contextual link and this record. No catalogue timestamps, source refresh, database, styles, route additions, remote writes, push or deployment.
+
+**Commit message:** `Link Steam trial guidance to the filtered archive`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

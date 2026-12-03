@@ -136,7 +136,7 @@ const storeDescriptions = {
 };
 const storeGuides = {
   steam: [
-    ['Is free-to-keep the same as a Free Weekend?', 'A <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">free-to-keep promotion</a> adds a permanent game license to your Steam account when you claim it in time. A <a href="https://partner.steamgames.com/doc/marketing/discounts/freeweekends?language=english">Free Weekend</a> gives temporary access; continuing to play after it ends requires a purchase.'],
+    ['Is free-to-keep the same as a Free Weekend?', 'A <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">free-to-keep promotion</a> adds a permanent game license to your Steam account when you claim it in time. A <a href="https://partner.steamgames.com/doc/marketing/discounts/freeweekends?language=english">Free Weekend</a> gives temporary access; continuing to play after it ends requires a purchase. <a href="/archive/?type=trial&amp;store=steam">Browse Steam free trials.</a>'],
     ['Do I need to install before the giveaway ends?', 'Claim the free-to-keep offer before its deadline. Once the license is on your account, you can install the game later from your Steam library. Installing or playing a Free Weekend does not make its temporary license permanent.'],
   ],
   epic: [
