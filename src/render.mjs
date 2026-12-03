@@ -330,10 +330,17 @@ function historyRow(event, catalog) {
     <span class="history-source" aria-hidden="true">${icon('arrow')}</span></a></article>`;
 }
 
-function statusList(events, catalog, heading, kind, reveals = []) {
+function statusDestination(event, catalog, now) {
+  const path = gamePath(event, catalog);
+  const selection = gameSelection(catalog, now, gameSlug(event, catalog));
+  const inHero = selection && (selection.live.length ? selection.live.includes(event) : selection.record === event);
+  return inHero ? path : path + '#history-' + encodeURIComponent(event.id);
+}
+
+function statusList(events, catalog, now, heading, kind, reveals = []) {
   if (!events.length && !reveals.length) return '';
   return `<section class="offer-section"${kind === 'trial' || kind === 'upcoming' ? ' data-live-status' : ''}><h2>${heading}</h2><ul class="status-list">${events.map(event =>
-    `<li id="offer-${escape(event.id)}"><div>${storeTag(event)}<a href="${escape(gamePath(event, catalog))}">${escape(event.title)}</a></div>
+    `<li id="offer-${escape(event.id)}"><div>${storeTag(event)}<a href="${escape(statusDestination(event, catalog, now))}">${escape(event.title)}</a></div>
     <span>${kind === 'announcement-ended' ? 'Announced window ended ' + localTime(event.end || event.endDate, true) : kind === 'upcoming' ? 'Starts ' + localTime(event.start) : kind === 'trial' ? (event.end || event.endDate ? 'Play until ' + localTime(event.end || event.endDate) : 'End time unannounced') : event.verificationMethod === 'publisher' ? 'Publisher offer awaiting confirmation' : 'Awaiting store confirmation'}</span></li>`).join('')}${reveals.map(reveal =>
     `<li data-reveal-expires="${escape(reveal.expiresAt)}"><div>${storeTag(reveal)}<a href="${escape(reveal.sourceUrl)}">Mystery game reveal</a></div><span>Reveals ${localTime(reveal.revealAt)}</span></li>`).join('')}</ul></section>`;
 }
@@ -379,7 +386,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       ${gameCard(groups[0],catalog,now,true)}${groups.length > 1 ? `<div class="offer-grid">${groups.slice(1).map(group => gameCard(group,catalog,now,false)).join('')}</div>` : ''}`
       : `<div class="empty-panel">${icon('gift')}<div><h2>${emptyTitle}</h2>${store ? '<a class="detail-link" href="/">Browse all stores ' + icon('arrow') + '</a>' : '<a class="detail-link" href="#rss-url" data-open-feed>Follow new giveaways via RSS ' + icon('rss') + '</a>'}</div></div>`}
       ${stale.length ? `<p class="data-notice" role="status">Awaiting a fresh check from ${stale.map(s => STORE_NAMES[s]).join(', ')}.</p>` : ''}
-      ${statusList(upcoming,catalog,'Coming soon','upcoming',upcomingReveals(catalog,now,stores))}${statusList(unconfirmed,catalog,'Awaiting confirmation','unconfirmed')}
+      ${statusList(upcoming,catalog,now,'Coming soon','upcoming',upcomingReveals(catalog,now,stores))}${statusList(unconfirmed,catalog,now,'Awaiting confirmation','unconfirmed')}
       <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>
       ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section>${storeGuide(store)}</div>`;
   const homeURL = !store && siteURL('/',origin);
@@ -392,7 +399,7 @@ function historyEntry(event, now) {
   const labels = { active: event.category === 'keep' ? 'Available now' : 'Trial live', upcoming: 'Announced', ended: 'Ended', 'announcement-ended': 'Announced window ended', unconfirmed: 'Awaiting confirmation' };
   const end = event.end || event.endDate;
   const url = safeLink(event.sourceUrl) || safeLink(claimUrl(event));
-  return `<li><div class="timeline-head">${storeTag(event)}<strong>${giveType(event)}</strong><span class="state state-${status}">${labels[status]}</span></div>
+  return `<li id="history-${escape(event.id)}" tabindex="-1"><div class="timeline-head">${storeTag(event)}<strong>${giveType(event)}</strong><span class="state state-${status}">${labels[status]}</span></div>
     <div class="timeline-dates">${event.start ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Start'} ${localTime(event.start, true)}</span>` : ''}
     ${end ? `<span>End ${localTime(end, true)}</span>` : '<span>End time unannounced</span>'}</div>
     ${status === 'announcement-ended' ? '<p class="announcement-note">Claim availability was never verified during this window.</p>' : ''}
@@ -526,7 +533,8 @@ function playerReviews(events, catalog, now) {
     <a class="evidence-link" href="${escape(source.url)}">${icon('link')}Read player reviews on Steam</a></section>`;
 }
 
-export function renderGame(catalog, now = new Date(), origin = '', slug) {
+// Keep contextual links and the detail hero on the same offer-selection rules.
+function gameSelection(catalog, now, slug) {
   if (!slug) return null;
   const events = (catalog.events || []).filter(event => storeOf(event) && ['keep', 'trial'].includes(event.category) && gameSlug(event, catalog) === slug);
   if (!events.length) return null;
@@ -537,6 +545,13 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const pending = events.filter(event => displayState(event, now) === 'unconfirmed');
   const completed = events.filter(event => ['ended','announcement-ended'].includes(displayState(event, now))).sort(newestEnd);
   const record = live[0] || upcoming[0] || pending[0] || completed[0] || events[0];
+  return {events, live, record};
+}
+
+export function renderGame(catalog, now = new Date(), origin = '', slug) {
+  const selection = gameSelection(catalog, now, slug);
+  if (!selection) return null;
+  const {events, live, record} = selection;
   const artwork = mediaURL(record.hero) || mediaURL(record.image);
   const image = artwork;
   const synopsis = gameSummaryFor(record);
@@ -611,10 +626,10 @@ export function renderArchive(catalog, now = new Date(), origin = '', type = nul
   const body = `<div class="wrap archive-wrap"><header class="archive-header"><p class="hero-kicker"><span class="signal"></span>Steam · Epic · GOG</p><h1>Offer <em>archive.</em></h1><p>Look up past giveaways and free trials by game.</p></header>
     <nav class="archive-filters archive-store-filters" aria-label="Filter archive by store">${storeFilters}</nav>
     <nav class="archive-filters" aria-label="Filter by offer type">${filters}</nav>
-    ${statusList(trials.filter(event => displayState(event,now) === 'active'),catalog,'Current free trials','trial')}
-    ${statusList(trials.filter(event => displayState(event,now) === 'upcoming'),catalog,'Upcoming free trials','upcoming')}
-    ${statusList(trials.filter(event => displayState(event,now) === 'unconfirmed'),catalog,'Trials awaiting confirmation','unconfirmed')}
-    ${statusList(offers.filter(event => (selected === 'all' || event.category === selected) && displayState(event,now) === 'announcement-ended'),catalog,'Unverified past announcements','announcement-ended')}
+    ${statusList(trials.filter(event => displayState(event,now) === 'active'),catalog,now,'Current free trials','trial')}
+    ${statusList(trials.filter(event => displayState(event,now) === 'upcoming'),catalog,now,'Upcoming free trials','upcoming')}
+    ${statusList(trials.filter(event => displayState(event,now) === 'unconfirmed'),catalog,now,'Trials awaiting confirmation','unconfirmed')}
+    ${statusList(offers.filter(event => (selected === 'all' || event.category === selected) && displayState(event,now) === 'announcement-ended'),catalog,now,'Unverified past announcements','announcement-ended')}
     <section aria-labelledby="history-title"><div class="archive-toolbar"><h2 id="history-title">Ended offers <span class="archive-count" data-archive-count>${visible.length}</span></h2>
     ${visible.length ? `<label class="search-field">${icon('search')}<input type="search" data-archive-search placeholder="Search ended offers" aria-label="Search ended offers"></label>` : ''}</div>
     <p class="visually-hidden" data-archive-status role="status" aria-atomic="true"></p>

@@ -1011,6 +1011,22 @@ Chrome checked both expired-evidence and date-only publisher fixtures at **1440p
 
 **Commit message:** `Exclude unsupported offers from the game sitemap`
 
+## 2026-12-04 · 58 · Preserve the selected campaign when a game has several store offers
+
+**Reproduced problem:** A valid multi-store fixture combined an Epic keep offer awaiting confirmation with a current Steam trial for the same game. The Epic board's status row correctly described the Epic offer, but its plain detail link opened the Steam trial hero. The Epic status was only available farther down the shared history. The same mismatch occurred for a second upcoming campaign when an earlier announcement occupied the hero. This was a fixture-based navigation defect; the current real catalogue does not yet contain these overlaps.
+
+**Change:** Extract the existing detail selection logic into one internal helper and share it with status-list destinations. If the clicked campaign is already represented in the hero, retain its normal game URL. Otherwise, append the fragment of that campaign's history entry. History items now have stable `history-*` IDs and `tabindex="-1"`; encoded fragments navigate and focus natively without JavaScript. Distinguish them from existing `offer-*` active-action IDs. The hero can show several live offers, so every displayed live campaign keeps its direct link. Preserve the existing recently-ended/archive `#offer-history` destination, canonical URLs, metadata selection and claim eligibility.
+
+**Regression validation:** Four new tests initially produced **two failures and two passing controls**. They cover pending/upcoming Epic offers alongside a Steam trial, a single pending/upcoming hero with older history, two upcoming editions, and two independent live trial entrances. Assertions check the exact selected destination, encoded campaign IDs, a unique focusable history target, campaign status, unchanged canonical and claim counts, and input immutability. Two existing history-count assertions now accept attributes on list items while retaining their two-entry requirement. All **300 tests**, the build and diff checks passed.
+
+**Browser and content validation:** Chrome completed **12 keyboard journeys** at **1440px, 768px, 390px and 320px**, including JavaScript-disabled desktop/mobile cases, and **24 normal/200% text layouts**. Pending/upcoming Epic links reached and focused the exact Epic history item; the next Tab reached its official source. The Steam trial remained independently available and no Epic claim action appeared. No page errors or horizontal overflow occurred; desktop/mobile history screenshots were inspected. Synthetic cross-store records existed only in intercepted responses.
+
+Fixed-time comparisons of **27 actual detail, store, home and archive/filter renders** were identical after removing only the newly added history-item attributes. No visible content or current navigation changed, and the catalogue remained byte-for-byte unchanged. No source observation or database state was renewed for this work.
+
+**Scope:** Shared selection logic, contextual status links, native history targets, regression coverage, maintenance notes and this log. No CSS, client script, source acquisition, push or deployment changes.
+
+**Commit message:** `Link cross-store statuses to their matching campaign history`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

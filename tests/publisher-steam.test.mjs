@@ -128,7 +128,7 @@ test('fresh overlapping keep evidence has one store claim, guide and RSS item wh
     assert.ok(feed.includes('/#offer-' + native.id));
     const history = detail.match(/class="offer-section timeline"[\s\S]*?<ol>([\s\S]*?)<\/ol>/)?.[1];
     assert.ok(history);
-    assert.equal(count(history, /<li>/g), 2);
+    assert.equal(count(history, /<li(?:\s[^>]*)?>/g), 2);
     assert.ok(history.includes('href="' + sourceUrl + '"'));
     assert.deepEqual(data, before);
   }

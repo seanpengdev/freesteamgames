@@ -44,7 +44,7 @@ test('current-card navigation and canonical identity stay on the game page while
   assert.equal((detail.match(/data-offer-action="claim"/g) || []).length, 1);
   const timeline = detail.match(/<section class="offer-section timeline"[\s\S]*?<\/section>/)?.[0];
   assert.ok(timeline);
-  assert.equal((timeline.match(/<li>/g) || []).length, 2);
+  assert.equal((timeline.match(/<li(?:\s[^>]*)?>/g) || []).length, 2);
   assert.match(timeline, /Available now/);
   assert.match(timeline, /state-ended/);
   assert.deepEqual(catalog, before);
