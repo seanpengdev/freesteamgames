@@ -881,6 +881,18 @@ Separate browser controls covered clipboard refusal, an absent API, query-string
 
 **Commit message:** `Explain RSS subscriptions and preserve store context`
 
+## 2026-12-04 · 50 · Make RSS useful for choosing a game
+
+**Research and change:** Read [FreeToKeep's homepage](https://freetokeep.gg/) at **2026-12-03 21:40:19 UTC**, followed its actual [feed directory](https://freetokeep.gg/feeds) and [aggregate feed](https://freetokeep.gg/feed.xml) at **21:40:41**, and checked the linked Epic PC and trial feeds at **21:41:01**; all returned HTTP 200. Its item descriptions give store/type/price/deadline terms, but no gameplay recommendation. Our descriptions previously gave only store, US scope and deadline. Append the same short, reviewed audience/gameplay recommendation already used by the site, after the claim terms. Strange Antiquities now explains observation and deduction; Overclocked describes its story-led point-and-click investigation. Games without a reviewed recommendation retain their original brief entry; raw source summaries are not substituted.
+
+**Reader compatibility:** The [RSS Best Practices Profile](https://www.rssboard.org/rss-profile#data-types-characterdata) treats item descriptions as HTML after XML decoding, and its [encoding examples](https://www.rssboard.org/rss-encoding-examples) demonstrate encoding literal angle brackets through both layers. Encode the complete plain-text item description accordingly. Independent review also confirmed that current [Miniflux source](https://github.com/miniflux/v2/blob/main/internal/reader/rss/adapter.go) passes descriptions into HTML processing. Titles, channel descriptions, links and GUIDs retain their existing encoding. This was a source review and local parsing check, not an external reader subscription.
+
+**Validation:** At one fixed time, Chrome parsed before/after XML for all four scopes plus an unreviewed game and a literal-symbol control. Only item descriptions changed; other elements, activity identities and publication dates stayed intact. Rendering the decoded descriptions as HTML preserved the original editorial text, including literal `&` and `<symbols>`, without creating child elements. Empty Steam and unreviewed-game feeds remained byte-for-byte identical. The restarted preview returned valid RSS for all four real HTTP endpoints with **2 / 0 / 1 / 1** items, correct channel links and the reviewed recommendation after the deadline. All **277 tests**, the build and diff checks passed. No persistent test was added merely to mirror the recommendation prose.
+
+**Coverage and scope:** The competitor check found no additional eligible PC keep. Its aggregate feed still listed MAFIA HOTEL while the Epic PC feed did not; this disagreement supplies no official US eligibility evidence. No catalogue observations were renewed or source records added. The change is limited to RSS descriptions, maintenance notes and this log; no page design, database, remote state, push or deployment changed.
+
+**Commit message:** `Include reviewed gameplay recommendations in RSS`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

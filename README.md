@@ -4,6 +4,8 @@ An English-language tracker for normally paid PC games offered free to keep on t
 
 Subscribe to `/giveaways.xml` for all stores or use `?store=steam`, `?store=epic` or `?store=gog`. Each RSS item represents one verified live giveaway on one store.
 
+Item descriptions put the store, US availability and claim deadline first, then append an existing reviewed gameplay recommendation when available. Raw store excerpts are not a fallback. Activity IDs, publication dates and detail links stay independent of editorial text. Descriptions contain plain editorial text encoded for both the RSS XML layer and readers' HTML rendering, so literal symbols remain text.
+
 The RSS control on home/store pages opens a native disclosure with a brief reader explanation, the appropriate absolute feed address and a direct feed-file link. The optional Copy URL button writes that public address only after a click; it does not read the clipboard. Rejected writes select the address for manual copying, while browsers without the API or JavaScript retain the readable address and native disclosure. The empty-home follow link targets the address inside that disclosure. Feeds can be added while empty; they continue to contain only real current offers. A store feed's channel website link returns to that store page, while each item opens its game detail. RSS autodiscovery and machine-feed URLs keep their existing format.
 
 ## Local preview

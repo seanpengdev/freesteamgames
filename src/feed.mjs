@@ -1,5 +1,6 @@
 import { recentlyVerified, statusOf, preferSteamKeepOffers } from './events.mjs';
 import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
+import { curatedRecommendationFor } from './recommendations.mjs';
 
 function xml(value) {
   return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
@@ -25,12 +26,15 @@ export function giveawayFeed(catalog, now, origin, store = '') {
   const items = offers.map(event => {
     const date = /T/.test(event.start || '') ? Date.parse(event.start) : NaN;
     const published = Number.isFinite(date) ? `<pubDate>${new Date(date).toUTCString()}</pubDate>` : '';
+    const recommendation = curatedRecommendationFor(event);
+    const description = `Free to keep on ${STORE_NAMES[storeOf(event)]} in the US. ${deadlineText(event)}${recommendation ? ' ' + recommendation : ''}`;
+    // Readers render item descriptions as HTML after decoding the enclosing XML.
     return `<item>
       <title>${xml(event.title)}</title>
       <link>${site}${xml(gamePath(event, catalog))}</link>
       <guid isPermaLink="false">${site}/#offer-${xml(event.id)}</guid>
       <category>${xml(STORE_NAMES[storeOf(event)])}</category>
-      ${published}<description>Free to keep on ${xml(STORE_NAMES[storeOf(event)])} in the US. ${xml(deadlineText(event))}</description>
+      ${published}<description>${xml(xml(description))}</description>
     </item>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>
