@@ -712,6 +712,20 @@ FreeToKeep's [Strange Antiquities detail](https://freetokeep.gg/game/strange-ant
 
 **Commit message:** `Add official game trailers and refine storefront descriptions`
 
+## 2026-12-04 · 40 · Review a new Steam free weekend without adding it to keeps
+
+**Live source check:** The scheduled-style local refresh began at **2026-12-03 20:01:08.593 UTC** and received **ten HTTP 200 responses**, with all three stores healthy. The additional Steam inspection discovered **Starship Troopers: Extermination** (app 1268750) as one pending candidate. The existing current keeps remain Strange Antiquities and Overclocked. GOG's live response now records the independently introduced `sourceOfferId`; its existing campaign ID, first-verification start, deadline and single history entry remain intact. The automatic refresh did not renew Arkheron's publisher evidence or the separately timed player-review counts.
+
+**Editorial review:** The saved [official Steam page](https://store.steampowered.com/app/1268750/?cc=US&l=english), observed at **20:01:12.251 UTC**, and [appdetails response](https://store.steampowered.com/api/appdetails?appids=1268750&cc=US&l=english), observed at **20:01:12.770 UTC**, identify a paid base game with a temporary free weekend. Its license window and announcement prose agree on **December 3, 18:00 UTC through December 7, 18:00 UTC**. The paid sale ends on December 10; a generic announcement-event timestamp also differs from the actual access terms. Neither replaces the explicit free-weekend boundary. No free-to-keep entitlement was found.
+
+**Changes:** Approve the verified candidate as a **trial**, using the existing command's fresh official recheck at **20:04:38.520 UTC**. Add an original synopsis and a short audience recommendation based on the official cooperative combat/base-defense description. Retain the sourced Windows, co-op, memory and storage fields. Use the full-resolution gameplay screenshot explicitly supplied by appdetails for the detail hero, instead of enlarging the small store header. Keep the record in the secondary trial archive and its own detail URL; it does not enter the homepage/current Steam keeps or RSS. The candidate queue is empty after approval.
+
+**Validation:** **30 catalogue, feed, game-info and detail-fact tests** and the build passed. Actual Chrome checked the new detail and its Steam-trial breadcrumb journey at **1440px, 768px, 390px and 320px**. It has one play action, no claim guide, a Free Trial title, the correct dated history and sourced requirements. The hero and recommendation images loaded, keyboard focus remained visible, and no horizontal overflow or page error occurred. Final desktop/mobile screenshots were inspected. The first full-page captures preceded some below-the-fold lazy images; the final capture explicitly scrolled and waited for all displayed artwork. Homepage claims and RSS remain **two**, and the sitemap now contains **17 URLs**, including the new trial detail. No game was installed or launched.
+
+**Scope:** Reviewed local catalogue data and this log only. Raw responses and the before/after check report are saved under the ignored runtime directory. The catalogue has 11 campaign records; no second GOG window was invented. No local database overwrite, remote D1 write, push or deployment occurred.
+
+**Commit message:** `Review the Starship Troopers free weekend separately from keeps`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
