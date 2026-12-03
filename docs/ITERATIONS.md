@@ -1077,6 +1077,18 @@ After rebuilding/restarting, the actual preview returned 200 for the homepage, a
 
 **Commit message:** `Validate local refresh intent before catalogue access`
 
+## 2026-12-04 · 62 · Match player-review link wording to its verified destination
+
+**Source audit:** Re-read Steam's current [IUserReviewsService documentation](https://partner.steamgames.com/doc/webapi/IUserReviewsService?l=english) at **2026-12-03 23:31:51 UTC**. Its enums confirm `purchase_type: 0` means Steam purchases, `review_type: 0` includes both positive and negative reviews, `languages: ['all']` includes every language, and `filter_offtopic_activity: true` excludes activity under Steam's off-topic filtering. The existing request and visible statistical scope agree. `num_per_page: 1` limits returned review entries, not the query-summary totals. These are Steam-purchase reviews, including when displayed beside a separately verified Epic/GOG offer. No score API request or observation renewal was needed for this audit.
+
+**Observed improvement:** The Overclocked review section said “Read player reviews on Steam” while its independently verified destination was the Steam product page, without a confirmed review fragment. Use “View Steam store page” for that destination; keep the existing review wording for sources whose returned URL includes the verified review fragment. Retain all exact source URLs, aggregate values, attribution and freshness behavior. No guessed anchor was added.
+
+**Validation:** All **351 tests**, the build and diff checks passed. Actual Chrome checks covered both current keep details at **1440px, 768px, 390px and 320px**, with normal and doubled text sizes: **16 layouts**, accurate accessible link names/destinations, visible focus, unchanged scoped scores and one independent claim action per page, no horizontal overflow or page errors, and no browser review-API calls. Mobile/desktop screenshots were inspected. No persistent test was added solely to mirror this wording.
+
+**Scope:** One conditional link label, maintenance documentation and this log. The catalogue, source timestamps, review snapshots, candidate queue, page structure and database are unchanged. No push or deployment occurred.
+
+**Commit message:** `Match Steam review link labels to verified destinations`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

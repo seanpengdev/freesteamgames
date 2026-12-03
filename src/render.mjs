@@ -530,7 +530,7 @@ function playerReviews(events, catalog, now) {
   return `<section class="about-game player-reviews"><h2>Steam player reviews</h2>
     ${review ? `<div data-review-expires="${escape(review.expiresAt)}"><p class="review-score">${review.total ? `<strong>${review.percent}% positive</strong><span>${review.total.toLocaleString('en-US')} reviews</span>` : '<span>No Steam purchase reviews recorded.</span>'}</p>
     <p class="review-scope">Steam purchases, all languages. Off-topic activity excluded.<br>Checked ${localTime(review.observedAt,true)}</p></div>` : ''}
-    <a class="evidence-link" href="${escape(source.url)}">${icon('link')}Read player reviews on Steam</a></section>`;
+    <a class="evidence-link" href="${escape(source.url)}">${icon('link')}${source.url.endsWith('#app_reviews_hash') ? 'Read player reviews on Steam' : 'View Steam store page'}</a></section>`;
 }
 
 // Keep contextual links and the detail hero on the same offer-selection rules.
