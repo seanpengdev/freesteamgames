@@ -1,0 +1,256 @@
+const store = 'https://store.steampowered.com';
+const giveawayFeed = 'https://www.gamerpower.com/api/giveaways?platform=steam&type=game';
+const steamFeatured = store + '/api/featuredcategories/?cc=US&l=english';
+const day = 86_400_000;
+
+function appNumber(value) {
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 && id <= 4294967295 ? id : null;
+}
+
+function httpURL(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function appFromURL(value) {
+  const url = httpURL(value);
+  if (url?.hostname !== 'store.steampowered.com') return null;
+  return appNumber(url.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1]);
+}
+
+function instant(value) {
+  const seconds = Number(value);
+  return Number.isInteger(seconds) && seconds >= 946684800 && seconds < 4102444800
+    ? new Date(seconds * 1000).toISOString() : null;
+}
+
+function unescapeHTML(value) {
+  return value.replace(/&(quot|apos|amp|lt|gt|#39|#34);/g,
+    (_, name) => ({ quot: '"', apos: "'", amp: '&', lt: '<', gt: '>', '#39': "'", '#34': '"' })[name]);
+}
+
+async function request(url, fetcher, headers) {
+  const response = await fetcher(url, { headers, signal: AbortSignal.timeout(12_000) });
+  if (!response.ok) throw new Error(`${new URL(url).hostname} returned HTTP ${response.status}`);
+  return response;
+}
+
+function steamRecord(html, appid) {
+  const tag = html.match(/<div\b[^>]*\bdata-featuretarget="apppage-store-browse-cache"[^>]*>/i)?.[0];
+  const raw = tag?.match(/\bdata-props="([^"]*)"/i)?.[1];
+  if (!raw) throw new Error(`Steam store evidence unavailable for app ${appid}`);
+  const payload = JSON.parse(unescapeHTML(raw));
+  const items = (payload.rgPayloads || []).flatMap(group => group.rgStoreItems || []);
+  const game = items.find(item => Number(item.appid) === appid && Number(item.id) === appid && item.item_type === 0);
+  if (!game || !game.success) throw new Error(`Steam returned no matching store item for app ${appid}`);
+  return game;
+}
+
+function offerTimes(item, now) {
+  const offers = [];
+  const weekend = item.free_weekend;
+  const start = instant(weekend?.start_time);
+  const end = instant(weekend?.end_time);
+  if (weekend && (!weekend.appid || Number(weekend.appid) === Number(item.appid)) && start && end &&
+      Date.parse(start) <= now.getTime() && Date.parse(end) > now.getTime()) {
+    offers.push({ category: 'trial', start, end });
+  }
+
+  const options = [item.best_purchase_option, ...(item.purchase_options || []), item.self_purchase_option];
+  for (const option of options) {
+    if (!option?.is_free_to_keep || option.bundleid || option.free_with_master_sub_appid ||
+        Number(option.final_price_in_cents) !== 0 || option.final_price_in_cents == null ||
+        Number(option.included_game_count || 1) !== 1) continue;
+    // An ordinary sale can end after the free license expires. Only this promotion field is used.
+    const claimEnd = instant(option.free_to_keep_ends);
+    if (claimEnd && Date.parse(claimEnd) > now.getTime()) {
+      offers.push({ category: 'keep', start: now.toISOString(), startEvidence: 'first-verified', end: claimEnd });
+      break;
+    }
+  }
+  return offers;
+}
+
+function storeURL(appid) {
+  return store + '/app/' + appid + '/?cc=US&l=english';
+}
+
+function safeImage(url, appid) {
+  const host = httpURL(url)?.hostname;
+  return host && (host.endsWith('.steamstatic.com') || host.endsWith('.steamusercontent.com'))
+    ? url : 'https://cdn.akamai.steamstatic.com/steam/apps/' + appid + '/header.jpg';
+}
+
+async function inspect(appid, now, fetcher) {
+  const url = storeURL(appid);
+  const page = await request(url, fetcher, {
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Cookie': 'birthtime=0; lastagecheckage=1-January-1970; mature_content=1'
+  });
+  const item = steamRecord(await page.text(), appid);
+  if (!item.visible || item.unvailable_for_country_restriction || item.unavailable_for_country_restriction) {
+    return { title: item.name, proposals: [] };
+  }
+  const windows = offerTimes(item, now);
+  if (!windows.length) return { title: item.name, proposals: [] };
+  const meta = await (await request(store + '/api/appdetails?appids=' + appid + '&cc=US&l=english', fetcher)).json();
+  const details = meta[appid]?.data;
+  if (!meta[appid]?.success || !details) throw new Error(`Steam app metadata unavailable for app ${appid}`);
+  if (details.type !== 'game' || details.fullgame || details.steam_appid !== appid ||
+      (details.is_free && !windows.some(window => window.category === 'keep'))) {
+    return { title: item.name, proposals: [] };
+  }
+  const proposals = windows.map(window => ({
+    id: `steam-${appid}-${window.category}-${window.start.slice(0, 10)}`,
+    appid, title: details.name, ...window, region: 'US',
+    genre: details.genres?.[0]?.description || 'PC game',
+    summary: unescapeHTML(String(details.short_description || '').replace(/<[^>]*>/g, '').trim()),
+    verifiedAt: now.toISOString(), sourceUrl: url, storeUrl: url,
+    image: safeImage(details.header_image, appid)
+  }));
+  return { title: details.name, proposals };
+}
+
+function nearestWindow(catalog, proposal, now) {
+  return catalog.events.find(event => {
+    if (Number(event.appid) !== proposal.appid || event.category !== proposal.category) return false;
+    if (event.end && Date.parse(event.end) === Date.parse(proposal.end)) return true;
+    if (proposal.category === 'trial') return event.start?.slice(0, 10) === proposal.start.slice(0, 10);
+    return (event.end && Date.parse(event.end) > now.getTime()) ||
+      (!event.end && event.endDate && event.endDate >= now.toISOString().slice(0, 10));
+  });
+}
+
+function updateVerified(event, offer) {
+  const updated = { ...event, end: offer.end, verifiedAt: offer.verifiedAt };
+  if (offer.category === 'trial') updated.start = offer.start;
+  delete updated.endDate;
+  delete updated.unconfirmedAt;
+  return updated;
+}
+
+export async function approveSteamOffer({ catalog, appid, category, now = new Date(), fetcher = fetch }) {
+  now = new Date(now);
+  appid = appNumber(appid);
+  if (!appid || !['keep', 'trial'].includes(category)) throw new Error('Choose a valid Steam app ID and keep or trial.');
+  const {proposals} = await inspect(appid, now, fetcher);
+  const proposal = proposals.find(offer => offer.category === category);
+  if (!proposal) throw new Error('No matching active, time-limited base-game offer on the US Steam store.');
+  const old = nearestWindow(catalog, proposal, now);
+  const event = old ? updateVerified(old, proposal) : proposal;
+  const events = old ? catalog.events.map(entry => entry.id === old.id ? event : entry) : [...catalog.events, event];
+  // Approving a single offer does not advance the catalogue-wide discovery check.
+  return { catalog: { ...catalog, events }, event };
+}
+
+function giveawayLead(entry) {
+  if (entry.type?.toLowerCase() !== 'game' || !/\bsteam\b/i.test(entry.platforms || '')) return null;
+  const text = [entry.title, entry.description, entry.instructions].filter(Boolean).join(' ');
+  if (/\b(?:steam\s*[- ]?keys?|activate a product on steam|steam\s*(?:code|keys?)\s*(?:giveaway|redemption)|demo|playtest|dlc|in-game loot)\b/i.test(text)) return null;
+  const url = httpURL(entry.gamerpower_url);
+  if (!url || !['www.gamerpower.com','gamerpower.com'].includes(url.hostname)) return null;
+  const sources = [entry.open_giveaway_url, ...(text.match(/https:\/\/store\.steampowered\.com\/app\/\d+/gi) || [])];
+  const appid = sources.map(appFromURL).find(Boolean) || null;
+  return { key: 'gp-' + entry.id, appid, title: String(entry.title), url: url.href,
+    reason: 'Publisher or US Steam confirmation required.' };
+}
+
+async function readGiveaways(fetcher) {
+  const response = await request(giveawayFeed, fetcher);
+  // GamerPower documents HTTP 201 for an empty Steam giveaway feed.
+  if (response.status === 201) return [];
+  const rows = await response.json();
+  if (!Array.isArray(rows)) throw new Error('Unrecognized GamerPower feed');
+  return rows.map(giveawayLead).filter(Boolean);
+}
+
+async function readSpotlights(fetcher) {
+  const feed = await (await request(steamFeatured, fetcher)).json();
+  if (!Array.isArray(feed.specials?.items)) throw new Error('Unrecognized Steam featured feed');
+  const leads = new Map();
+  for (const group of Object.values(feed)) {
+    for (const item of group?.items || []) {
+      if (!/free (?:week|play|to keep)/i.test([item.name, item.body].join(' ')) && item.discount_percent !== 100) continue;
+      const appid = appFromURL(item.url) || (item.type === 0 ? appNumber(item.id) : null);
+      if (appid) leads.set(appid, { key: 'steam-' + appid, appid, title: item.name, url: storeURL(appid),
+        reason: 'Steam featured promotion requires base-game review.' });
+    }
+  }
+  return [...leads.values()];
+}
+
+function requiresCheck(event, now) {
+  // Publisher-specific access (for example, a time-limited Friend Pass) has its own
+  // dated official evidence; a regular store package cannot reconfirm that license.
+  if (event.verificationMethod === 'publisher') return false;
+  if (event.start && Date.parse(event.start) > now.getTime()) return false;
+  if (event.end) return Date.parse(event.end) > now.getTime();
+  if (event.endDate) return event.endDate >= now.toISOString().slice(0, 10);
+  return now.getTime() - Date.parse(event.verifiedAt) < 14 * day;
+}
+
+export async function refreshCatalog({ catalog, candidates = [], now = new Date(), fetcher = fetch, discoverAppIds = [] }) {
+  now = new Date(now);
+  const timestamp = now.toISOString();
+  const errors = [];
+  const upstream = await Promise.allSettled([readGiveaways(fetcher), readSpotlights(fetcher)]);
+  const leads = [];
+  for (const result of upstream) {
+    if (result.status === 'fulfilled') leads.push(...result.value);
+    else errors.push(result.reason.message);
+  }
+  for (const value of discoverAppIds) {
+    const appid = appNumber(value);
+    if (appid) leads.push({ key: 'steam-' + appid, appid, title: 'Steam app ' + appid, url: storeURL(appid),
+      reason: 'Publisher lead requires US Steam confirmation.' });
+  }
+
+  const queue = new Map(candidates.filter(entry => !entry.lastSeen || Date.parse(entry.lastSeen) >= now.getTime() - 14 * day)
+    .map(entry => [entry.key, { ...entry }]));
+  for (const lead of leads) {
+    const previous = queue.get(lead.key);
+    queue.set(lead.key, { ...previous, ...lead, firstSeen: previous?.firstSeen || timestamp, lastSeen: timestamp });
+  }
+  const events = [...catalog.events];
+  const tracked = events.filter(event => requiresCheck(event, now));
+  const activeIDs = tracked.map(event => appNumber(event.appid)).filter(Boolean);
+  const pending = [...queue.values()].filter(entry => entry.appid && !activeIDs.includes(entry.appid))
+    .sort((a, b) => (a.lastChecked || '').localeCompare(b.lastChecked || ''));
+  // Keep discovery bounded. The oldest pending checks run first on the next pass.
+  const appids = new Set([...activeIDs, ...pending.slice(0, 6).map(entry => entry.appid)]);
+  for (const appid of appids) {
+    try {
+      const { proposals, title } = await inspect(appid, now, fetcher);
+      for (const current of tracked.filter(event => Number(event.appid) === appid)) {
+        const index = events.findIndex(event => event.id === current.id);
+        const offer = proposals.find(entry => entry.category === current.category && nearestWindow(catalog, entry, now)?.id === current.id);
+        events[index] = offer ? updateVerified(current, offer) :
+          { ...current, unconfirmedAt: current.unconfirmedAt || timestamp };
+      }
+      const pendingOffers = proposals.filter(entry => !nearestWindow(catalog, entry, now));
+      const entries = [...queue.values()].filter(entry => Number(entry.appid) === appid);
+      if (pendingOffers.length && !entries.length) {
+        entries.push({ key: 'steam-' + appid, appid, title, url: storeURL(appid), firstSeen: timestamp, lastSeen: timestamp });
+      }
+      for (const entry of entries) {
+        if (!pendingOffers.length) {
+          queue.delete(entry.key);
+          continue;
+        }
+        queue.set(entry.key, { ...entry, title, lastChecked: timestamp, reason: 'US Steam offer verified; awaiting editorial approval.',
+          proposal: pendingOffers[0] });
+      }
+    } catch (error) {
+      errors.push(`App ${appid}: ${error.message}`);
+    }
+  }
+  const ok = errors.length === 0;
+  // Preserve the published snapshot as a whole if any source/check failed.
+  return { catalog: ok ? { ...catalog, events, checkedAt: timestamp } : catalog,
+    candidates: [...queue.values()], ok, errors };
+}

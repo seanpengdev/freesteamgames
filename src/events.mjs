@@ -1,0 +1,99 @@
+const pacificDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+const dayLength = 24 * 60 * 60 * 1000;
+const encoder = new TextEncoder();
+
+function dateOnly(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
+}
+
+function instant(value) {
+  if (typeof value !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ||
+      !dateOnly(value.slice(0, 10))) return NaN;
+  return Date.parse(value);
+}
+
+export function statusOf(event, now = new Date()) {
+  const time = new Date(now).getTime();
+  if (!Number.isFinite(time)) return 'unconfirmed';
+  const endsAt = instant(event.end);
+  const endDay = dateOnly(event.endDate) || dateOnly(event.end);
+  const parts = Object.fromEntries(pacificDate.formatToParts(time).map(({ type, value }) => [type, value]));
+  const today = parts.year + '-' + parts.month + '-' + parts.day;
+
+  if (Number.isFinite(endsAt)) {
+    if (time >= endsAt) return 'ended';
+  } else if (endDay) {
+    if (today > endDay) return 'ended';
+    // A publisher's calendar date provides no reliable last hour to play or claim.
+    if (today === endDay) return 'unconfirmed';
+  } else if (event.end || event.endDate) {
+    return 'unconfirmed';
+  }
+
+  const startDay = dateOnly(event.start);
+  const startsAt = instant(event.start);
+  if ((startDay && today < startDay) || (Number.isFinite(startsAt) && time < startsAt)) return 'upcoming';
+  if (event.start && !startDay && !Number.isFinite(startsAt)) return 'unconfirmed';
+  if (event.unconfirmedAt) return 'unconfirmed';
+  if (Number.isFinite(endsAt) || endDay) return 'active';
+
+  const age = time - instant(event.verifiedAt);
+  return age >= 0 && age < dayLength ? 'active' : 'unconfirmed';
+}
+
+function calendarText(value) {
+  return String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
+    .replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[,;]/g, '\\$&');
+}
+
+function calendarUTC(time) {
+  return new Date(time).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function foldLine(line) {
+  if (encoder.encode(line).length <= 75) return line;
+  let output = '';
+  let bytes = 0;
+  for (const character of line) {
+    const size = encoder.encode(character).length;
+    if (bytes + size > 75) {
+      output += '\r\n ';
+      bytes = 1;
+    }
+    output += character;
+    bytes += size;
+  }
+  return output;
+}
+
+export function calendarFor(event) {
+  const endsAt = instant(event.end);
+  const timed = Number.isFinite(endsAt);
+  const endDay = dateOnly(event.endDate) || dateOnly(event.end);
+  if (!timed && !endDay) return null;
+  const verified = instant(event.verifiedAt);
+  const label = event.category === 'keep' ? 'Steam claim deadline' : 'Steam trial ends';
+  const title = label + ' — ' + event.title;
+  const description = timed ? title : title + '. The publisher announced the date only.';
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dropweek//Steam Deadlines//EN',
+    'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:' + calendarText(event.id) + '@dropweek',
+    'DTSTAMP:' + calendarUTC(Number.isFinite(verified) ? verified : Date.now()),
+    timed ? 'DTSTART:' + calendarUTC(endsAt) : 'DTSTART;VALUE=DATE:' + endDay.replace(/-/g, ''),
+    'SUMMARY:' + calendarText(title), 'DESCRIPTION:' + calendarText(description), 'TRANSP:TRANSPARENT'
+  ];
+  // RFC 5545 implicitly makes a date-only event one day, and a timed event a point in time.
+  if (/^https:\/\/store\.steampowered\.com\/app\/\d+(?:[/?#]|$)/i.test(event.storeUrl)) {
+    lines.push('URL:' + new URL(event.storeUrl).href);
+  }
+  if (timed) {
+    lines.push('BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + calendarText(title), 'END:VALARM');
+  }
+  lines.push('END:VEVENT', 'END:VCALENDAR');
+  return lines.map(foldLine).join('\r\n') + '\r\n';
+}

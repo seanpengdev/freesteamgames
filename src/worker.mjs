@@ -1,0 +1,125 @@
+import assets from 'dropweek:assets';
+import { renderArchive, renderHome } from './render.mjs';
+import { calendarFor, statusOf } from './events.mjs';
+import { approveSteamOffer, refreshCatalog } from './refresh-core.mjs';
+import { fallbackState, getState, saveState } from './state.mjs';
+
+const counters = new Set(['tracker_view', 'archive_view', 'claim', 'play']);
+const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+
+function json(value, status = 200) {
+  return Response.json(value, { status, headers: noCache });
+}
+
+async function count(db, action) {
+  await db.prepare(`INSERT INTO activity_totals(day,action,total) VALUES(?,?,1)
+    ON CONFLICT(day,action) DO UPDATE SET total=total+1`)
+    .bind(new Date().toISOString().slice(0, 10), action).run();
+}
+
+function nextChange(events, now) {
+  const nextWeek = new Date(now);
+  nextWeek.setUTCDate(nextWeek.getUTCDate() + 7 - (nextWeek.getUTCDay() + 6) % 7);
+  nextWeek.setUTCHours(0,0,0,0);
+  let next = +nextWeek;
+  for (const event of events) {
+    for (const date of [event.start, event.end]) {
+      const time = Date.parse(date);
+      if (time > now && time < next) next = time;
+    }
+    if (event.endDate && statusOf(event, now) !== 'ended') {
+      // US Pacific midnight shifts with daylight-saving time. Select the first possible transition
+      // for which the status really changes; never turn a date-only deadline into a user-facing hour.
+      for (const hour of [7, 8, 31, 32]) {
+        const edge = Date.parse(event.endDate + 'T00:00:00Z') + hour * 3_600_000;
+        if (edge > now && edge < next && statusOf(event, new Date(edge-1)) !== statusOf(event, new Date(edge))) next = edge;
+      }
+    }
+    if (!event.end && !event.endDate) {
+      const time = Date.parse(event.verifiedAt) + 86_400_000;
+      if (time > now && time < next) next = time;
+    }
+  }
+  return new Date(next).toISOString();
+}
+
+async function maintenance(request, env, url) {
+  const given = request.headers.get('X-Dropweek-Key');
+  if (!env.DROPWEEK_WRITE_KEY || !given || given !== env.DROPWEEK_WRITE_KEY) return json({error:'Unauthorized'}, 401);
+  const state = await getState(env.DB);
+  if (request.method === 'GET' && url.pathname === '/ops/status') {
+    const counts = await env.DB.prepare('SELECT day, action, total FROM activity_totals ORDER BY day DESC LIMIT 180').all();
+    return json({revision:state.revision, ok:state.ok, checkedAt:state.catalog.checkedAt,
+      attemptedAt:state.attemptedAt, candidates:state.candidates, totals:counts.results});
+  }
+  if (request.method !== 'POST' || !['/ops/refresh', '/ops/approve'].includes(url.pathname)) return json({error:'Unknown operation'},404);
+  const raw = await request.text();
+  if (raw.length > 2048) return json({error:'Request too large'},413);
+  let input;
+  try { input = raw ? JSON.parse(raw) : {}; } catch { return json({error:'Invalid JSON'},400); }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return json({error:'Object required'},400);
+  const now = new Date();
+  let result;
+  if (url.pathname === '/ops/refresh') {
+    const ids = input.discoverAppIds ?? [];
+    if (!Array.isArray(ids) || ids.length > 8 || ids.some(id => !Number.isSafeInteger(id) || id < 1 || id > 4294967295)) return json({error:'Invalid app IDs'},400);
+    result = await refreshCatalog({catalog:state.catalog, candidates:state.candidates, discoverAppIds:ids, now});
+    result.attemptedAt = now.toISOString();
+  } else {
+    try {
+      const updated = await approveSteamOffer({catalog:state.catalog, appid:input.appid, category:input.category, now});
+      result = {...state, catalog:updated.catalog, candidates:state.candidates.filter(c => c.appid !== updated.event.appid),
+        attemptedAt:state.attemptedAt || now.toISOString(), approved:updated.event.id};
+    } catch (error) { return json({error:error.message},422); }
+  }
+  if (!await saveState(env.DB, state.revision, result)) return json({error:'Catalogue changed; retry with the latest state'},409);
+  return json({ok:result.ok, checkedAt:result.catalog.checkedAt, candidates:result.candidates.length,
+    revision:state.revision+1, errors:result.errors, approved:result.approved}, result.ok || result.approved ? 200 : 502);
+}
+
+async function handle(request, env, ctx) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (path.startsWith('/ops/')) return maintenance(request, env, url);
+  if (path === '/signals') {
+    if (request.method !== 'POST') return new Response(null,{status:405});
+    if (request.headers.get('Origin') !== url.origin || request.headers.get('Sec-Fetch-Site') === 'cross-site') return new Response(null,{status:403});
+    if (Number(request.headers.get('Content-Length') || 0) > 32) return new Response(null,{status:413});
+    const action = await request.text();
+    if (!counters.has(action)) return new Response(null,{status:400});
+    if (env.DB) ctx.waitUntil(count(env.DB, action).catch(() => {}));
+    return new Response(null,{status:204,headers:noCache});
+  }
+  if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+  const body = value => request.method === 'HEAD' ? null : value;
+  if (Object.hasOwn(assets, path)) {
+    const asset = assets[path];
+    const data = request.method === 'HEAD' ? null : Uint8Array.from(atob(asset.bytes), c => c.charCodeAt(0));
+    return new Response(data, {headers:{'Content-Type':asset.type, 'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
+  }
+  if (path === '/archive') return Response.redirect(url.origin+'/archive/',308);
+  if (path === '/robots.txt') return new Response(body('User-agent: *\nDisallow: /ops/\nDisallow: /signals\nSitemap: '+url.origin+'/sitemap.xml\n'),{headers:{'Content-Type':'text/plain'}});
+  if (path === '/sitemap.xml') return new Response(body('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/archive/'].map(p=>'<url><loc>'+url.origin+p+'</loc></url>').join('')+'</urlset>'),{headers:{'Content-Type':'application/xml'}});
+  const calendar = /^\/calendar\/([a-z0-9-]{1,120})\.ics$/.exec(path);
+  if (!calendar && !['/', '/archive/', '/api/catalog'].includes(path)) return new Response(body('Page not found'),{status:404,headers:noCache});
+  let state;
+  try { state = await getState(env.DB); } catch { state = fallbackState(); }
+  const catalog = {...state.catalog, refreshFailed:!state.ok};
+  const now = new Date();
+  if (calendar) {
+    const event = catalog.events.find(item => item.id === calendar[1] && item.category === 'keep');
+    if (!event) return new Response(body('Calendar event not found'),{status:404,headers:noCache});
+    if (statusOf(event,now) !== 'active') return new Response(body('This claim deadline is no longer active'),{status:410,headers:noCache});
+    const ics = calendarFor(event);
+    if (!ics) return new Response(body('Deadline unconfirmed'),{status:404,headers:noCache});
+    if (request.method === 'GET' && env.DB && !request.headers.has('Sec-GPC') && request.headers.get('DNT') !== '1') ctx.waitUntil(count(env.DB,'calendar').catch(()=>{}));
+    return new Response(body(ics),{headers:{...noCache,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="'+event.id+'.ics"'}});
+  }
+  if (path === '/api/catalog') return new Response(body(JSON.stringify(catalog)),{headers:{...noCache,'Content-Type':'application/json'}});
+  const render = path === '/' ? renderHome : renderArchive;
+  const markup = render(catalog,now,url.origin).replace('</head>', '<meta name="next-change" content="'+nextChange(catalog.events,now)+'"></head>');
+  return new Response(body(markup), {headers:{...noCache,'Content-Type':'text/html; charset=utf-8',
+    'Referrer-Policy':'strict-origin-when-cross-origin'}});
+}
+
+export default { fetch: handle };
