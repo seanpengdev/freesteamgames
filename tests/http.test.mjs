@@ -87,6 +87,53 @@ test('source failures retain known cards and show a verification notice',async()
   assert.equal(sql.prepare('SELECT total FROM activity_totals WHERE action=?').get('play').total,1);
 });
 
+test('private health reports source freshness and failure history while public catalogues retain their safe shape',async()=>{
+  const {call,sql}=setup();
+  const now=Date.now();
+  const stamp=offset=>new Date(now+offset).toISOString();
+  const headers={'X-Dropweek-Key':'test-key'};
+  const stores=Object.fromEntries(['steam','epic','gog'].map(store=>[store,{ok:true,checkedAt:stamp(0),attemptedAt:stamp(0),
+    consecutiveFailures:0,failedSince:null,lastErrors:[]}]));
+  const save=()=>sql.prepare('INSERT OR REPLACE INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify({events:[],stores,checkedAt:stamp(0)}),stamp(0));
+  save();
+  assert.equal((await call('/ops/health')).status,401);
+  assert.equal((await call('/ops/health',{headers})).status,200);
+  stores.gog={ok:false,checkedAt:stamp(-3600000),attemptedAt:stamp(0),consecutiveFailures:2,
+    failedSince:stamp(-1800000),lastErrors:['GOG returned HTTP 503']};
+  save();
+  const unhealthy=await call('/ops/health',{headers});
+  assert.equal(unhealthy.status,503);
+  assert.equal(unhealthy.headers.get('Cache-Control'),'no-store');
+  const health=await unhealthy.json();
+  assert.equal(health.status,'degraded');
+  assert.equal(health.stores.gog.consecutiveFailures,2);
+  assert.equal(health.stores.epic.status,'healthy');
+  const status=await (await call('/ops/status',{headers})).json();
+  assert.deepEqual(status.health.stores.gog.lastErrors,['GOG returned HTTP 503']);
+  assert.ok(Array.isArray(status.totals));
+  const publicData=await (await call('/api/catalog')).json();
+  assert.deepEqual(publicData.stores.gog,{ok:false,checkedAt:stamp(-3600000),attemptedAt:stamp(0)});
+  assert.doesNotMatch(JSON.stringify(publicData),/lastErrors|failedSince|consecutiveFailures|HTTP 503/);
+  stores.gog={...stores.epic,checkedAt:stamp(-10800000),attemptedAt:stamp(-10800000)};
+  save();
+  assert.equal((await (await call('/ops/health',{headers})).json()).status,'stale');
+});
+
+test('health storage failures return authenticated 503 without exposing internals or falling back to seed data',async()=>{
+  let reads=0;
+  const env={DROPWEEK_WRITE_KEY:'test-key',DB:{prepare(){reads++;throw new Error('private database detail');}}};
+  const call=(path,headers={})=>worker.fetch(new Request(origin+path,{headers}),env,{});
+  assert.equal((await call('/ops/health')).status,401);
+  assert.equal(reads,0);
+  assert.equal((await call('/ops/missing',{'X-Dropweek-Key':'test-key'})).status,404);
+  assert.equal(reads,0);
+  const response=await call('/ops/health',{'X-Dropweek-Key':'test-key'});
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{ok:false,status:'unavailable',error:'Catalogue state unavailable'});
+  assert.equal(reads,1);
+});
+
 test('existing Steam-only databases gain the new stores without replacing their own records', async () => {
   const { call, sql } = setup();
   const checkedAt = '2026-11-28T12:00:00Z';
@@ -153,6 +200,8 @@ test('archive filters work in server-rendered HTML with a usable empty state', a
 test('hourly Worker checks initialize D1, publish verified offers and keep them on upstream failure', async t=>{
   const {db,sql,call}=setup({migrate:false});
   const scheduledTime=Date.now();
+  t.mock.timers.enable({apis:['Date'],now:scheduledTime});
+  const logs=t.mock.method(console,'info',()=>{});
   const deadline=Math.floor(scheduledTime/1000)+6400;
   const appid=184321;
   const game={item_type:0, success:1, visible:1, id:appid, appid, name:'Clockwork',
@@ -181,6 +230,7 @@ test('hourly Worker checks initialize D1, publish verified offers and keep them 
   // A later Wrangler migration must still succeed on a bootstrapped database.
   sql.exec(readFileSync('drizzle/0000_tracker.sql','utf8'));
   failFeed=true;
+  t.mock.timers.tick(3_600_000);
   await assert.rejects(worker.scheduled({scheduledTime:scheduledTime+3_600_000},{DB:db}),/refresh failed/);
   const failed=await (await call('/api/catalog')).json();
   assert.equal(failed.refreshFailed,true);
@@ -189,4 +239,22 @@ test('hourly Worker checks initialize D1, publish verified offers and keep them 
   assert.equal(failed.stores.gog.ok,true);
   assert.equal(failed.stores.epic.ok,true);
   assert.deepEqual(failed.events,catalog.events);
+  const failedStatus=await (await call('/ops/status',{headers:{'X-Dropweek-Key':'test-key'}})).json();
+  assert.equal(failedStatus.health.stores.steam.consecutiveFailures,1);
+  assert.deepEqual(failedStatus.health.stores.steam.lastErrors,['www.gamerpower.com returned HTTP 503']);
+  const callsAfterFailure=sources.mock.callCount();
+  await worker.scheduled({scheduledTime:scheduledTime+3_600_000},{DB:db});
+  assert.equal(sources.mock.callCount(),callsAfterFailure);
+  assert.equal(logs.mock.callCount(),2);
+  assert.doesNotMatch(logs.mock.calls.map(call=>call.arguments[0]).join('\n'),/HTTP 503|lastErrors|test-key/);
+  const saved=JSON.parse(sql.prepare('SELECT snapshot FROM tracker_state WHERE id=1').get().snapshot);
+  assert.equal(saved.stores.steam.consecutiveFailures,1);
+  // A corrupt future attempt timestamp must not prevent the next real refresh.
+  sql.prepare('UPDATE tracker_state SET last_attempt=? WHERE id=1').run(new Date(scheduledTime+86_400_000).toISOString());
+  failFeed=false;
+  t.mock.timers.tick(3_600_000);
+  await worker.scheduled({scheduledTime:scheduledTime+7_200_000},{DB:db});
+  const recovered=await (await call('/ops/status',{headers:{'X-Dropweek-Key':'test-key'}})).json();
+  assert.equal(recovered.health.stores.steam.consecutiveFailures,0);
+  assert.deepEqual(recovered.health.stores.steam.lastErrors,[]);
 });

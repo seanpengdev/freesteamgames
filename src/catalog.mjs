@@ -2,6 +2,7 @@ import { readEpicOffers } from './epic.mjs';
 import { readGogOffers } from './gog.mjs';
 import { refreshCatalog as refreshSteam } from './refresh-core.mjs';
 import { persistGameSlugs, STORE_NAMES, storeOf } from './games.mjs';
+import { boundedErrors } from './health.mjs';
 
 function mergePromotions(previous, current, now) {
   const remaining = new Map(current.map(offer => [offer.id, offer]));
@@ -41,9 +42,17 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
       : store === 'steam' ? result.value.errors : [];
     if (store === 'steam' && result.status === 'fulfilled') candidates = result.value.candidates;
     const ok = problems.length === 0;
+    const prior = stores[store];
+    const failures = prior?.ok === false && Number.isSafeInteger(prior.consecutiveFailures) && prior.consecutiveFailures >= 0
+      ? prior.consecutiveFailures : 0;
+    const firstFailure = Date.parse(prior?.failedSince);
     stores[store] = {
-      ok, checkedAt: ok ? checkedAt : (stores[store]?.checkedAt || (store === 'steam' ? catalog.checkedAt : null)),
-      attemptedAt: checkedAt
+      ok, checkedAt: ok ? checkedAt : (prior?.checkedAt || (store === 'steam' ? catalog.checkedAt : null)),
+      attemptedAt: checkedAt,
+      consecutiveFailures: ok ? 0 : Math.min(failures + 1, Number.MAX_SAFE_INTEGER),
+      failedSince: ok ? null : prior?.ok === false && Number.isFinite(firstFailure) && firstFailure <= now.getTime()
+        ? new Date(firstFailure).toISOString() : checkedAt,
+      lastErrors: ok ? [] : boundedErrors(problems)
     };
     errors.push(...problems.map(problem => STORE_NAMES[store] + ': ' + problem));
     if (ok) offers[store] = store === 'steam' ? result.value.catalog.events : mergePromotions(offers[store], result.value, now);

@@ -26,6 +26,24 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Polish giveaway copy, local times and claim instructions`
 
+## 2026-12-03 · 02 · Make source failures and stale checks observable
+
+**Reason:** The site already refreshed each store independently, but discarded the error history and did not expose per-store health through its private status response. A working page alone could not show whether discovery had stopped updating.
+
+**Changes:**
+
+- Persist consecutive failures, first failure time, and bounded diagnostics for each source; clear them after a successful check without changing the last known good offers on failures.
+- Add authenticated health details to `/ops/status` and a dedicated `/ops/health` endpoint. Return 503 for an unhealthy source or unavailable database, and never use the seed catalogue to disguise an operational failure.
+- Apply a three-hour operator freshness threshold independently from the existing 24-hour public offer-verification window. Reject future/invalid timestamps as proof of health.
+- Keep diagnostics out of the public catalogue API. Emit one compact scheduled-refresh log after a saved update, without raw error content.
+- Configure Cloudflare observability with request invocation logs disabled and query strings redacted. This remains local until deployment.
+
+**Validation:** 13 health/catalog/HTTP tests passed, including consecutive failures and recovery, stale boundaries, legacy records, unauthorized requests, unavailable D1, diagnostic privacy, and duplicate cron execution. Wrangler options were checked against the installed schema. `git diff --check` passed.
+
+**Limit:** No external notification service is configured. A missed cron run needs a monitor polling the authenticated health endpoint; it cannot generate its own failure log. Historical failure counts are not reconstructed.
+
+**Commit message:** `Track per-store refresh health and private failure diagnostics`
+
 ## Next iteration candidates
 
 1. Find real activity coverage gaps without accepting third-party deadlines as proof.

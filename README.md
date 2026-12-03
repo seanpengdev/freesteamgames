@@ -16,6 +16,14 @@ The deploy script also applies pending SQL migrations from `drizzle/` to the `DB
 
 The Cloudflare Worker has its own D1 catalogue. Its Cron Trigger runs at seven minutes past each hour UTC and checks the three stores independently. If one source fails, its previous records and verification dates are retained while the others can publish updates. The catalogue API exposes per-store check times and status. Store buttons are shown only for active offers verified in the last 24 hours. The scheduled check uses its D1 binding and requires no maintenance key.
 
+## Source health
+
+`GET /ops/status` includes per-store health and refresh diagnostics. `GET /ops/health` returns HTTP 200 only when all three sources are healthy, or HTTP 503 when any source is degraded, stale, unknown, or the catalogue database is unavailable. Both require the existing `X-Dropweek-Key` maintenance header and a configured `DROPWEEK_WRITE_KEY` secret; unauthenticated requests return 401. Never commit that secret or put it in a URL.
+
+Health includes the last successful check, last attempt, consecutive failures, first failure time, and bounded error messages. A successful check clears the failure history. Checks older than three hours are stale for operations; the separate public claim eligibility window remains 24 hours. Invalid or future timestamps cannot report healthy. Historical snapshots without failure counts start counting from the next actual failure. The public catalogue API exposes only the existing check timestamps and success flags, not private error diagnostics.
+
+Worker observability records a compact `catalog_refresh` result after a scheduled update is saved, with per-store status and failure counts. Request invocation logs are disabled and query strings are redacted. This configuration takes effect only after deployment. A missed cron run produces no failure log: a separately configured monitor must poll the authenticated health endpoint to detect it. No email, chat, or external alert service has been connected by this change.
+
 ## Keeping offers accurate
 
 Steam discovery uses GamerPower’s Steam game API and featured promotions on the US Steam store. Steam package metadata verifies a time-limited free-to-keep license or a free weekend. The publisher-only Friend Pass record retains its own verification date. Unknown cutoff hours are displayed as dates.

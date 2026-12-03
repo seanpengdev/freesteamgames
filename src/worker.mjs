@@ -6,6 +6,7 @@ import { approveSteamOffer } from './refresh-core.mjs';
 import { refreshAllStores } from './catalog.mjs';
 import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
 import { fallbackState, getScheduledState, getState, saveState } from './state.mjs';
+import { publicCatalog, refreshHealth } from './health.mjs';
 
 const counters = new Set(['tracker_view', 'archive_view', 'game_view', 'claim', 'play']);
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -52,22 +53,40 @@ async function verifyState(state, now, options) {
 
 async function scheduled(controller, env) {
   const state = await getScheduledState(env.DB);
-  if (Date.parse(state.attemptedAt) >= controller.scheduledTime) return;
-  const result = await verifyState(state, new Date(), {publishVerified:true});
+  const now = new Date();
+  const attemptedAt = Date.parse(state.attemptedAt);
+  if (attemptedAt <= now.getTime() && attemptedAt >= controller.scheduledTime) return;
+  const result = await verifyState(state, now, {publishVerified:true});
   if (!await saveState(env.DB, state.revision, result)) return;
-  if (!result.ok) throw new Error('Store catalogue refresh failed: '+result.errors.join(', '));
+  const health = refreshHealth(result, now);
+  console.info(JSON.stringify({event:'catalog_refresh', attemptedAt:now.toISOString(), ok:result.ok,
+    stores:Object.fromEntries(Object.entries(health.stores).map(([store, detail]) => [store, {
+      status:detail.status, consecutiveFailures:detail.consecutiveFailures
+    }]))}));
+  if (!result.ok) throw new Error('Store catalogue refresh failed: '+
+    Object.entries(result.catalog.stores).filter(([, record]) => !record.ok).map(([store]) => store).join(', '));
 }
 
 async function maintenance(request, env, url) {
   const given = request.headers.get('X-Dropweek-Key');
   if (!env.DROPWEEK_WRITE_KEY || !given || given !== env.DROPWEEK_WRITE_KEY) return json({error:'Unauthorized'}, 401);
-  const state = await getState(env.DB);
-  if (request.method === 'GET' && url.pathname === '/ops/status') {
-    const counts = await env.DB.prepare('SELECT day, action, total FROM activity_totals ORDER BY day DESC LIMIT 180').all();
-    return json({revision:state.revision, ok:state.ok, checkedAt:state.catalog.checkedAt,
-      attemptedAt:state.attemptedAt, candidates:state.candidates, totals:counts.results});
+  const read = request.method === 'GET' && ['/ops/status', '/ops/health'].includes(url.pathname);
+  const write = request.method === 'POST' && ['/ops/refresh', '/ops/approve'].includes(url.pathname);
+  if (!read && !write) return json({error:'Unknown operation'},404);
+  let state;
+  try { state = await getState(env.DB); }
+  catch { return json({ok:false, status:'unavailable', error:'Catalogue state unavailable'},503); }
+  if (request.method === 'GET' && url.pathname === '/ops/health') {
+    const health = refreshHealth(state);
+    return json(health, health.ok ? 200 : 503);
   }
-  if (request.method !== 'POST' || !['/ops/refresh', '/ops/approve'].includes(url.pathname)) return json({error:'Unknown operation'},404);
+  if (request.method === 'GET' && url.pathname === '/ops/status') {
+    try {
+      const counts = await env.DB.prepare('SELECT day, action, total FROM activity_totals ORDER BY day DESC LIMIT 180').all();
+      return json({revision:state.revision, ok:state.ok, checkedAt:state.catalog.checkedAt,
+        attemptedAt:state.attemptedAt, candidates:state.candidates, totals:counts.results, health:refreshHealth(state)});
+    } catch { return json({ok:false, status:'unavailable', error:'Status data unavailable'},503); }
+  }
   const raw = await request.text();
   if (raw.length > 2048) return json({error:'Request too large'},413);
   let input;
@@ -140,7 +159,7 @@ async function handle(request, env, ctx) {
     if (request.method === 'GET' && env.DB && !request.headers.has('Sec-GPC') && request.headers.get('DNT') !== '1') ctx.waitUntil(count(env.DB,'calendar').catch(()=>{}));
     return new Response(body(ics),{headers:{...noCache,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="'+event.id+'.ics"'}});
   }
-  if (path === '/api/catalog') return new Response(body(JSON.stringify(catalog)),{headers:{...noCache,'Content-Type':'application/json'}});
+  if (path === '/api/catalog') return new Response(body(JSON.stringify(publicCatalog(catalog))),{headers:{...noCache,'Content-Type':'application/json'}});
   if (path === '/giveaways.xml') {
     const filter = url.searchParams.get('store')?.trim().toLowerCase() ?? null;
     if (filter !== null && !Object.hasOwn(STORE_NAMES, filter)) return new Response(body('Unknown store'), {status:404, headers:noCache});
