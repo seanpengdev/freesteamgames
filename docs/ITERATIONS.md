@@ -1063,6 +1063,20 @@ After rebuilding/restarting, the actual preview returned 200 for the homepage, a
 
 **Commit message:** `Preserve Steam trial extensions discovered after expiry`
 
+## 2026-12-04 · 61 · Reject ambiguous local maintenance commands before they act
+
+**Reproduced problems:** Real CLI runs in isolated directories showed that invalid discovery IDs could be ignored while an otherwise ordinary refresh still read/wrote its catalogue and queue. Hexadecimal, exponential and padded numeric approval strings were accepted through numeric coercion. An empty approval with no category could fall through to a general refresh; missing/invalid approval categories were rejected only after taking the data lock and reading files. Combining discovery with approval silently ignored the discovery request. A separate argument/path check also established that `--data-dir ""` fell back to the real project data directory, undermining an intended isolated operation.
+
+**Change:** Validate the presence and syntax of explicit app-ID options, approval category and incompatible operation combinations before the lock or data reads. Accept canonical decimal Steam IDs **1 through 4294967295**, with no whitespace or leading zeros. Validate every repeated discovery value before proceeding. Approval requires `keep` or `trial`; any category supplied without approval is an error, including an empty value. Reject empty/whitespace-only explicit data directories and use the default directory only when the option is omitted. Preserve valid paths containing spaces, normal default/scoped refreshes, repeated discovery and the core/Worker interfaces. Update CLI help and maintenance notes with these concrete rules; ordinary repeated single-value parser behavior is outside this change.
+
+**Test isolation:** Extend the existing real-child-process harness with positive official keep/trial fixtures and metadata; every HTTP request remains mocked, with no fallback to the network. Before exercising empty-directory arguments against the old script, add a guard that records and rejects every filesystem operation outside the temporary data directory before calling the real filesystem function. The baseline then recorded an attempted write of the project's `.refresh.lock` without performing it. No production catalogue or lock was touched to reproduce the bug.
+
+**Validation:** The isolated CLI suite covers **37 invalid invocations**, including mixed valid/invalid discoveries and both empty-directory forms. Every final invalid case exits unsuccessfully with a clear relevant message and an empty data/lock/network trace. Positive controls check distinct repeated IDs at both numeric bounds, successful keep/trial approval with official revalidation, preservation of unrelated candidates/source checks, and paths containing spaces. The focused suite passed **49 tests including parameterized subtests**; the full suite passed **351 tests**, the build and diff checks passed, and the actual help output was reviewed. Repository catalogue and candidate files retained identical bytes and modification times across validation.
+
+**Scope:** Local CLI preflight/help, isolated regressions, maintenance notes and this log. No source refresh, current catalogue changes, Worker behavior, page changes or database writes. No push or deployment occurred.
+
+**Commit message:** `Validate local refresh intent before catalogue access`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
@@ -1070,4 +1084,3 @@ After rebuilding/restarting, the actual preview returned 200 for the homepage, a
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
 5. Use actual image requests for newly tracked games to decide whether more verified full/thumbnail pairs are worthwhile. Check decoded widths and image identity before adding a responsive profile.
-6. Check local CLI intent handling for empty/invalid app IDs and mixed approval/discovery arguments; establish actual preflight behavior before changing it.

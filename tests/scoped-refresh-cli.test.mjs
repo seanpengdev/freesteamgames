@@ -34,6 +34,10 @@ for (const method of ['readFile', 'writeFile', 'rename', 'unlink', 'mkdir', 'rmd
   filesystem[method] = async function (...args) {
     const filename = pathname(args[0]);
     const target = method === 'rename' ? pathname(args[1]) : undefined;
+    if (!inDirectory(filename) || (target && !inDirectory(target))) {
+      log({kind:'blocked-file', method, path:filename, target});
+      throw new Error('Test blocked filesystem access outside the fixture data directory');
+    }
     if (inDirectory(filename) || (target && inDirectory(target))) {
       log({ kind:'file', method, path:filename, target,
         flag:method === 'writeFile' ? args[2]?.flag : undefined });
@@ -71,11 +75,22 @@ globalThis.fetch = async input => {
     return fail === 'gog' ? new Response(null, {status:503}) :
       Response.json({config:{pageUrl:'/'},sections:[{sectionType:'HERO'}]});
   }
+  if (url.hostname === 'store.steampowered.com' && url.pathname === '/api/appdetails') {
+    const appid = Number(url.searchParams.get('appids'));
+    return Response.json({[appid]:{success:true, data:{steam_appid:appid, type:'game', name:'Paid test game',
+      is_free:false, short_description:'Verified description.', platforms:{windows:true}}}});
+  }
   const app = url.hostname === 'store.steampowered.com' && url.pathname.match(/^\/app\/(\d+)\/$/);
   if (app) {
     const appid = Number(app[1]);
     const item = {item_type:0, success:1, visible:1, appid, id:appid, name:'Paid test game',
       free_weekend:null, best_purchase_option:{final_price_in_cents:1999}};
+    const offer = process.env.SCOPED_REFRESH_TEST_OFFER;
+    const time = Date.now() / 1000;
+    if (offer === 'trial') item.free_weekend = {appid:null, start_time:time - 3600, end_time:time + 86400};
+    if (offer === 'keep') item.best_purchase_option = {
+      is_free_to_keep:1, final_price_in_cents:'0', free_to_keep_ends:time + 86400
+    };
     const props = JSON.stringify({rgPayloads:[{rgStoreItems:[item]}]}).replace(/"/g, '&quot;');
     return new Response('<div data-featuretarget="apppage-store-browse-cache" data-props="' + props + '"></div>');
   }
@@ -101,13 +116,14 @@ async function fixture(t, candidates = '[]\n') {
   return {directory, dataDir, catalog, catalogPath, candidatesPath, preloadPath, tracePath};
 }
 
-async function run(f, args = [], {failure = '', renameFailure = false} = {}) {
+async function run(f, args = [], {failure = '', renameFailure = false, offer = ''} = {}) {
   try {
     const result = await execute(process.execPath, ['--import', f.preloadPath, script, '--data-dir', f.dataDir, ...args], {
       cwd:f.directory, timeout:10000,
       env:{...process.env, NODE_OPTIONS:'', SCOPED_REFRESH_TEST_DIRECTORY:f.dataDir,
         SCOPED_REFRESH_TEST_TRACE:f.tracePath, SCOPED_REFRESH_TEST_NOW:now,
-        SCOPED_REFRESH_TEST_FAILURE:failure, SCOPED_REFRESH_TEST_RENAME_FAILURE:renameFailure ? '1' : ''}
+        SCOPED_REFRESH_TEST_FAILURE:failure, SCOPED_REFRESH_TEST_RENAME_FAILURE:renameFailure ? '1' : '',
+        SCOPED_REFRESH_TEST_OFFER:offer}
     });
     return {...result, code:0};
   } catch (error) {
@@ -141,6 +157,116 @@ function assertAtomicCatalogWrite(f, log) {
 async function assertCleanDirectory(f, candidateExists = true) {
   assert.deepEqual((await readdir(f.dataDir)).sort(), candidateExists ? ['candidates.json','catalog.json'] : ['catalog.json']);
 }
+
+async function assertPreflightRejection(t, args) {
+  const candidates = json([{key:'queued-42', appid:42, title:'Existing candidate', firstSeen:previous, lastSeen:previous}]);
+  const f = await fixture(t, candidates);
+  const before = await readFile(f.catalogPath, 'utf8');
+  const result = await run(f, args, {offer:'keep'});
+  const log = await operations(f);
+  assert.deepEqual(log, [], 'Reject before data, lock or HTTP access: ' + JSON.stringify(args));
+  assert.equal(result.code, 1, JSON.stringify({args, result}));
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /approve|discover|category|app.?id|argument/i);
+  assert.equal(await readFile(f.catalogPath, 'utf8'), before);
+  assert.equal(await readFile(f.candidatesPath, 'utf8'), candidates);
+  await assertCleanDirectory(f);
+}
+
+const invalidAppIds = ['', 'abc', '0', '-1', '1.5', '4294967296', '0x2a', '4.2e1', ' ', ' 42', '42 ', '042'];
+for (const option of ['discover', 'approve']) {
+  test('invalid --' + option + ' IDs fail preflight instead of being ignored or coerced', async t => {
+    for (const value of invalidAppIds) {
+      await t.test(JSON.stringify(value), async t => {
+        await assertPreflightRejection(t, ['--' + option + '=' + value, ...(option === 'approve' ? ['--category','keep'] : [])]);
+      });
+    }
+  });
+}
+
+test('mixed discovery IDs and explicit approval/discovery combinations reject atomically', async t => {
+  const cases = [
+    ['--discover','42','--discover','abc'], ['--discover','abc','--discover','42'],
+    ['--approve','42','--category','keep','--discover','43'],
+    ['--discover','43','--approve','42','--category','trial']
+  ];
+  for (const args of cases) await t.test(args.join(' '), t => assertPreflightRejection(t, args));
+});
+
+test('approval requires a valid category and category presence always requires approval', async t => {
+  const cases = [
+    ['--approve',''], ['--approve','42'], ['--approve','42','--category',''], ['--approve','42','--category','invalid'],
+    ['--category','keep'], ['--category',''], ['--category','trial']
+  ];
+  for (const args of cases) await t.test(JSON.stringify(args), t => assertPreflightRejection(t, args));
+});
+
+test('an explicitly empty data directory cannot fall back to real project data or resolve whitespace as a new directory', async t => {
+  for (const value of ['', '   ']) {
+    const f = await fixture(t);
+    const result = await run(f, ['--data-dir',value]);
+    assert.deepEqual(await operations(f), [], 'Reject before filesystem access, including blocked operations outside the fixture');
+    assert.equal(result.code, 1, result.stderr);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /data.dir|directory|argument/i);
+    assert.deepEqual(await parse(f.catalogPath), f.catalog);
+    assert.deepEqual(await parse(f.candidatesPath), []);
+    await assertCleanDirectory(f);
+  }
+});
+
+test('repeated canonical discovery IDs check each distinct app once, including both numeric bounds', async t => {
+  const f = await fixture(t);
+  const result = await run(f, ['--store','steam','--discover','1','--discover','4294967295','--discover','1']);
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  const calls = (await operations(f)).filter(entry => entry.kind === 'fetch').map(entry => new URL(entry.url));
+  assert.deepEqual(calls.filter(url => /^\/app\//.test(url.pathname)).map(url => url.pathname).sort(),
+    ['/app/1/','/app/4294967295/']);
+  assert.equal(calls.length, 4, 'Two discovery sources and one official page per distinct app');
+  const saved = await parse(f.catalogPath);
+  assert.equal(saved.checkedAt, globalCheck);
+  assert.equal(saved.stores.steam.checkedAt, now);
+  assert.deepEqual(saved.events, []);
+  assert.deepEqual(await parse(f.candidatesPath), []);
+  await assertCleanDirectory(f);
+});
+
+test('valid keep and trial approvals verify the official offer and remove only its queued app', async t => {
+  for (const [category, appid] of [['keep',1], ['trial',4294967295]]) {
+    const remaining = {key:'other-42', appid:42, title:'Other candidate', firstSeen:previous, lastSeen:previous};
+    const candidates = [{key:'selected', appid, title:'Selected candidate', firstSeen:previous, lastSeen:previous}, remaining];
+    const f = await fixture(t, json(candidates));
+    const recommendation = 'A reviewed recommendation for this game.';
+    const result = await run(f, ['--approve',String(appid),'--category',category,'--recommendation',recommendation], {offer:category});
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.stderr, '');
+    assert.match(result.stdout, /Verified and approved/);
+    const saved = await parse(f.catalogPath);
+    assert.equal(saved.checkedAt, globalCheck);
+    assert.deepEqual(saved.stores, f.catalog.stores);
+    assert.equal(saved.events.length, 1);
+    const [event] = saved.events;
+    assert.equal(event.appid, appid);
+    assert.equal(event.category, category);
+    assert.equal(event.region, 'US');
+    assert.equal(event.verifiedAt, now);
+    assert.equal(event.end, '2026-12-04T22:00:00.000Z');
+    assert.equal(event.recommendation, recommendation);
+    assert.equal(new URL(event.storeUrl).pathname, '/app/' + appid + '/');
+    assert.equal(event.sourceUrl, event.storeUrl);
+    assert.deepEqual(event.facts.platforms, ['windows']);
+    assert.equal(event.facts.observedAt, now);
+    assert.deepEqual(await parse(f.candidatesPath), [remaining]);
+    const log = await operations(f), calls = log.filter(entry => entry.kind === 'fetch').map(entry => new URL(entry.url));
+    assert.equal(calls.length, 2, 'Approval reads only the selected official page and app metadata');
+    assert.ok(calls.every(url => url.hostname === 'store.steampowered.com'));
+    assert.ok(calls.some(url => url.pathname === '/app/' + appid + '/'));
+    assert.ok(calls.some(url => url.pathname === '/api/appdetails' && url.searchParams.get('appids') === String(appid)));
+    assertAtomicCatalogWrite(f, log);
+    await assertCleanDirectory(f);
+  }
+});
 
 test('invalid store selections and incompatible arguments reject before data files, locks or HTTP', async t => {
   const cases = [
