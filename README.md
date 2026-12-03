@@ -6,7 +6,13 @@ Subscribe to `/giveaways.xml` for all stores or use `?store=steam`, `?store=epic
 
 ## Local preview
 
-Use Node.js 24 or newer. Run `npm ci`, `npm run build`, and `npm run dev`. Open the printed localhost address. Rebuild and restart after editing the source. Run `npm test` for classification, calendar, refresh, and HTTP regression coverage. The local SQLite database lives in the ignored .sites-runtime directory and remains separate from hosted D1.
+Use Node.js 24 LTS, selected by `.nvmrc`. Run `npm ci`, `npm run build`, and `npm run dev`. Open the printed localhost address. Rebuild and restart after editing the source. Run `npm test` for classification, calendar, refresh, and HTTP regression coverage. The local SQLite database lives in the ignored .sites-runtime directory and remains separate from hosted D1.
+
+## Automated verification
+
+The `Verify` GitHub Actions workflow runs on pull requests, pushes to `main`, and manual dispatch after the workflow is pushed. Its `verify` job uses the Node version in `.nvmrc`, installs the lockfile with `npm ci --no-audit --no-fund`, runs `npm test`, then builds the Worker with `npm run build`. The job has a ten-minute limit and read-only repository permissions; official checkout/setup actions are pinned to reviewed commit SHAs.
+
+These checks report regressions and build failures. They do not publish the site, refresh the catalogue, apply D1 migrations or require Cloudflare credentials. Cloudflare's dashboard deployment remains a separate integration and is not blocked by this workflow alone. The workflow has only been prepared locally; an actual GitHub run and any required-check rules must be verified after an owner-authorized push.
 
 ## Deploy on Cloudflare Workers
 

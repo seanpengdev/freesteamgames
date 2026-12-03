@@ -286,6 +286,18 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Record live giveaway coverage and metadata audit`
 
+## 2026-12-04 · 18 · Run regression tests and builds on future repository changes
+
+**Gap:** The repository had no CI workflow. Local checks were passing, but a future pull request or push could run the Cloudflare build without automatically exercising offer classification, metadata, source-failure handling or the local review workflow.
+
+**Changes:** Add a `Verify` GitHub Actions workflow for pull requests, `main` pushes and manual dispatch. Use Node 24 from `.nvmrc`, install the committed lockfile, run the existing test suite, then build. Give the job a ten-minute limit and read-only repository permissions. Pin the official [checkout v7.0.1](https://github.com/actions/checkout/tree/3d3c42e5aac5ba805825da76410c181273ba90b1) and [setup-node v7.2.0](https://github.com/actions/setup-node/tree/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce) actions to their verified tag commits; their action manifests and supported inputs were checked. [Node's release information](https://nodejs.org/en/about/previous-releases) confirms Node 24 remains an LTS line.
+
+**Validation:** Exported the committed application into a fresh temporary directory and ran the exact install/test/build sequence with Node 24.15.0. All 83 dependencies installed from the lockfile, all 136 tests passed, and the Worker build succeeded. YAML parsing, configuration review and diff checks passed. The original working dependencies, local preview and database were not replaced.
+
+**Scope:** This adds verification only. It does not deploy, call maintenance endpoints, refresh live data or run remote migrations. GitHub execution has not occurred because no push is authorized. The README explicitly distinguishes a reported CI check from a deployment gate: Cloudflare's existing dashboard integration is independent, and no remote branch protection or deployment settings were changed.
+
+**Commit message:** `Add Node 24 regression and build verification workflow`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.
