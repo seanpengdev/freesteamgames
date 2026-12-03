@@ -63,8 +63,9 @@ async function readSection(section, now, fetcher) {
   if (info.game_type !== 'game' || info.is_secret || info.is_pre_order || info.is_installable !== true) return null;
   const storeUrl = 'https://www.gog.com/en/game/' + product.slug;
   const verifiedAt = now.toISOString();
+  const sourceOfferId = 'gog-' + product.id + '-' + section.sectionId;
   return {
-    id: 'gog-' + product.id + '-' + section.sectionId, store: 'gog', productId: String(product.id), category: 'keep',
+    id: sourceOfferId, sourceOfferId, store: 'gog', productId: String(product.id), category: 'keep',
     title: product.title, region: 'US', start: verifiedAt, startEvidence: 'first-verified', end: new Date(endTime).toISOString(),
     verifiedAt, storeUrl, sourceUrl: storeUrl, originalPrice: '$' + Number(price.amount).toFixed(2),
     facts: factsFrom(product, info, storeUrl, verifiedAt),

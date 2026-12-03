@@ -640,10 +640,28 @@ The final parser replayed the saved **2026-12-03 18:57:00.831 UTC** official US 
 
 **Commit message:** `Preserve Epic evidence when giveaway eligibility is incomplete`
 
+## 2026-12-04 · 36 · Preserve GOG history when a source is observed after its previous deadline
+
+**Reproduced defect and evidence limit:** GOG's product/section pair was used as a permanent promotion ID. In an offline sequence where a giveaway ended and that same pair later returned with a new deadline, the merge overwrote the old end date and retained the first observation from the earlier window. Only one record remained. The saved official section response supplies a product and end time, but no independent campaign ID or start time. It therefore cannot prove whether a later observation is a new giveaway or an extension noticed after the earlier deadline.
+
+**Changes:**
+
+- Retain the product/section pair as `sourceOfferId`. Match it, together with the product ID, only to a unique previous window whose recorded deadline has not passed. Continue that window's public ID and first observation through valid deadline corrections and temporary withdrawal/recovery.
+- At or after the previous deadline, preserve the historical record and create a new **First verified** window. Allocate an unused ID if the source ID or timestamp suffix is occupied. Subsequent checks find that new window by source identity, so they do not create duplicates or change its URL.
+- Support legacy records without the new field by matching their original source-based ID while still open. New windows share the existing product's game URL and do not inherit the old campaign's verification, withdrawal flag, instructions or campaign-specific notes. Independently reviewed requirements remain available through the same game's history with their original observation time.
+- Treat multiple unfinished matches or conflicting duplicate source rows as an unsuccessful GOG check. Perform the merge within the settled source promise so independent Steam/Epic updates survive this conflict.
+
+**Validation:** Seven new behavior tests produced **six failures and one pass** against fixed pre-change `9cfff98` reader/catalogue snapshots, then **seven passes** with the final implementation. They cover the exact expiry boundary, immutable old history, repeat checks and renamed games, deadline extension/shortening, temporary withdrawal, legacy data, ID collisions and conflicts with an independently successful Epic offer. All **261 tests**, the build and diff checks passed. Independent review also verified that old system requirements can still be displayed without renewing their metadata.
+
+The saved **2026-12-03 18:57:00.831 UTC** official GOG responses were replayed offline to check the source identity. Separate temporary response fixtures simulated two windows for the same product; they are not evidence of a real second Overclocked giveaway. Actual Chrome inspected those fixtures at **1440px, 768px, 390px and 320px**: one current claim/guide, two correctly dated history entries, one already-ended archive row and a stable game URL. The fixture RSS had one current item; after both windows expired, its archive had two records. Desktop/mobile timeline screenshots showed both First verified labels, with no page errors or overflow.
+
+**Scope:** Code, tests and documentation only. Fixtures stayed in the ignored runtime directory/browser routes. The restarted real catalogue still shows **two homepage claims**, **two RSS items**, **16 sitemap URLs** and only **one real Overclocked history entry**. No actual offer, source timestamp, local database, push or deployment changed.
+
+**Commit message:** `Preserve GOG history across repeated giveaway windows`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
-5. Investigate GOG campaign identity across ended promotions. An offline sequence of giveaway → ended and absent → same product/section returning overwrites the first deadline and retains its old first-verification start. This is a reproduced conditional scenario; actual live reuse of that product/section combination has not been established.
