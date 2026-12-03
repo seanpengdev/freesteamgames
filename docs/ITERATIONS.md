@@ -1089,6 +1089,22 @@ After rebuilding/restarting, the actual preview returned 200 for the homepage, a
 
 **Commit message:** `Match Steam review link labels to verified destinations`
 
+## 2026-12-04 · 63 · Recheck giveaway availability when a claim link is activated
+
+**Reproduced defect:** The visible-page timer runs every 15 seconds. Using the two real current keep records in memory, Chrome loaded each detail five seconds before its deadline (or the 24-hour verification limit), then advanced to one millisecond after that boundary without an interval tick. The old Claim and guide were still present. Mouse and Enter activation navigated toward the official destination and recorded a claim click, while the server's render at the same instant correctly had no claim action. All external navigation was intercepted before reaching a store; no real campaign dates or verification records were changed for this experiment.
+
+**Change:** Run the existing server-aligned status check synchronously when an offer link receives `click` or `auxclick`. If the page is refreshing or the check detached that action, cancel the browser's default navigation and return before analytics. Valid primary/keyboard clicks retain their existing behavior and DNT/GPC rules; valid middle clicks remain unblocked and retain the previous absence of click telemetry. The same selector covers current Claim, Play and publisher instruction links. Ordinary links do not invoke this check. Increment the script URL version to `claim-check`; keep the markup, style and periodic/background recovery behavior unchanged.
+
+**Regression validation:** Six added tests produced **four failures and two passing controls** against the old script. They cover exact and post-deadline activation between ticks on home/detail pages, verification expiry before the game deadline, initial clock skew, sleep-related timing gaps, a missing global boundary, valid clicks, privacy and ordinary navigation. Existing analytics stubs now supply the real DOM's connection status and click-event type, retaining their original signal assertions. All **357 tests**, the build and diff checks passed. Repeated activation during a pending refresh does not start another reload.
+
+**Actual Chrome validation:** The independent browser harness ran **18 cases per version**: both current games × deadline/verification/still-valid boundaries × mouse/Enter/middle activation. All **12 expired cases** in the new version cancelled the event, produced no external navigation or claim signal, and performed exactly one reload. The **four valid mouse/Enter cases** retained their official destinations and one claim signal each; both valid middle events remained unblocked. This headless Chrome did not expose a popup/navigation for either old or new valid middle clicks, so that result establishes cancellation behavior only, not a verified middle-click destination. An already-open browser-native context menu remains outside page event handling.
+
+After rebuilding/restarting, the actual preview returned 200 for the homepage, three store pages and both current keep details, with claim counts **2 / 0 / 1 / 1 / 1 / 1**, no trial actions and the new script. The catalogue and candidate queue are unchanged; the latest real official observations remain **2026-12-03 23:03:37.252 UTC**. Browser fixtures and intercepted signals did not write to them or to operational storage.
+
+**Scope:** Client activation checks, script version, regression coverage, maintenance notes and this log. No source polling, design changes, push or deployment occurred.
+
+**Commit message:** `Recheck giveaway validity when claim links are activated`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

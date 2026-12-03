@@ -9,10 +9,11 @@ const hour = 3_600_000;
 const iso = value => new Date(value).toISOString();
 
 function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour),
-  deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000, page = 'game', otherUpcoming = false} = {}) {
+  deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000, page = 'game', otherUpcoming = false,
+  doNotTrack = '1', globalPrivacyControl = false} = {}) {
   let wall = stamp + skew, monotonic = monotonicStart, reloads = 0, interval;
-  const listeners = {}, windowListeners = {};
-  const removable = extra => ({removed:false, remove() {this.removed = true;}, ...extra});
+  const listeners = {}, windowListeners = {}, beacons = [];
+  const removable = extra => ({removed:false, get isConnected() {return !this.removed;}, remove() {this.removed = true;}, ...extra});
   const claim = removable({}), instructions = removable({});
   const accessNote = removable({}), otherAccessNote = removable({});
   const liveStatus = removable({});
@@ -29,6 +30,8 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
     ].filter(element => !element.removed);
   };
   const offer = {dataset:{eventId:'offer'}, querySelectorAll:selector=>actionNodes(selector)};
+  claim.dataset = {offerAction:'claim'};
+  claim.closest = () => offer;
   const timer = {dataset:{countdown:iso(deadline)}, textContent:'', closest:()=>offer};
   const guides = {hidden:false, querySelector:()=>guide.removed ? null : guide};
   const document = {
@@ -54,17 +57,24 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
     static now() {return wall;}
   }
   runInNewContext(script, {
-    Date:BrowserDate, document, navigator:{doNotTrack:'1'},
+    Date:BrowserDate, document, navigator:{doNotTrack,globalPrivacyControl,
+      sendBeacon:(url,body)=>{beacons.push({url,...JSON.parse(body)});}},
     location:{pathname:'/game/example/',reload:()=>{reloads++;}},
     performance:{now:()=>monotonic,getEntriesByType:()=>responseStart == null ? [] : [{responseStart}]},
     window:{addEventListener:(type,listener)=>{windowListeners[type] = listener;}},
     setInterval:callback=>{interval = callback;}
   });
-  return {claim,instructions,accessNote,otherAccessNote,guide,guides,timer,document,review,liveStatus,reveal,revealSection,
+  return {claim,instructions,accessNote,otherAccessNote,guide,guides,timer,document,review,liveStatus,reveal,revealSection,beacons,
     get reloads() {return reloads;},
     advance(ms) {wall += ms; monotonic += ms;},
     moveWall(ms) {wall += ms;},
     tick:()=>interval(),
+    activate(type = 'click', isOffer = true) {
+      const event = {type,button:type === 'auxclick' ? 1 : 0,target:{closest:()=>isOffer ? claim : null},
+        defaultPrevented:false,preventDefault() {this.defaultPrevented = true;}};
+      listeners[type]?.(event);
+      return event;
+    },
     visible() {document.hidden = false; listeners.visibilitychange();},
     pageshow:persisted=>windowListeners.pageshow({persisted})
   };
@@ -200,5 +210,83 @@ test('standalone rendered pages without a valid server timestamp retain a local 
     page.advance(hour); page.tick();
     assert.equal(page.timer.textContent, 'Ended'); assert.equal(page.claim.removed, true);
     assert.equal(page.reloads, 0);
+  }
+});
+
+test('an offer activated just before its boundary remains usable and keeps existing click privacy behavior', () => {
+  for (const type of ['click','auxclick']) for (const privacy of [{doNotTrack:'0'}, {doNotTrack:'1'}, {doNotTrack:'0',globalPrivacyControl:true}]) {
+    const page = browser({deadline:stamp+5000,boundary:iso(stamp+5000),...privacy});
+    page.advance(4999);
+    assert.equal(page.activate(type).defaultPrevented,false);
+    assert.equal(page.claim.removed,false);
+    assert.equal(page.reloads,0);
+    const clicks = page.beacons.filter(signal=>signal.action === 'claim');
+    const expected = type === 'click' && privacy.doNotTrack === '0' && !privacy.globalPrivacyControl ? 1 : 0;
+    assert.equal(clicks.length,expected);
+    if (expected) assert.deepEqual(clicks[0],{url:'/signals',action:'claim',path:'/game/example/',offerId:'offer'});
+  }
+});
+
+test('expired claim activations are cancelled between interval ticks at the exact deadline and afterward', () => {
+  for (const type of ['click','auxclick']) for (const offset of [0,1,9999]) for (const location of ['tracker','game']) {
+    const page = browser({page:location,deadline:stamp+5000,boundary:iso(stamp+5000),doNotTrack:'0'});
+    page.advance(5000+offset);
+    assert.equal(page.claim.removed,false,'no interval tick has run');
+    assert.equal(page.activate(type).defaultPrevented,true);
+    assert.equal(page.claim.removed,true);
+    assert.equal(page.guide.removed,true);
+    assert.equal(page.timer.textContent,'Ended');
+    assert.equal(page.reloads,1);
+    assert.equal(page.beacons.filter(signal=>signal.action === 'claim').length,0);
+    page.activate(type);page.tick();
+    assert.equal(page.reloads,1,'a pending reload is not restarted');
+  }
+});
+
+test('click-time checks also withdraw claims when verification expires before the game deadline', () => {
+  for (const type of ['click','auxclick']) for (const skew of [-48*hour,0,48*hour]) {
+    const page = browser({boundary:iso(stamp+5000),skew,doNotTrack:'0'});
+    page.advance(5000);
+    assert.equal(page.activate(type).defaultPrevented,true);
+    assert.equal(page.claim.removed,true);
+    assert.equal(page.guide.removed,true);
+    assert.notEqual(page.timer.textContent,'Ended');
+    assert.equal(page.reloads,1);
+    assert.equal(page.beacons.filter(signal=>signal.action === 'claim').length,0);
+  }
+});
+
+test('a sleep-related clock gap blocks the action before navigation or its click signal', () => {
+  for (const type of ['click','auxclick']) {
+    const page = browser({doNotTrack:'0'});
+    page.moveWall(hour);
+    assert.equal(page.activate(type).defaultPrevented,true);
+    assert.equal(page.reloads,1);
+    assert.equal(page.claim.removed,true);
+    assert.equal(page.review.removed,true);
+    assert.equal(page.beacons.filter(signal=>signal.action === 'claim').length,0);
+  }
+});
+
+test('a claim removed by its own timer cannot navigate even without a usable global boundary', () => {
+  for (const type of ['click','auxclick']) {
+    const page = browser({deadline:stamp+5000,boundary:'',doNotTrack:'0'});
+    page.advance(5000);
+    assert.equal(page.activate(type).defaultPrevented,true);
+    assert.equal(page.claim.removed,true);
+    assert.equal(page.otherAccessNote.removed,false);
+    assert.equal(page.reloads,0);
+    assert.equal(page.beacons.filter(signal=>signal.action === 'claim').length,0);
+  }
+});
+
+test('ordinary navigation links do not run offer activation checks', () => {
+  for (const type of ['click','auxclick']) {
+    const page = browser({boundary:iso(stamp+5000),doNotTrack:'0'});
+    page.advance(5000);
+    assert.equal(page.activate(type,false).defaultPrevented,false);
+    assert.equal(page.reloads,0);
+    assert.equal(page.claim.removed,false);
+    assert.equal(page.beacons.filter(signal=>signal.action === 'claim').length,0);
   }
 });

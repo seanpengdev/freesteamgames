@@ -96,7 +96,7 @@ test('browser signals contain only the path and offer identity and respect DNT a
   const script = readFileSync('public/app.js','utf8');
   function browser({doNotTrack,globalPrivacyControl} = {}) {
     const sent = [], listeners = {};
-    const link = {dataset:{offerAction:'claim'},closest:()=>({dataset:{eventId:gog.id}})};
+    const link = {isConnected:true,dataset:{offerAction:'claim'},closest:()=>({dataset:{eventId:gog.id}})};
     runInNewContext(script,{
       navigator:{doNotTrack,globalPrivacyControl,sendBeacon:(url,body)=>sent.push({url,body:JSON.parse(body)})},
       document:{body:{dataset:{page:'game'}},querySelectorAll:()=>[],querySelector:()=>null,
@@ -104,7 +104,9 @@ test('browser signals contain only the path and offer identity and respect DNT a
       performance:{now:()=>0,getEntriesByType:()=>[]},window:{addEventListener:()=>{}},
       location:{pathname:'/game/first/',search:'?email=private',hash:'#private'},setInterval:()=>{}
     });
-    listeners.click({target:{closest:()=>link}});
+    const event = {type:'click',target:{closest:()=>link},defaultPrevented:false,preventDefault() {this.defaultPrevented = true;}};
+    listeners.click(event);
+    assert.equal(event.defaultPrevented,false);
     return sent;
   }
   assert.deepEqual(browser(),[

@@ -168,10 +168,21 @@
     if (navigator.sendBeacon) navigator.sendBeacon('/signals', JSON.stringify(signal));
   }
   if (page === 'tracker' || page === 'archive' || page === 'game') record(page + '_view');
-  document.addEventListener('click', event => {
+  function activateOffer(event) {
     const link = event.target.closest?.('a[data-offer-action], a[data-steam]');
-    const action = link?.dataset.offerAction || link?.dataset.steam;
-    const offerId = link?.closest('[data-event-id]')?.dataset.eventId;
+    if (!link) return;
+    // A deadline can pass between interval ticks. Check again before the
+    // browser follows this link, including keyboard and middle-button clicks.
+    tick();
+    if (refreshing || !link.isConnected) {
+      event.preventDefault();
+      return;
+    }
+    if (event.type !== 'click') return;
+    const action = link.dataset.offerAction || link.dataset.steam;
+    const offerId = link.closest('[data-event-id]')?.dataset.eventId;
     if ((action === 'claim' || action === 'play') && offerId) record(action, offerId);
-  });
+  }
+  document.addEventListener('click', activateOffer);
+  document.addEventListener('auxclick', activateOffer);
 })();
