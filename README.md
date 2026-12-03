@@ -32,6 +32,14 @@ Epic uses the official US free-games promotions feed. A live giveaway requires a
 
 For local source curation run `node scripts/refresh.mjs`; add `--discover APPID` to inspect a publisher lead. Review data/candidates.json against the US Steam game and publisher page. Use `node scripts/refresh.mjs --approve APPID --category keep` (or `trial`) to recheck and add the eligible event to the local catalog. Use `--data-dir PATH` for an isolated snapshot. The deployed site's working catalogue and review queue are stored in D1, independently of this local file.
 
+## Auditing Epic coverage
+
+Run `npm run audit:coverage` to compare GamerPower’s Epic PC game leads with the official Epic featured feed and the local `data/catalog.json` snapshot. It prints a JSON report and does not change the catalogue or running database. `--no-catalog` checks only the live featured feed; `--catalog FILE` compares a separately exported snapshot. Coverage means an offer is present in those checked sources, not that every store promotion has been found.
+
+The audit checks at most 20 candidates by default (`--limit 1-50`), with three concurrent requests and 12-second request timeouts. Only allowlisted GamerPower redirects are inspected, without fetching their destinations. Uncovered games stay marked `needs-official-verification`; third-party deadlines are explicitly unverified and have no assumed timezone. Source failures and unresolved redirects remain visible in a partial report.
+
+To save a report, use `npm run audit:coverage -- --output .sites-runtime/coverage/NEW-NAME.json`. The destination must be a new JSON file outside `data/` and `public/`; existing files are never overwritten. Exit codes are 0 for a complete audit, 1 for partial results or an operational error, and 2 for invalid arguments. This is an operator tool, not an additional publishing source or a scheduled notification.
+
 ## Hosted Sites verification
 
 The owner-linked Sites task uses the current Site origin and its service credential from get_site, then runs the shipped scripts/site-ops.mjs helper through hidden standard input. The file contains no credentials. Obtain the source revision from the Site's source repository if the current checkout is unavailable. Send one JSON line with token, origin and action (refresh, status, or approve). Optional input for refresh is {"discoverAppIds":[123]}. Approve takes {"appid":123,"category":"keep"} or trial.

@@ -44,6 +44,23 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Track per-store refresh health and private failure diagnostics`
 
+## 2026-12-03 · 03 · Audit Epic giveaways missing from the featured feed
+
+**Evidence:** The official [MAFIA HOTEL product page](https://store.epicgames.com/en-US/p/mafia-hotel-eaea4c) displayed a base-game free offer absent from the official featured-promotions feed. GamerPower listed the game but reported a different deadline. Official page requests from the refresh runtime returned a security challenge, so adding an unverified third-party event to the public catalogue would not be a reliable fix.
+
+**Changes:**
+
+- Add `npm run audit:coverage`, an independent read-only Epic discovery audit. Compare GamerPower PC game leads with the official featured feed and a fresh US catalogue snapshot.
+- Resolve only allowlisted redirect headers into official Epic product URLs. Do not follow redirect chains, fetch arbitrary destinations, or publish candidates.
+- Keep third-party deadline text explicitly unverified, retain partial results on failures, and bound request concurrency, timeouts, and candidate count.
+- Print JSON by default. Optional report output creates a new file without overwriting the source catalogue or publishing directories.
+
+**Validation:** Six discovery/CLI tests passed, covering missed leads, unsafe redirects, stale/withdrawn catalogue records, source failures, work limits, and argument validation. A real read-only audit at 22:36:57 Asia/Shanghai found two leads: Bread and Fred was covered by both sources; MAFIA HOTEL required official verification. No source or redirect errors occurred and no catalogue/database data changed.
+
+**Limit:** The tool identifies coverage gaps; it does not yet automatically verify off-feed Epic prices and deadlines. No claim button is created from a discovery lead.
+
+**Commit message:** `Add read-only Epic giveaway coverage audits`
+
 ## Next iteration candidates
 
 1. Find real activity coverage gaps without accepting third-party deadlines as proof.
