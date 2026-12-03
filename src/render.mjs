@@ -171,7 +171,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=player-reviews"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=player-reviews" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=player-reviews"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=archive-history" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -296,7 +296,7 @@ function historyRow(event, catalog) {
 
 function statusList(events, catalog, heading, kind) {
   if (!events.length) return '';
-  return `<section class="offer-section"><h2>${heading}</h2><ul class="status-list">${events.map(event =>
+  return `<section class="offer-section"${kind === 'trial' || kind === 'upcoming' ? ' data-live-status' : ''}><h2>${heading}</h2><ul class="status-list">${events.map(event =>
     `<li id="offer-${escape(event.id)}"><div>${storeTag(event)}<a href="${escape(gamePath(event, catalog))}">${escape(event.title)}</a></div>
     <span>${kind === 'announcement-ended' ? 'Announced window ended ' + localTime(event.end || event.endDate, true) : kind === 'upcoming' ? 'Starts ' + localTime(event.start) : kind === 'trial' ? (event.end || event.endDate ? 'Play until ' + localTime(event.end || event.endDate) : 'End time unannounced') : 'Awaiting store confirmation'}</span></li>`).join('')}</ul></section>`;
 }

@@ -402,9 +402,34 @@ The [Steam appdetails response for Fallout 76](https://store.steampowered.com/ap
 
 **Commit message:** `Add independently refreshed Steam player review summaries`
 
+## 2026-12-04 · 24 · Fix archive restoration and validate claim product identity
+
+**Reproduced user-flow defects:**
+
+1. In actual Chrome, search `bread` on the archive, open Bread & Fred, and use Back. The restored search input still said `bread`, but the counter and visible list both returned to all six records. Reloading also cleared the search.
+2. Archive pages render current/upcoming trials but did not register the timer or page-restoration handlers used by tracker/game pages. A trial whose verification expired 15 seconds after rendering remained under Current free trials; a new server render correctly moved it to awaiting confirmation. Campaign start/end boundaries had the same missing lifecycle handling.
+3. A saved Steam record for app 123 could carry an explicit claim URL for app 999. An offline successful official recheck verified 123 and renewed its evidence, while preserving the mismatched URL. Homepage/detail claim actions then opened 999, and RSS included the misleading claimable offer. Epic/GOG product overrides had the same domain-only validation gap. This was a reproduced saved-state defect, not a claim that the current live catalogue contained wrong destinations.
+
+**Changes:**
+
+- Reapply archive filtering on initial load and after restored form values settle. Preserve search text, including an intentionally empty search, in the matching browser history entry before leaving or refreshing. Keep other history state and isolate entries by pathname plus store/type query parameters. Recompute visible rows, count and no-results message together. History API failures leave ordinary filtering and native form restoration usable; search text is not added to URLs or analytics.
+- Include archive pages in existing server-aligned time and restoration checks. Hide outdated current/upcoming status lists while a boundary/clock refresh is pending, and restore the search before the first possible reload. No source evidence is renewed by this browser behavior.
+- Require Steam claim destinations to match all supplied app IDs and require explicit product destinations to agree with the recorded store product. Accept language/query/title variants that preserve identity and retain GOG's official homepage giveaway-banner exception. Reject mismatched or malformed links instead of rewriting them. Existing rendering, RSS and other eligibility checks all use the shared validation.
+- Preserve the established page layout, labels and navigation. Update the script cache key for the changed browser behavior.
+
+**Implementation reference:** MDN documents [pageshow on initial and restored visits](https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event) and [history restoration ordering](https://developer.mozilla.org/en-US/docs/Web/API/Window/popstate_event), including form-state restoration after navigation events. The deferred filter pass handles that ordering; the synchronous initial pass protects a page whose refresh boundary is already due.
+
+**Validation:** All **211 tests**, the build and diff checks passed. New regressions cover initial/late input restoration, cached/new documents, clearing, no matches, history failures, immediately due refreshes, pending status removal, three-store product identity and a successful source refresh that must not publish a mismatched claim. Four pre-existing test failures exposed semantically named Steam fixture IDs inconsistent with their numeric app URLs; fixture identities were corrected without weakening assertions. Independent lifecycle review found no remaining ordering conflict.
+
+Chrome checks passed at **1440px, 768px, 390px and 320px** through store selection, scoped archive navigation, search, game detail, Back/Forward, reload, filter changes, empty results and clearing. Three browser-only campaigns crossed an end, a verification expiry and an announced start; each loaded one replacement page, updated the classification and retained the search. **Seven browser scenarios** passed with no page errors or horizontal overflow. Desktop/mobile screenshots were inspected, analytics were blocked, and fixtures were not persisted.
+
+**Data audit:** All ten current catalogue destinations are identical to their values under the previous validator, including the GOG banner. Catalogue data and every observation timestamp remain unchanged. No local database overwrite, push or deployment occurred.
+
+**Commit message:** `Fix archive restoration and validate claim product identity`
+
 ## Next iteration candidates
 
-1. Audit the complete browse-to-claim journey for accessibility, misleading empty/stale states and unnecessary work. Prioritize reproduced user-facing defects over adding more page sections.
+1. Review real discovery coverage and the freshness of upcoming announcements after the next source change. Expand only from complete official evidence, and prioritize user-facing failures over new interface controls.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

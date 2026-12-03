@@ -10,7 +10,7 @@ const checks = Object.fromEntries(stores.map(store=>[store,{ok:true,checkedAt:no
 function offer(store, category = 'keep', extra = {}) {
   const id = store + '-' + category;
   const urls = {steam:'https://store.steampowered.com/app/123/',epic:'https://store.epicgames.com/en-US/p/'+id,gog:'https://www.gog.com/en/game/'+id};
-  return {id,store,category,title:id,productId:id,start:'2026-11-01T12:00:00Z',end:'2026-11-30T12:00:00Z',
+  return {id,store,category,title:id,productId:store === 'steam' ? '123' : id,start:'2026-11-01T12:00:00Z',end:'2026-11-30T12:00:00Z',
     verifiedAt:now.toISOString(),storeUrl:urls[store],sourceUrl:urls[store],...extra};
 }
 const events = stores.flatMap(store=>[offer(store),offer(store,'trial')]);

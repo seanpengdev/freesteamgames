@@ -7,10 +7,13 @@ const now = new Date('2026-12-03T12:00:00Z');
 const stamp = now.toISOString();
 const origin = 'https://dropweek.example';
 const storeChecks = Object.fromEntries(['steam', 'epic', 'gog'].map(id => [id, {ok: true, checkedAt: stamp}]));
+const steamIds = new Map();
 
 function offer(id, store, extra = {}) {
-  const urls = {steam:'https://store.steampowered.com/app/123/', epic:'https://store.epicgames.com/en-US/p/' + id, gog:'https://www.gog.com/en/game/' + id};
-  return { id, productId:id, title:id, category:'keep', store, start:'2026-12-02T12:00:00Z',
+  if (store === 'steam' && !steamIds.has(id)) steamIds.set(id, String(100 + steamIds.size));
+  const productId = store === 'steam' ? steamIds.get(id) : id;
+  const urls = {steam:'https://store.steampowered.com/app/' + productId + '/', epic:'https://store.epicgames.com/en-US/p/' + id, gog:'https://www.gog.com/en/game/' + id};
+  return { id, productId, title:id, category:'keep', store, start:'2026-12-02T12:00:00Z',
     end:'2026-12-07T12:00:00Z', verifiedAt:stamp, storeUrl:urls[store], sourceUrl:urls[store], region:'US', ...extra };
 }
 const catalog = (events, extras = {}) => ({events,stores:storeChecks,checkedAt:stamp,...extras});

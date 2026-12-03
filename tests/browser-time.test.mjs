@@ -9,18 +9,19 @@ const hour = 3_600_000;
 const iso = value => new Date(value).toISOString();
 
 function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour),
-  deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000} = {}) {
+  deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000, page = 'game'} = {}) {
   let wall = stamp + skew, monotonic = monotonicStart, reloads = 0, interval;
   const listeners = {}, windowListeners = {};
   const removable = extra => ({removed:false, remove() {this.removed = true;}, ...extra});
   const claim = removable({}), instructions = removable({});
+  const liveStatus = removable({});
   const guide = removable({dataset:{claimGuide:'offer'}});
   const review = removable({dataset:{reviewExpires:iso(stamp+60_000)}});
   const offer = {dataset:{eventId:'offer'}, querySelectorAll:()=>[claim,instructions].filter(el=>!el.removed)};
   const timer = {dataset:{countdown:iso(deadline)}, textContent:'', closest:()=>offer};
   const guides = {hidden:false, querySelector:()=>guide.removed ? null : guide};
   const document = {
-    hidden:false, body:{dataset:{page:'game'}},
+    hidden:false, body:{dataset:{page}},
     querySelector(selector) {
       if (selector === 'meta[name="server-time"]') return serverTime === null ? null : {content:serverTime};
       if (selector === 'meta[name="next-change"]') return {content:boundary};
@@ -29,6 +30,7 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
     },
     querySelectorAll(selector) {
       if (selector === '[data-countdown]') return [timer];
+      if (selector === '[data-live-status]') return liveStatus.removed ? [] : [liveStatus];
       if (selector === '[data-review-expires]') return review.removed ? [] : [review];
       if (selector === '[data-claim-guide]') return guide.removed ? [] : [guide];
       if (selector === '[data-offer-action], [data-steam], [download], [data-claim-guide]')
@@ -48,7 +50,7 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
     window:{addEventListener:(type,listener)=>{windowListeners[type] = listener;}},
     setInterval:callback=>{interval = callback;}
   });
-  return {claim,instructions,guide,guides,timer,document,review,
+  return {claim,instructions,guide,guides,timer,document,review,liveStatus,
     get reloads() {return reloads;},
     advance(ms) {wall += ms; monotonic += ms;},
     moveWall(ms) {wall += ms;},
@@ -101,6 +103,16 @@ test('expired review numbers are removed without withdrawing a still-valid givea
   page.advance(60_000);page.tick();
   assert.equal(page.review.removed,true);assert.equal(page.claim.removed,false);
   assert.equal(page.reloads,0);
+});
+
+test('archive pages refresh timed classifications and withdraw old live-status lists while loading',()=>{
+  for(const restore of [page=>page.tick(),page=>page.visible(),page=>page.pageshow(true)]) {
+    const page=browser({page:'archive',boundary:iso(stamp+60_000),skew:48*hour});
+    assert.equal(page.reloads,0);assert.equal(page.liveStatus.removed,false);
+    page.advance(60_000);restore(page);
+    assert.equal(page.reloads,1);assert.equal(page.liveStatus.removed,true);
+    page.tick();assert.equal(page.reloads,1);
+  }
 });
 
 test('a wall clock correction requests one fresh page and cannot recreate the initial-skew loop', () => {

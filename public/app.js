@@ -12,14 +12,38 @@
     element.setAttribute('aria-label', element.title);
   }
   const search = document.querySelector('[data-archive-search]');
-  search?.addEventListener('input', () => {
+  function saveArchiveSearch() {
+    if (!search) return;
+    try {
+      history.replaceState({...history.state, dropweekArchiveSearch: {
+        path:location.pathname + location.search, query:search.value
+      }}, '');
+    } catch { /* History state is optional; filtering still works without it. */ }
+  }
+  function filterArchive() {
+    if (!search) return;
     const query = search.value.trim().toLocaleLowerCase();
     const rows = all('[data-archive-row]');
     for (const item of rows) item.hidden = !item.dataset.title.toLocaleLowerCase().includes(query);
     const matches = rows.filter(item => !item.hidden).length;
     document.querySelector('[data-no-results]').hidden = matches > 0;
     document.querySelector('[data-archive-count]').textContent = matches;
-  });
+  }
+  function restoreArchiveSearch() {
+    try {
+      const saved = history.state?.dropweekArchiveSearch;
+      if (saved?.path === location.pathname + location.search && typeof saved.query === 'string') search.value = saved.query;
+    } catch { /* Use any form value the browser has restored instead. */ }
+    filterArchive();
+  }
+  if (search) {
+    search.addEventListener('input', filterArchive);
+    restoreArchiveSearch();
+    window.addEventListener('pagehide', saveArchiveSearch);
+    // History navigation can restore form values after pageshow without an
+    // input event. Apply the final restored value in the next task.
+    window.addEventListener('pageshow', () => setTimeout(restoreArchiveSearch, 0));
+  }
 
   // Keep status time independent of the visitor's system clock. Navigation
   // timing includes time spent downloading/parsing this document and script.
@@ -76,11 +100,13 @@
       if (clockChanged) all('[data-review-expires]').forEach(element => element.remove());
       const guides = document.querySelector('[data-claim-guides]');
       if (guides) guides.hidden = true;
+      if (page === 'archive') all('[data-live-status]').forEach(element => element.remove());
+      saveArchiveSearch();
       location.reload();
     }
   }
   const page = document.body.dataset.page;
-  if (page === 'tracker' || page === 'game') {
+  if (page === 'tracker' || page === 'game' || page === 'archive') {
     tick();
     setInterval(() => { if (!document.hidden) tick(); }, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
