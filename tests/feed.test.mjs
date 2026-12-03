@@ -27,6 +27,25 @@ test('each store offer links to its game, with its own stable promotion ID and s
   assert.equal(giveawayFeed(catalog, now, origin, 'invalid'), xml);
 });
 
+test('store subscriptions open their matching storefront page even when the feed is empty', () => {
+  const channelLink = feed => feed.match(/<channel>[\s\S]*?<link>(.*?)<\/link>/)[1];
+  for (const events of [[steam, epic, gog], []]) {
+    const catalog = { events };
+    assert.equal(channelLink(giveawayFeed(catalog, now, origin)), origin + '/');
+    for (const store of ['steam', 'epic', 'gog']) {
+      for (const filter of [store, ' ' + store.toUpperCase() + ' ']) {
+        const feed = giveawayFeed(catalog, now, origin, filter);
+        assert.equal(channelLink(feed), origin + '/' + store + '/', filter);
+        assert.ok(feed.includes('href="' + origin + '/giveaways.xml?store=' + store + '" rel="self"'));
+        const itemLinks = [...feed.matchAll(/<item>[\s\S]*?<link>(.*?)<\/link>/g)].map(match => match[1]);
+        assert.deepEqual(itemLinks, events.length
+          ? [origin + '/game/' + (store === 'gog' ? 'another-game' : 'bread-and-fred') + '/']
+          : [], 'channel navigation must not change item destinations or invent an empty-feed item');
+      }
+    }
+  }
+});
+
 test('RSS suppresses stale claims, unsafe store links, trials and unverified announcements', () => {
   const catalog = { events: [
     { ...gog, storeUrl: 'https://example.test/en/game/another_game' },

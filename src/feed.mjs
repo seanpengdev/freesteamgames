@@ -36,7 +36,7 @@ export function giveawayFeed(catalog, now, origin, store = '') {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
   <title>Dropweek · ${xml(channelTitle)}</title>
-  <link>${site}/</link>
+  <link>${site}/${selected ? selected + '/' : ''}</link>
   <description>Verified limited-time giveaways for normally paid US PC games on ${selected ? STORE_NAMES[selected] : 'Steam, Epic Games Store and GOG'}.</description>
   <language>en-US</language>
   <atom:link href="${self}" rel="self" type="application/rss+xml"/>

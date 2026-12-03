@@ -4,6 +4,8 @@ An English-language tracker for normally paid PC games offered free to keep on t
 
 Subscribe to `/giveaways.xml` for all stores or use `?store=steam`, `?store=epic` or `?store=gog`. Each RSS item represents one verified live giveaway on one store.
 
+The RSS control on home/store pages opens a native disclosure with a brief reader explanation, the appropriate absolute feed address and a direct feed-file link. The optional Copy URL button writes that public address only after a click; it does not read the clipboard. Rejected writes select the address for manual copying, while browsers without the API or JavaScript retain the readable address and native disclosure. The empty-home follow link targets the address inside that disclosure. Feeds can be added while empty; they continue to contain only real current offers. A store feed's channel website link returns to that store page, while each item opens its game detail. RSS autodiscovery and machine-feed URLs keep their existing format.
+
 ## Local preview
 
 Use Node.js 24 LTS, selected by `.nvmrc`. Run `npm ci`, `npm run build`, and `npm run dev`. Open the printed localhost address. Rebuild and restart after editing the source. Run `npm test` for classification, calendar, refresh, and HTTP regression coverage. The local SQLite database lives in the ignored .sites-runtime directory and remains separate from hosted D1.

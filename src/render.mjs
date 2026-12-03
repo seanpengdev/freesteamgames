@@ -151,6 +151,23 @@ const storeGuides = {
 const storePath = store => store ? '/' + store + '/' : '/';
 const feedPath = store => '/giveaways.xml' + (store ? '?store=' + store : '');
 
+function feedFollow(store, origin) {
+  const path = feedPath(store);
+  let address = path;
+  try {
+    const base = new URL(origin);
+    if (['https:', 'http:'].includes(base.protocol)) address = new URL(path, base.origin).href;
+  } catch { /* A renderer without an origin still provides the relative feed link. */ }
+  const scope = STORE_NAMES[store] || 'All stores';
+  return `<details class="rss-follow" data-rss><summary class="follow-link" id="rss" aria-label="RSS feed for ${scope}">${icon('rss')}<span>RSS<span class="rss-extra"> feed</span></span></summary>
+    <div class="rss-panel"><p id="rss-instructions">A feed reader collects updates from sites you follow. Copy this address into your reader’s Add feed or Subscribe field.</p>
+      <label class="rss-label" for="rss-url">${scope} feed URL</label><div class="rss-copy"><input id="rss-url" data-feed-url type="url" readonly value="${escape(address)}" aria-describedby="rss-instructions rss-note" spellcheck="false"><button type="button" data-copy-feed hidden>Copy URL</button></div>
+      <p class="rss-feedback" data-feed-status role="status" aria-atomic="true"></p>
+      <p id="rss-note" class="rss-note">Only current free-to-keep offers appear here. An empty feed can still be added to a reader.</p>
+      <a class="evidence-link" href="${path}">Open feed file ${icon('arrow')}</a>
+    </div></details>`;
+}
+
 function storeGuide(store) {
   if (!Object.hasOwn(storeGuides, store)) return '';
   return `<section class="offer-section store-help" aria-labelledby="store-help-title"><h2 id="store-help-title">${shortStores[store]} giveaway guide</h2>
@@ -183,7 +200,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=game-trailers"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=archive-search" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=rss-help"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=rss-help" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -351,7 +368,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
   const title = store ? `Free ${shortStores[store]} Game Giveaways | Dropweek` : 'Free PC Game Giveaways – Steam, Epic & GOG | Dropweek';
   const description = storeDescriptions[store] ??
     'Track limited-time PC game giveaways on Steam, the Epic Games Store and GOG. Find games you can keep, with US claim deadlines and official store links.';
-  const follow = `<a class="follow-link" href="${feedPath(store)}" aria-label="Follow ${storeName || 'all'} giveaways via RSS">${icon('rss')}<span>RSS<span class="rss-extra"> feed</span></span></a>`;
+  const follow = feedFollow(store,origin);
   const emptyTitle = stale.length || unconfirmed.length ? 'Giveaway availability is awaiting a fresh check.' :
     `No verified ${storeName ? storeName + ' ' : ''}giveaways to claim right now.`;
   const sectionTitle = groups.length === 1 ? '1 game to claim' : groups.length + ' games to claim';
@@ -360,7 +377,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
     <div class="wrap board"><div class="board-tools">${storeNav(store)}${follow}</div>
       ${groups.length ? `<div class="section-heading live-heading"><span class="live-counter"><i></i>${sectionTitle}</span>${groups.length > 1 ? '<span class="sort-note">Ending soonest first</span>' : ''}</div>
       ${gameCard(groups[0],catalog,now,true)}${groups.length > 1 ? `<div class="offer-grid">${groups.slice(1).map(group => gameCard(group,catalog,now,false)).join('')}</div>` : ''}`
-      : `<div class="empty-panel">${icon('gift')}<div><h2>${emptyTitle}</h2>${store ? '<a class="detail-link" href="/">Browse all stores ' + icon('arrow') + '</a>' : '<a class="detail-link" href="/giveaways.xml">Follow new giveaways via RSS ' + icon('rss') + '</a>'}</div></div>`}
+      : `<div class="empty-panel">${icon('gift')}<div><h2>${emptyTitle}</h2>${store ? '<a class="detail-link" href="/">Browse all stores ' + icon('arrow') + '</a>' : '<a class="detail-link" href="#rss-url" data-open-feed>Follow new giveaways via RSS ' + icon('rss') + '</a>'}</div></div>`}
       ${stale.length ? `<p class="data-notice" role="status">Awaiting a fresh check from ${stale.map(s => STORE_NAMES[s]).join(', ')}.</p>` : ''}
       ${statusList(upcoming,catalog,'Coming soon','upcoming',upcomingReveals(catalog,now,stores))}${statusList(unconfirmed,catalog,'Awaiting confirmation','unconfirmed')}
       <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>

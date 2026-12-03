@@ -55,6 +55,35 @@
     window.addEventListener('pageshow', () => setTimeout(restoreArchiveSearch, 0));
   }
 
+  const feed = document.querySelector('[data-rss]');
+  if (feed) {
+    const address = feed.querySelector('[data-feed-url]');
+    const copy = feed.querySelector('[data-copy-feed]');
+    const feedback = feed.querySelector('[data-feed-status]');
+    address.addEventListener('focus', () => address.select());
+    if (navigator.clipboard?.writeText) {
+      copy.hidden = false;
+      copy.addEventListener('click', async () => {
+        copy.disabled = true;
+        feedback.textContent = '';
+        try {
+          await navigator.clipboard.writeText(address.value);
+          feedback.textContent = 'Feed URL copied. Add it to your reader.';
+        } catch {
+          address.focus();
+          address.select();
+          feedback.textContent = 'Copy the selected address manually.';
+        } finally { copy.disabled = false; }
+      });
+    }
+    for (const link of all('[data-open-feed]')) link.addEventListener('click', event => {
+      event.preventDefault();
+      feed.open = true;
+      feed.querySelector('summary').focus();
+      feed.scrollIntoView({block:'nearest'});
+    });
+  }
+
   // Keep status time independent of the visitor's system clock. Navigation
   // timing includes time spent downloading/parsing this document and script.
   const serverTime = Date.parse(document.querySelector('meta[name="server-time"]')?.content);

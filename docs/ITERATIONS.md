@@ -861,6 +861,26 @@ All **276 existing tests**, the build and diff checks passed. Actual Chrome chec
 
 **Commit message:** `Write original gameplay summaries for current giveaways`
 
+## 2026-12-04 · 49 · Make RSS subscription steps usable from the existing control
+
+**Observed problem:** Following the homepage or Steam page's RSS link in Chrome opened raw XML without an explanation of how to subscribe. Both feeds were correct—the homepage had two items and Steam had none—but opening the file did not add it to a reader. This is especially relevant to the earlier user questions about RSS and feed readers. A separate feed audit found that every store-specific channel's website link pointed to the all-store homepage, losing the selected store when a reader opened the website.
+
+**Changes:** Turn the existing RSS control into a native disclosure with a short reader explanation, a labelled absolute feed URL, an optional **Copy URL** button and an explicit **Open feed file** link. Keep the selected store in both the displayed/copied address and the feed's channel website link. Explain that the feed contains current free-to-keep offers and can be added even while empty. The panel expands below the store controls in normal page flow; it does not cover game cards. Update the CSS/script versions for the new behavior.
+
+Copying is an explicit button action. Report success only after `Clipboard.writeText()` resolves; on refusal, select the full address and offer manual-copy instructions. Browsers without that API hide the copy button but retain the address and file link. Native `details` works without JavaScript. Independent browser review found that the original empty-home fragment only focused the closed summary; target the existing URL field inside the disclosure so Chrome also opens it natively. The enhanced link opens the same panel and focuses its summary. No clipboard reads, reader accounts, notification service or new page route were introduced. The existing XML endpoints and `rel=alternate` discovery remain available.
+
+**Implementation basis:** [MDN's details reference](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details) describes the native disclosure and summary, while [Clipboard.writeText](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText) documents its secure-context requirement, promise result and possible refusal. The manual-copy path handles those availability/permission limits without claiming that a browser file visit created a subscription.
+
+**Validation:** One new channel-navigation regression failed against the unchanged previous feed implementation, then passed with the fix; the feed file's **three tests** passed. It covers all three stores, normalized filter strings, empty feeds, their correct channel website links, unchanged self URLs and unchanged game-item destinations. All **277 tests**, the build and diff checks passed.
+
+Actual Chrome checked the homepage and all three store pages at **1440px, 768px, 390px and 320px**: **16 journeys and 32 normal/200% text layouts**. Native keyboard opening/closing, focus visibility, the correct scoped address, copy feedback and the panel's position above the cards passed without tab overlap, horizontal overflow or page errors. Current claim counts remained **2 / 0 / 1 / 1**, and each feed's actual item count and channel URL matched its scope. Desktop/mobile expanded-panel screenshots were inspected.
+
+Separate browser controls covered clipboard refusal, an absent API, query-string exclusion, JavaScript-disabled disclosures/raw-feed links, and the empty-home action. After the fragment correction, **four desktop/mobile empty-home journeys** passed with JavaScript both enabled and disabled, including native focus on the URL. Clipboard calls were intercepted in isolated browser contexts to check their requested value and resolve/reject behavior; no system clipboard or external reader subscription was altered. Empty catalogues stayed in browser-only fixtures. No persistent test was added merely to mirror the UI wording.
+
+**Scope:** RSS disclosure styling/rendering, its progressive enhancement, channel navigation, one regression, maintenance notes and this log. Offer observations, catalogue/database, fixed masthead copy and deployment state were unchanged. No push or deployment occurred.
+
+**Commit message:** `Explain RSS subscriptions and preserve store context`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
