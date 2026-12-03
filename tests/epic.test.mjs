@@ -75,3 +75,29 @@ test('an empty Epic feed is valid and a service failure is distinguishable', asy
   await assert.rejects(readEpicOffers({now, fetcher:async () => Response.json({data:{}})}), /unavailable/);
   await assert.rejects(readEpicOffers({now, fetcher:async () => Response.json({data:{Catalog:{searchStore:{elements:[]}}},errors:[{}]})}), /unavailable/);
 });
+
+test('an eligible active free promotion with missing or invalid price evidence fails the source check', async () => {
+  const price = values => ({totalPrice:{...game().price.totalPrice,...values}});
+  for(const quote of [undefined,{}, {totalPrice:null}, price({originalPrice:undefined}),
+    price({discountPrice:undefined}), price({currencyCode:undefined}), price({currencyCode:''}),
+    price({originalPrice:-1}), price({discountPrice:-1}), price({discountPrice:'0'}),
+    price({voucherDiscount:null})]) {
+    await assert.rejects(readEpicOffers({now,fetcher:feeds([game({price:quote})])}),/price evidence unavailable/);
+  }
+  for(const quote of [price({originalPrice:0,discountPrice:undefined}),price({discountPrice:1499,originalPrice:undefined}),
+    price({currencyCode:'EUR',originalPrice:undefined}),price({voucherDiscount:1499,originalPrice:undefined})]) {
+    assert.deepEqual(await readEpicOffers({now,fetcher:feeds([game({price:quote})])}),[]);
+  }
+});
+
+test('unrelated, expired and non-free promotions without prices do not fail a normal Epic feed', async () => {
+  const unrelated=[
+    game({id:'ordinary01',price:undefined,promotions:null}),
+    game({id:'ordinary02',price:undefined,promotions:{promotionalOffers:[promotion(start,end,30)]}}),
+    game({id:'ordinary03',price:undefined,promotions:{promotionalOffers:[promotion(start,'2026-12-02T16:00:00Z')]}}),
+    game({id:'ordinary04',price:undefined,offerType:'ADD_ON'})
+  ];
+  const offers=await readEpicOffers({now,fetcher:feeds([...unrelated,game()])});
+  assert.equal(offers.length,1);
+  assert.equal(offers[0].title,'Bread and Fred');
+});

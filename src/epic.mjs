@@ -37,6 +37,20 @@ function giveawayWindows(groups, now, upcoming) {
   return windows;
 }
 
+function currentlyFree(price, offerId) {
+  // Explicit contrary evidence is different from a missing or malformed quote.
+  if (price?.originalPrice === 0 ||
+      (typeof price?.currencyCode === 'string' && /^[A-Z]{3}$/.test(price.currencyCode) && price.currencyCode !== 'USD') ||
+      (Number.isSafeInteger(price?.discountPrice) && price.discountPrice > 0) ||
+      (Number.isSafeInteger(price?.voucherDiscount) && price.voucherDiscount > 0)) return false;
+  if (price?.currencyCode !== 'USD' || !Number.isSafeInteger(price.originalPrice) || price.originalPrice <= 0 ||
+      !Number.isSafeInteger(price.discountPrice) || price.discountPrice < 0 ||
+      (price.voucherDiscount !== undefined && (!Number.isSafeInteger(price.voucherDiscount) || price.voucherDiscount < 0))) {
+    throw new Error('Epic active giveaway price evidence unavailable for offer ' + offerId);
+  }
+  return price.discountPrice === 0;
+}
+
 export async function readEpicOffers({ now = new Date(), fetcher = fetch } = {}) {
   const response = await fetcher(promotionsURL, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error('Epic promotions returned HTTP ' + response.status);
@@ -49,14 +63,17 @@ export async function readEpicOffers({ now = new Date(), fetcher = fetch } = {})
     const price = offer?.price?.totalPrice;
     if (offer?.offerType !== 'BASE_GAME' || offer.status !== 'ACTIVE' || offer.isCodeRedemptionOnly !== false ||
         !offer.categories?.some(entry => entry.path === 'games/edition/base') ||
-        !offer.tags?.some(tag => desktopTags.has(tag.id)) || price?.currencyCode !== 'USD' ||
-        !Number.isSafeInteger(price.originalPrice) || price.originalPrice <= 0) continue;
+        !offer.tags?.some(tag => desktopTags.has(tag.id))) continue;
     const storeUrl = productPage(offer);
     if (!storeUrl || !offer.title?.trim() || !/^[a-z\d_-]{1,64}$/i.test(offer.namespace || '') ||
         !/^[a-z\d]{1,64}$/i.test(offer.id || '')) continue;
     const upcoming = giveawayWindows(offer.promotions?.upcomingPromotionalOffers, checked, true);
-    const active = price.discountPrice === 0 && !price.voucherDiscount
-      ? giveawayWindows(offer.promotions?.promotionalOffers, checked, false) : [];
+    const currentWindows = giveawayWindows(offer.promotions?.promotionalOffers, checked, false);
+    if (!currentWindows.length && !upcoming.length) continue;
+    const active = currentWindows.length && currentlyFree(price, offer.id) ? currentWindows : [];
+    // A future announcement does not require a free current price, but still
+    // needs evidence that this is a normally paid game on the US storefront.
+    if (price?.currencyCode !== 'USD' || !Number.isSafeInteger(price.originalPrice) || price.originalPrice <= 0) continue;
     for (const window of [...active, ...upcoming]) {
       const id = 'epic-' + offer.id.toLowerCase() + '-' + Date.parse(window.start);
       events.set(id, {

@@ -122,3 +122,51 @@ test('partial Steam refreshes persist successful app checks and withdrawals whil
   assert.deepEqual(recovered.catalog.events.map(event=>event.id),events.map(event=>event.id));
   assert.ok(recovered.catalog.events.every(event=>!event.unconfirmedAt && event.verifiedAt==='2026-12-03T14:00:00.000Z'));
 });
+
+test('missing Epic prices preserve previous evidence while an explicit paid price withdraws the giveaway',async()=>{
+  const now=new Date('2026-12-03T12:00:00Z');
+  const normalPrice={originalPrice:1499,discountPrice:0,voucherDiscount:0,currencyCode:'USD'};
+  let price={...normalPrice};
+  const fetcher=async url=>{
+    if(url.includes('gamerpower.com')) return new Response(null,{status:201});
+    if(url.includes('featuredcategories')) return Response.json({specials:{items:[]}});
+    if(url.includes('sections.gog.com')) return Response.json({config:{pageUrl:'/'},sections:[{sectionType:'HERO'}]});
+    if(url.includes('epicgames.com')) return Response.json({data:{Catalog:{searchStore:{elements:[{
+      title:'Price check',namespace:'product01',id:'offer01',offerType:'BASE_GAME',status:'ACTIVE',isCodeRedemptionOnly:false,
+      categories:[{path:'games/edition/base'}],tags:[{id:'9547'}],offerMappings:[{pageType:'productHome',pageSlug:'price-check'}],
+      price:{totalPrice:price},promotions:{promotionalOffers:[{promotionalOffers:[{
+        startDate:'2026-12-01T12:00:00Z',endDate:'2026-12-05T12:00:00Z',
+        discountSetting:{discountType:'PERCENTAGE',discountPercentage:0}
+      }]}]}
+    }]}}}});
+    throw new Error('Unexpected source');
+  };
+  const first=await refreshAllStores({catalog:{events:[]},now,fetcher});
+  assert.equal(first.ok,true);
+  const [offer]=first.catalog.events;
+  price=undefined;
+  const missing=await refreshAllStores({catalog:first.catalog,now:new Date(+now+3600000),fetcher});
+  assert.equal(missing.ok,false);
+  assert.equal(missing.catalog.stores.epic.ok,false);
+  assert.equal(missing.catalog.stores.epic.checkedAt,now.toISOString());
+  assert.match(missing.catalog.stores.epic.lastErrors[0],/price evidence unavailable/);
+  assert.deepEqual(missing.catalog.events,[offer]);
+  assert.equal(missing.catalog.events[0].unconfirmedAt,undefined);
+  assert.equal(missing.catalog.stores.gog.ok,true);
+  price={...normalPrice,discountPrice:1499};
+  const paidAt=new Date(+now+7200000);
+  const paid=await refreshAllStores({catalog:missing.catalog,now:paidAt,fetcher});
+  assert.equal(paid.ok,true);
+  assert.equal(paid.catalog.stores.epic.consecutiveFailures,0);
+  assert.equal(paid.catalog.events[0].unconfirmedAt,paidAt.toISOString());
+  assert.equal(paid.catalog.events[0].verifiedAt,offer.verifiedAt);
+  assert.doesNotMatch(renderHome(paid.catalog,paidAt,'https://dropweek.example'),/data-offer-action="claim"/);
+  price={...normalPrice};
+  const resumedAt=new Date(+now+10800000);
+  const resumed=await refreshAllStores({catalog:paid.catalog,now:resumedAt,fetcher});
+  assert.equal(resumed.ok,true);
+  assert.equal(resumed.catalog.events.length,1);
+  assert.equal(resumed.catalog.events[0].id,offer.id);
+  assert.equal(resumed.catalog.events[0].verifiedAt,resumedAt.toISOString());
+  assert.equal(resumed.catalog.events[0].unconfirmedAt,undefined);
+});

@@ -152,6 +152,21 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add helpful recovery pages for missing game links`
 
+## 2026-12-03 · 10 · Distinguish missing Epic price evidence from a withdrawn giveaway
+
+**Reproduced defect:** An otherwise eligible current Epic PC base-game giveaway with missing price fields was silently discarded. The merger treated the feed as a successful empty result, marked the earlier offer unconfirmed, and incorrectly reported a healthy source.
+
+**Changes:**
+
+- Treat missing or malformed necessary price evidence as a source failure when a qualifying current full-discount window exists.
+- Keep earlier evidence unchanged on that failure; do not invent a withdrawal or advance verification time. The existing 24-hour eligibility limit still applies.
+- Continue filtering explicit contrary evidence such as a positive current price, a zero regular price, a non-USD quote or a voucher requirement. Keep unrelated/expired/non-giveaway feed items from causing errors.
+- Preserve the distinction between future announcements and active offers that require a fresh free-price check.
+
+**Validation:** 16 Epic, catalogue and discovery tests passed; build and diff checks passed. A paired regression demonstrates that missing prices preserve earlier evidence, a confirmed paid price withdraws the offer, and a later confirmed free price restores the same campaign. A single read-only request to the official feed succeeded with two records: Bread and Fred (current, ending December 3 at 16:00 UTC) and Strange Antiquities (announced, ending December 10 at 16:00 UTC). No catalogue file or database was changed by the live check.
+
+**Commit message:** `Distinguish missing Epic price evidence from withdrawn offers`
+
 ## Next iteration candidates
 
 1. Audit current refresh and indexing behavior for reproducible gaps before expanding the interface.
