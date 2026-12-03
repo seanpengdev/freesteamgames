@@ -573,6 +573,24 @@ Actual Chrome exercised temporary overlapping keep and trial fixtures at **1440p
 
 **Commit message:** `Keep publisher evidence separate from verified Steam licenses`
 
+## 2026-12-04 · 32 · Make archived offers easier to open and read
+
+**Observed problems:** Actual Chrome keyboard navigation required **12 Tab stops for six archive rows** because the title and adjacent arrow linked to the same detail page. During the follow-up layout check, 200% root text at 768px also exposed an existing readability defect: the fixed image and date widths squeezed the game title into a nearly single-character column, with the first row reaching **913px tall**. A page-level overflow check alone had not detected this cramped inner layout.
+
+**Changes:**
+
+- Make each historical offer one native, full-row link containing its artwork, game heading, store, type and dates. Keep the existing article ID and search attributes, use an explicit accessible link name, and mark the arrow as decorative. The title, arrow and date area now share the same larger click target and one keyboard stop.
+- Highlight the title and arrow on row hover or keyboard focus. Preserve fragment targeting while allowing the stronger keyboard focus outline to take precedence.
+- Size archive row layouts against their own available width in text-relative units. Keep the desktop arrangement when it fits, use the established compact arrangement for narrower rows, and stack the artwork, title and dates when enlarged text leaves too little space. This also applies to the homepage's recently ended offers.
+
+**Validation:** All **244 existing tests**, the build and diff checks passed; no tests were added just to repeat the markup or styling. Actual Chrome checked archive and homepage journeys at **1440px, 768px, 390px and 320px**, including 100% and 200% root text. All six archive records now take **six Tab stops**, retain their distinct destination URLs and expose one named link per article in the accessibility tree. Enter, arrow/date-area clicks, detail → Back search restoration, zero results, clearing, and fragment/focus styling passed. No page errors, horizontal overflow or row children outside their bounds were found. At 768px/200%, the first row now measures approximately **229px** rather than 913px.
+
+Normal desktop/mobile and enlarged tablet/mobile screenshots were inspected with all game artwork loaded. An independent Chrome review also checked the longest title, semantic headings and dates, and fragment-to-keyboard focus at 768/390/320px. This is root-text enlargement testing, not a claim of a completed screen-reader or OS magnification audit. The final feed smoke check corrected a temporary harness URL from the nonexistent `/feed.xml` to the existing `/giveaways.xml`; the actual feed still has **two items** and the sitemap **16 URLs**. No product route change was required.
+
+**Scope:** Only rendering, styles and this log changed. Existing page URLs, catalogue evidence, filtering rules, database and remote settings remain unchanged. No push or deployment occurred.
+
+**Commit message:** `Simplify archive links and adapt rows to enlarged text`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

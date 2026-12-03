@@ -172,7 +172,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=accessible-navigation"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=archive-status" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=archive-row-link"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=archive-status" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -287,12 +287,12 @@ function historyRow(event, catalog) {
   const image = mediaURL(event.image);
   const path = escape(gamePath(event, catalog));
   const end = event.end || event.endDate;
-  return `<article class="history-row" id="offer-${escape(event.id)}" data-archive-row data-title="${escape(event.title)}">
+  return `<article class="history-entry" id="offer-${escape(event.id)}" data-archive-row data-title="${escape(event.title)}"><a class="history-row" href="${path}" aria-label="View ${escape(event.title)} offer history">
     <div class="history-art">${image ? `<img ${artworkSource(image,true)} alt="" loading="lazy">` : icon('archive')}</div>
-    <div class="history-game"><h3><a href="${path}">${escape(event.title)}</a></h3><span>${labelStore(event)} · ${giveType(event)}</span></div>
+    <div class="history-game"><h3>${escape(event.title)}</h3><span>${labelStore(event)} · ${giveType(event)}</span></div>
     <div class="history-dates">${asDate(event.start) ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Started'} ${localTime(event.start, true)}</span>` : ''}
     ${asDate(end) ? `<span>Ended ${localTime(end, true)}</span>` : ''}</div>
-    <a class="history-source" href="${path}" aria-label="View ${escape(event.title)} offer history">${icon('arrow')}</a></article>`;
+    <span class="history-source" aria-hidden="true">${icon('arrow')}</span></a></article>`;
 }
 
 function statusList(events, catalog, heading, kind, reveals = []) {
