@@ -591,6 +591,18 @@ Normal desktop/mobile and enlarged tablet/mobile screenshots were inspected with
 
 **Commit message:** `Simplify archive links and adapt rows to enlarged text`
 
+## 2026-12-04 · 33 · Give ended-game visitors a direct route to offer history
+
+**Finding:** An independent audit checked all 16 rendered pages, including HTTPS metadata output. Titles, descriptions and VideoGame summaries matched the current offer states. It also found a mismatch between an ended page's promise and its navigation: six ended detail titles explicitly offer **Offer History**, but the hero only linked back to current giveaways. At 390×844, Bread and Fred's history began about 2432px down the page and Asleep's about 2581px; alternative games appeared much earlier. Readers looking up a past promotion had no direct route to its dates and official evidence.
+
+**Change:** Add **View offer history** beside the ended state, before the existing current-giveaways link. Use a native same-page fragment pointing to the history heading. Make that heading a programmatic focus target and label its section, so keyboard activation moves focus as well as the viewport. Apply the shortcut to ended offers and unverified announcements whose window has ended. Keep active claim actions, the existing page order and permanent game URLs.
+
+**Validation:** All **244 existing tests**, the build and diff checks passed. Actual Chrome completed all six real ended detail journeys at **1440px, 768px, 390px and 320px**: **24 journeys**. Each shortcut reached the named, visibly focused heading with the official source visible; Tab continued into the history links. Native Back restored the URL and previous scroll position. Four active-page controls retained their claim button without the new ended-state shortcut. HTTPS canonical checks retained the original game URL without the fragment. Desktop/mobile hero and destination screenshots were inspected, with no horizontal overflow or page errors; analytics were blocked. No custom Back-focus restoration was introduced.
+
+**Scope:** Rendering and this log only; no catalogue, source check, database, stylesheet, public route or remote setting changed. No push or deployment occurred. The audit also identified a separate activity-specific clarification for Arkheron's Friend Pass; that remains a candidate for an independently sourced follow-up, rather than changing its evergreen game synopsis.
+
+**Commit message:** `Link ended game pages directly to offer history`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

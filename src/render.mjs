@@ -521,13 +521,13 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art"><img ${artworkSource(image)} alt="" fetchpriority="high"></div>` : ''}
       <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
-        `<div class="availability">${statusCopy}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div>`}</div></div>
+        `<div class="availability">${statusCopy}<div class="actions">${state === 'ended' || state === 'announcement-ended' ? `<a class="detail-link" href="#offer-history">View offer history ${icon('archive')}</a>` : ''}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div></div>`}</div></div>
     ${claimGuides(live)}
     ${live.some(event => event.category === 'keep') ? '' : currentAlternatives(catalog,now,slug,store)}
     ${summary || facts ? `<section class="about-game"><h2>About ${name}</h2>${summary ? `<p>${summary}</p>` : ''}${facts}</section>` : ''}
     ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
     ${playerReviews(events,catalog,now)}
-    <section class="offer-section timeline"><h2>Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
+    <section class="offer-section timeline" aria-labelledby="offer-history"><h2 id="offer-history" tabindex="-1">Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);
   const canonical = siteURL(path, origin);
   let structured = null;
