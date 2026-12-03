@@ -747,6 +747,18 @@ Actual Chrome exercised the unavailable page and native keyboard retry at **1440
 
 **Commit message:** `Return retryable responses when catalogue storage is unavailable`
 
+## 2026-12-04 · 42 · Give ordinary giveaway cards useful game-selection context
+
+**Finding and comparison:** The first homepage game had an audience/gameplay recommendation, but the second current keep and the alternatives on game details showed only title and offer terms. [GamerPower's homepage](https://www.gamerpower.com/), read successfully at **2026-12-03 20:16:38 UTC**, includes short gameplay descriptions alongside its offer types and deadlines. The useful gap here was selection context, not another set of store/eligibility badges. GG.deals returned 403 to the ordinary read and was not pursued or used as necessary evidence.
+
+**Change:** Reuse each game's existing reviewed editorial recommendation on ordinary current-keep cards as well as the featured card. Keep the established three-line preview, claim-first ordering and full-detail link. Unreviewed secondary cards remain without a recommendation instead of acquiring the featured card's raw store-description/generic-audience fallback. The complete recommendation stays available on the game's detail page; no sentence-splitting rule or extra metadata field was introduced.
+
+**Validation:** All **274 existing tests**, the build and diff checks passed. Actual Chrome checked the homepage, an ended game and a current trial's alternative cards at **1440px, 768px, 390px and 320px**, with normal and 200% root text: **12 journeys and 48 card layouts**. Recommendations stayed within their cards, detail links remained below the previews with visible focus, native keyboard navigation reached the correct full description, and artwork loaded without page errors or horizontal overflow. Desktop/mobile card screenshots were inspected. An isolated unreviewed-game rendering omitted both its raw synopsis and generic audience fallback from the ordinary card. No persistent test was added for this presentation change.
+
+**Scope:** One rendering condition and this log only. Existing wording, page design, offer classification, source observations, catalogue/database, and remote state are unchanged. This gives visitors more information to compare; no conversion or search-ranking improvement has been measured.
+
+**Commit message:** `Show reviewed game recommendations on ordinary giveaway cards`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

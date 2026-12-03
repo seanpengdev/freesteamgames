@@ -280,7 +280,7 @@ function gameCard(events, catalog, now, featured) {
   const first = events[0];
   const path = escape(gamePath(first, catalog));
   const image = (featured && mediaURL(first.hero)) || mediaURL(first.image);
-  const summary = featured && recommendationFor(first);
+  const summary = featured ? recommendationFor(first) : curatedRecommendationFor(first);
   const heading = featured ? 'h2' : 'h3';
   return `<article class="game-card${featured ? ' featured-offer' : ''}">
     ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}"><img ${artworkSource(image)} alt="" ${featured ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : ''}
