@@ -252,7 +252,6 @@ footer{border-top:1px solid var(--line);background:#101217}
 }
 @media(max-width:360px){
   .site-nav nav a .icon{display:none}
-  .featured-offer .game-copy{grid-row:1}.featured-offer .game-art{grid-row:2}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media(prefers-contrast:more){:root{--dim:#c7ccd4;--muted:#dde1e6;--line:#747b87}}

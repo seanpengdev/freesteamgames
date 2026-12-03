@@ -204,6 +204,16 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add audited local reviews for off-feed Epic giveaways`
 
+## 2026-12-03 · 13 · Keep keyboard and visual order aligned on narrow screens
+
+**Reproduced problem:** At 320px, a mobile-only CSS override put the featured game's title and actions above its artwork while the image link still came first in the document. Tabbing from RSS entered the lower image and scrolled down, then the next Tab jumped back up to the title by roughly 385px.
+
+**Change:** Remove the narrow-screen grid-row reversal and update the stylesheet version. Keep the same artwork, controls and overall design while matching visual and document order.
+
+**Validation:** A real 320 × 640 Chrome keyboard pass used the updated stylesheet: image → title → Claim → details progressed down the page without reversing scroll. No horizontal overflow or clipped focus indicators were found. The broader read-only audit also confirmed the skip link, useful link labels, long-title wrapping, and working non-JavaScript navigation/claim links. The check blocked analytics signals and made no database changes.
+
+**Commit message:** `Keep narrow-screen giveaway focus order consistent`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.
