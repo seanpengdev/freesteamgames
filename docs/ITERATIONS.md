@@ -487,6 +487,29 @@ Actual Chrome checks passed at **1440px, 768px, 390px and 320px**: all seven fac
 
 **Commit message:** `Enrich the Asleep giveaway archive with official game details`
 
+## 2026-12-04 · 28 · Keep navigation and archive search usable with assistive settings
+
+**Reproduced problems:**
+
+1. In actual Chrome with the root text size doubled, the non-wrapping header expanded the page to **668px at a 390px viewport**, **584px at 320px**, and **787px at 768px**. The same problem affected the homepage, archive, game detail and Steam page. The navigation links extended beyond the screen.
+2. An independent Chrome accessibility-tree inspection found that filtering the archive from six rows to one exposed only the number `1` in an unnamed live region. A zero-result search exposed both the bare `0` and a separate status region for the empty-state message. This established incomplete/duplicated status semantics, not an observed screen-reader speech transcript.
+
+**Changes:**
+
+- Allow the header and its navigation to wrap according to available space. Use a minimum height instead of a fixed height, retain minimum link targets, and keep the normal desktop/mobile header heights and visual design unchanged. No links, labels or focus targets are hidden to make the layout fit.
+- Replace the separate count/empty live regions with one persistent, visually hidden, atomic status region. Report complete sentences for matched offers, no results and a cleared search. Keep the visible badge and empty state, preserve focus in the search field, and avoid rewriting the status when its message is unchanged.
+- Update the stylesheet and script cache keys. Existing archive filtering, history restoration, URL behavior and analytics privacy remain intact.
+
+**Implementation references:** W3C's [text-resizing explanation](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) describes retaining content and controls when users enlarge text. Its [status-message guidance](https://www.w3.org/WAI/WCAG21/Understanding/status-messages.html) distinguishes a search-result status from the result list itself. These guided the narrow fixes; this round does not claim a full WCAG conformance audit.
+
+**Validation:** All **224 existing tests**, the build and diff checks passed. No tests were added merely to repeat the new wording or CSS. Actual Chrome covered four representative pages at **1440px, 768px, 390px and 320px**, each at **100%, 150% and 200% root text size**: **48 layout cases**, with no horizontal overflow or controls clipped by an ancestor. Normal header heights remained **75px desktop/tablet and 61px mobile**, including the border. Desktop/mobile screenshots, enlarged navigation and a narrow enlarged game detail were inspected; final normal-size screenshots waited for the real game artwork to load successfully.
+
+Four search journeys verified filtering, zero results, clearing and detail → Back restoration. The accessibility tree had exactly one polite, atomic status region with a complete message; a search edit retaining the same match count caused no redundant status mutation. No page errors occurred, and analytics were blocked. An independent browser review also confirmed the search semantics and 200% text layout at 390px/768px. Screen-reader audio and OS-level magnification were not tested.
+
+**Scope:** No catalogue, verification timestamp, database, external service or deployment setting changed. No push or deployment occurred.
+
+**Commit message:** `Improve enlarged-text navigation and archive search announcements`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

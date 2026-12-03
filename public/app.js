@@ -28,6 +28,12 @@
     const matches = rows.filter(item => !item.hidden).length;
     document.querySelector('[data-no-results]').hidden = matches > 0;
     document.querySelector('[data-archive-count]').textContent = matches;
+    const status = document.querySelector('[data-archive-status]');
+    const message = query ? (matches ? `${matches} ended ${matches === 1 ? 'offer matches' : 'offers match'} your search.`
+      : 'No archived games match your search.') : `${matches} ended ${matches === 1 ? 'offer' : 'offers'} shown.`;
+    // Keep one complete announcement, and avoid repeating it while the count
+    // is unchanged or a history-restoration pass reapplies the same filter.
+    if (status && status.textContent !== message) status.textContent = message;
   }
   function restoreArchiveSearch() {
     try {
