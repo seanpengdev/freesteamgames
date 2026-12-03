@@ -46,8 +46,19 @@ function mediaURL(value) {
   return '';
 }
 
-function safeMedia(value) {
-  return escape(mediaURL(value));
+function artworkSource(value, thumbnail = false) {
+  const url = mediaURL(value);
+  // These size variants are published in GOG's official product-page picture.
+  // Limit rewriting to original content-hash covers on that exact CDN host.
+  const cover = /^https:\/\/images\.gog-statics\.com\/([a-f0-9]{64})\.(?:png|jpg)$/.exec(url);
+  if (!cover) return `src="${escape(url)}"`;
+  const variant = width => `https://images.gog-statics.com/${cover[1]}_product_card_v2_mobile_slider_${width}.jpg`;
+  const sizes = thumbnail ? '(max-width: 680px) 61px, 96px' :
+    '(max-width: 680px) calc(100vw - 2rem), (max-width: 920px) 40vw, (max-width: 1395px) 43vw, 600px';
+  // Tall desktop cards crop with object-fit:cover: their source needs more
+  // pixels than the visible column width alone. Keep full cards at least 855px.
+  const widths = thumbnail ? [450,639,855,1710] : [855,1710];
+  return `src="${variant(thumbnail ? 450 : 855)}" srcset="${widths.map(width => variant(width) + ' ' + width + 'w').join(', ')}" sizes="${sizes}"`;
 }
 
 function siteURL(path, origin) {
@@ -238,11 +249,11 @@ function claimGuides(events) {
 function gameCard(events, catalog, now, featured) {
   const first = events[0];
   const path = escape(gamePath(first, catalog));
-  const image = (featured && safeMedia(first.hero)) || safeMedia(first.image);
+  const image = (featured && mediaURL(first.hero)) || mediaURL(first.image);
   const summary = featured && recommendationFor(first);
   const heading = featured ? 'h2' : 'h3';
   return `<article class="game-card${featured ? ' featured-offer' : ''}">
-    ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}"><img src="${image}" alt="" ${featured ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : ''}
+    ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}"><img ${artworkSource(image)} alt="" ${featured ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : ''}
     <div class="game-copy"><${heading}><a href="${path}">${escape(first.title)}</a></${heading}>
     ${events.map(event => activeOffer(event, now)).join('')}
     ${summary ? `<p class="game-summary">${escape(summary)}</p>` : ''}
@@ -250,11 +261,11 @@ function gameCard(events, catalog, now, featured) {
 }
 
 function historyRow(event, catalog) {
-  const image = safeMedia(event.image);
+  const image = mediaURL(event.image);
   const path = escape(gamePath(event, catalog));
   const end = event.end || event.endDate;
   return `<article class="history-row" id="offer-${escape(event.id)}" data-archive-row data-title="${escape(event.title)}">
-    <div class="history-art">${image ? `<img src="${image}" alt="" loading="lazy">` : icon('archive')}</div>
+    <div class="history-art">${image ? `<img ${artworkSource(image,true)} alt="" loading="lazy">` : icon('archive')}</div>
     <div class="history-game"><h3><a href="${path}">${escape(event.title)}</a></h3><span>${labelStore(event)} · ${giveType(event)}</span></div>
     <div class="history-dates">${asDate(event.start) ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Started'} ${localTime(event.start, true)}</span>` : ''}
     ${asDate(end) ? `<span>Ended ${localTime(end, true)}</span>` : ''}</div>
@@ -443,7 +454,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const completed = events.filter(event => ['ended','announcement-ended'].includes(displayState(event, now))).sort(newestEnd);
   const record = live[0] || upcoming[0] || pending[0] || completed[0] || events[0];
   const artwork = mediaURL(record.hero) || mediaURL(record.image);
-  const image = escape(artwork);
+  const image = artwork;
   const synopsis = gameSummaryFor(record);
   const summary = escape(synopsis);
   const facts = versionFacts([record,...events],now);
@@ -460,7 +471,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
   const { title, description } = gameMetadata(record, now);
   const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${storePath(store)}">${labelStore(record)}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
-    <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art"><img src="${image}" alt="" fetchpriority="high"></div>` : ''}
+    <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art"><img ${artworkSource(image)} alt="" fetchpriority="high"></div>` : ''}
       <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
         `<div class="availability">${statusCopy}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div>`}</div></div>

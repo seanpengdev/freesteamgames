@@ -40,6 +40,8 @@ Facts carry their own `observedAt` date, distinct from offer verification. An Ep
 
 Evergreen descriptions explain the game rather than repeat time-limited access instructions. Active publisher-verified trials link to their official instructions beside the play action; those actions disappear when the precise deadline passes. Historical source links remain available in offer history.
 
+GOG covers with the standard original content-hash URL use the JPEG size variants published on GOG's official product pages. Cards and detail artwork select 855px or 1710px sources; history thumbnails can use smaller variants. The minimum card resolution accommodates `object-fit: cover` in tall desktop layouts. Other validated image URLs pass through unchanged, and the catalogue and sharing metadata retain the original artwork source. Featured/detail images keep high loading priority; other cards and history images remain lazy-loaded.
+
 ## Anonymous engagement counts
 
 The browser sends bounded first-party signals for tracker, archive, and game page views, and for official-store link clicks. Signals include only the known page path and, for a click, its offer ID. The server resolves store/game identity from the catalogue, including clicks from an expired game page to a different recommended game. Query strings, referrers, IP addresses, user agents, cookies, and visitor identifiers are not stored by this counter. DNT and Global Privacy Control are respected on both client and server.

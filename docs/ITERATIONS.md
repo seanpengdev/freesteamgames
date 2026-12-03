@@ -251,6 +251,24 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Refresh verified giveaways after the Epic weekly rotation`
 
+## 2026-12-04 · 16 · Reduce GOG cover downloads with official responsive images
+
+**Measured problem:** Overclocked's original 1600 × 740 PNG downloaded **1,621,948 bytes**, including on a 390px phone where the featured image is only about 356px wide. A cold Chrome check at DPR 2, 150ms latency and 200KiB/s measured approximately 10.17s LCP on the homepage and 8.88s on its detail page; text appeared much earlier. Existing image space reservation worked, and the roughly 59KB of local fonts did not justify a separate change.
+
+**Sources checked:** The [official GOG product page](https://www.gog.com/en/game/overclocked_a_history_of_violence) publishes JPEG picture variants for the same cover hash. The actual 450, 639, 855 and 1710 URLs all returned 200, with decoded dimensions matching their width descriptors. Their bodies measured 16,842, 29,950, **49,300** and **93,116** bytes respectively. GOG API logo images were also checked, but their 100px/200px widths were unsuitable for large cards. [MDN's image reference](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img) informed the `srcset`/`sizes` implementation.
+
+**Changes:**
+
+- Use GOG's official size variants for original 64-character cover hashes on the exact supported CDN host. Apply this to home/related cards, detail artwork and history thumbnails; retain other validated URLs as supplied.
+- Give full cards 855px/1710px choices and thumbnails the smaller choices. Desktop visual inspection showed that `object-fit: cover` can enlarge a source beyond the visible column width, so full cards retain an 855px minimum to prevent a soft image.
+- Preserve image priority, lazy loading, existing layout, catalogue provenance and original sharing metadata. The change works with existing stored catalogue rows and does not need a source refresh or local image copies.
+
+**Validation:** All 136 tests passed; build and diff checks passed. Rebuilt Chrome checks covered 390px at DPR 1/2/3 and 1440px at DPR 1/2. Browsers selected 855px or 1710px correctly, made one cover request per page, and never downloaded the original PNG for visible artwork. A browser-only archive fixture selected the 450px thumbnail. Final cold DPR 2 throttled samples measured about 1.54s homepage LCP and 1.20s detail LCP, with CLS below 0.01 and no page errors or horizontal overflow. Desktop/mobile artwork screenshots were inspected. At phone DPR 2 the cover payload fell by about **97%**. Timing results are local controlled samples, not production field metrics or a guaranteed speed for every visitor.
+
+**Cache audit:** Dynamic content and feeds already use `no-store`, and known offer/verification boundaries refresh an open visit. No cache change was needed in this round. Browser checks blocked analytics and did not change the database.
+
+**Commit message:** `Serve responsive GOG covers from official image variants`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.
