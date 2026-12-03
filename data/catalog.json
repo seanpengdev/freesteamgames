@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T10:09:42.665Z",
+  "checkedAt": "2026-12-03T13:14:48.829Z",
   "events": [
     {
       "id": "fallout-76-2026-12",
@@ -12,13 +12,16 @@
       "summary": "Leave Vault 76 and explore the Appalachian wasteland, alone or with other survivors.",
       "sourceUrl": "https://fallout.bethesda.net/en-US/freeplay",
       "storeUrl": "https://store.steampowered.com/app/1151340/?cc=us",
-      "verifiedAt": "2026-12-03T10:09:42.665Z",
+      "verifiedAt": "2026-12-03T13:14:48.829Z",
       "image": "/media/fallout-76.webp",
       "region": "US",
       "hero": "/media/fallout-76-hero.webp",
       "categories": [
         "Online Co-op"
-      ]
+      ],
+      "gameSlug": "fallout-76",
+      "store": "steam",
+      "productId": "1151340"
     },
     {
       "id": "arkheron-2026-12",
@@ -36,7 +39,10 @@
       "region": "US",
       "endDate": "2026-12-20",
       "verificationMethod": "publisher",
-      "steamAnnouncementUrl": "https://store.steampowered.com/news/app/3333850/view/699909037811040757"
+      "steamAnnouncementUrl": "https://store.steampowered.com/news/app/3333850/view/699909037811040757",
+      "gameSlug": "arkheron",
+      "store": "steam",
+      "productId": "3333850"
     },
     {
       "id": "mistfall-hunter-2026-11",
@@ -51,7 +57,10 @@
       "storeUrl": "https://store.steampowered.com/app/3282300/?cc=us",
       "verifiedAt": "2026-12-03T08:27:08Z",
       "image": "/media/mistfall-hunter.webp",
-      "region": "US"
+      "region": "US",
+      "gameSlug": "mistfall-hunter",
+      "store": "steam",
+      "productId": "3282300"
     },
     {
       "id": "il-2-sturmovik-2026-11",
@@ -66,7 +75,10 @@
       "storeUrl": "https://store.steampowered.com/app/307960/?cc=us",
       "verifiedAt": "2026-12-03T08:27:08Z",
       "image": "/media/il-2-sturmovik.webp",
-      "region": "US"
+      "region": "US",
+      "gameSlug": "il-2-sturmovik-battle-of-stalingrad",
+      "store": "steam",
+      "productId": "307960"
     },
     {
       "id": "age-of-wonders-4-2026-11",
@@ -81,7 +93,10 @@
       "storeUrl": "https://store.steampowered.com/app/1669000/?cc=us",
       "verifiedAt": "2026-12-03T08:27:11Z",
       "image": "/media/age-of-wonders-4.webp",
-      "region": "US"
+      "region": "US",
+      "gameSlug": "age-of-wonders-4",
+      "store": "steam",
+      "productId": "1669000"
     },
     {
       "id": "payday-3-2026-11",
@@ -96,7 +111,10 @@
       "storeUrl": "https://store.steampowered.com/app/1272080/?cc=us",
       "verifiedAt": "2026-12-03T08:27:11Z",
       "image": "/media/payday-3.webp",
-      "region": "US"
+      "region": "US",
+      "gameSlug": "payday-3",
+      "store": "steam",
+      "productId": "1272080"
     },
     {
       "id": "asleep-act-1-2026-10",
@@ -111,7 +129,83 @@
       "storeUrl": "https://store.steampowered.com/app/1583850/?cc=us",
       "verifiedAt": "2026-12-03T08:27:11Z",
       "image": "/media/asleep-act-1.webp",
-      "region": "US"
+      "region": "US",
+      "gameSlug": "asleep-act-1",
+      "store": "steam",
+      "productId": "1583850"
+    },
+    {
+      "id": "epic-f0a333114190492c84a9decd2bb43875-1795708800000",
+      "store": "epic",
+      "productId": "7e95faaa77054b80828dd7d64bbeb4ff",
+      "title": "Bread and Fred",
+      "category": "keep",
+      "start": "2026-11-26T16:00:00.000Z",
+      "end": "2026-12-03T16:00:00.000Z",
+      "region": "US",
+      "verifiedAt": "2026-12-03T13:14:48.829Z",
+      "storeUrl": "https://store.epicgames.com/en-US/p/bread-and-fred-1db362",
+      "sourceUrl": "https://store.epicgames.com/en-US/p/bread-and-fred-1db362",
+      "originalPrice": "$14.99",
+      "summary": "Grab your best bud for help in this new co-op challenge to help two adorable penguins, Bread and Fred, reach the top of the snowy summit. Time your jumps, cling to walls and swing across gaps to see how far you can make it before you tumble all the way back down the mountain.",
+      "image": "https://cdn1.epicgames.com/spt-assets/545b4dd8bb364c12b719268198a93ef3/bread-and-fred-3jnwn.jpg?resize=1&w=960",
+      "gameSlug": "bread-and-fred"
+    },
+    {
+      "id": "epic-72bd05148adb4e2cacb8b2efaa4c0297-1796313600000",
+      "store": "epic",
+      "productId": "ca2e8ee2cacc4b69abd275a50422b010",
+      "title": "Strange Antiquities",
+      "category": "keep",
+      "start": "2026-12-03T16:00:00.000Z",
+      "end": "2026-12-10T16:00:00.000Z",
+      "announcedOnly": true,
+      "region": "US",
+      "verifiedAt": "2026-12-03T13:14:48.829Z",
+      "storeUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
+      "sourceUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
+      "originalPrice": "$17.99",
+      "summary": "Strange Antiquities is a game set in Undermere, where you explore occult artifacts and solve dark mysteries. As an apprentice thaumaturge, you'll identify magical items and help townsfolk. A sequel to Strange Horticulture, it blends exploration to uncover strange secrets.",
+      "image": "https://cdn1.epicgames.com/spt-assets/d0e3b7c3690c485ca7a435d298262ab2/strange-antiquities-1kl5s.png?resize=1&w=960",
+      "gameSlug": "strange-antiquities"
+    },
+    {
+      "id": "gog-1438770870-5fc1d634-cb15-4288-a390-3d4da7d981b6",
+      "store": "gog",
+      "productId": "1438770870",
+      "category": "keep",
+      "title": "Overclocked: A History of Violence",
+      "region": "US",
+      "start": "2026-12-03T13:08:45.289Z",
+      "startEvidence": "first-verified",
+      "end": "2026-12-05T14:00:59.000Z",
+      "verifiedAt": "2026-12-03T13:14:48.829Z",
+      "storeUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
+      "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
+      "originalPrice": "$14.99",
+      "genre": "Adventure",
+      "summary": "Set against the backdrop of a catastrophic thunderstorm raging over New York City, Overclocked explores an archetypical, yet actual condition of mankind: violence.",
+      "image": "https://images.gog-statics.com/fb019256dc5372861f1a97ade5637c6b894418f9f8bc5edcee22400d5ee55d24.png",
+      "claimInstructions": "Sign in to GOG and select Add to library on the giveaway banner. Review GOG’s marketing email consent at the button.",
+      "claimUrl": "https://www.gog.com/en/#giveaway",
+      "gameSlug": "overclocked-a-history-of-violence"
     }
-  ]
+  ],
+  "stores": {
+    "steam": {
+      "ok": true,
+      "checkedAt": "2026-12-03T13:14:48.829Z",
+      "attemptedAt": "2026-12-03T13:14:48.829Z"
+    },
+    "epic": {
+      "ok": true,
+      "checkedAt": "2026-12-03T13:14:48.829Z",
+      "attemptedAt": "2026-12-03T13:14:48.829Z"
+    },
+    "gog": {
+      "ok": true,
+      "checkedAt": "2026-12-03T13:14:48.829Z",
+      "attemptedAt": "2026-12-03T13:14:48.829Z"
+    }
+  }
 }

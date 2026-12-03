@@ -1,3 +1,5 @@
+import { claimUrl, STORE_NAMES, storeOf } from './games.mjs';
+
 const pacificDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit'
 });
@@ -42,9 +44,11 @@ export function statusOf(event, now = new Date()) {
 
   const startDay = dateOnly(event.start);
   const startsAt = instant(event.start);
+  if (event.unconfirmedAt) return 'unconfirmed';
   if ((startDay && today < startDay) || (Number.isFinite(startsAt) && time < startsAt)) return 'upcoming';
   if (event.start && !startDay && !Number.isFinite(startsAt)) return 'unconfirmed';
-  if (event.unconfirmedAt) return 'unconfirmed';
+  // Recheck the live price before advertising a previously announced promotion.
+  if (event.announcedOnly) return 'unconfirmed';
   if (Number.isFinite(endsAt) || endDay) return 'active';
 
   return recentlyVerified(event, now) ? 'active' : 'unconfirmed';
@@ -81,20 +85,21 @@ export function calendarFor(event) {
   const endDay = dateOnly(event.endDate) || dateOnly(event.end);
   if (!timed && !endDay) return null;
   const verified = instant(event.verifiedAt);
-  const label = event.category === 'keep' ? 'Steam claim deadline' : 'Steam trial ends';
+  const store = STORE_NAMES[storeOf(event)];
+  if (!store) return null;
+  const label = store + (event.category === 'keep' ? ' claim deadline' : ' trial ends');
   const title = label + ' — ' + event.title;
   const description = timed ? title : title + '. The publisher announced the date only.';
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dropweek//Steam Deadlines//EN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dropweek//Game Deadlines//EN',
     'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:' + calendarText(event.id) + '@dropweek',
     'DTSTAMP:' + calendarUTC(Number.isFinite(verified) ? verified : Date.now()),
     timed ? 'DTSTART:' + calendarUTC(endsAt) : 'DTSTART;VALUE=DATE:' + endDay.replace(/-/g, ''),
     'SUMMARY:' + calendarText(title), 'DESCRIPTION:' + calendarText(description), 'TRANSP:TRANSPARENT'
   ];
   // RFC 5545 implicitly makes a date-only event one day, and a timed event a point in time.
-  if (/^https:\/\/store\.steampowered\.com\/app\/\d+(?:[/?#]|$)/i.test(event.storeUrl)) {
-    lines.push('URL:' + new URL(event.storeUrl).href);
-  }
+  const url = claimUrl(event);
+  if (url) lines.push('URL:' + url);
   if (timed) {
     lines.push('BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + calendarText(title), 'END:VALARM');
   }

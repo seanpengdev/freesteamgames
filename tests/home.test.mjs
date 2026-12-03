@@ -1,107 +1,118 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderHome } from '../src/render.mjs';
+import { renderHome, renderGame, renderArchive } from '../src/render.mjs';
+import { gameSlug } from '../src/games.mjs';
 
 const now = new Date('2026-12-03T12:00:00Z');
-const fresh = now.toISOString();
+const stamp = now.toISOString();
+const origin = 'https://dropweek.example';
+const storeChecks = Object.fromEntries(['steam', 'epic', 'gog'].map(id => [id, {ok: true, checkedAt: stamp}]));
 
-function offer(id, category, end, extra = {}) {
-  return {
-    id, title: id, category, end,
-    start: '2026-12-01', verifiedAt: fresh, region: 'US',
-    sourceUrl: 'https://store.steampowered.com/app/123/',
-    storeUrl: 'https://store.steampowered.com/app/123/',
-    ...extra
-  };
+function offer(id, store, extra = {}) {
+  const urls = {steam:'https://store.steampowered.com/app/123/', epic:'https://store.epicgames.com/en-US/p/' + id, gog:'https://www.gog.com/en/game/' + id};
+  return { id, productId:id, title:id, category:'keep', store, start:'2026-12-02T12:00:00Z',
+    end:'2026-12-07T12:00:00Z', verifiedAt:stamp, storeUrl:urls[store], sourceUrl:urls[store], region:'US', ...extra };
 }
+const catalog = (events, extras = {}) => ({events,stores:storeChecks,checkedAt:stamp,...extras});
 
-function home(events, extra = {}) {
-  return renderHome({ events, checkedAt: fresh, ...extra }, now);
-}
-
-function activeIds(html) {
-  return [...html.matchAll(/data-event-id="([^"]+)"/g)].map(match => match[1]);
-}
-
-test('a publisher trial awaiting revalidation keeps its announced end and official access instructions', () => {
-  const event = offer('friend-pass', 'trial', null, { endDate: '2026-12-20',
-    verifiedAt: '2026-12-01T10:00:00Z', verificationMethod: 'publisher', sourceUrl: 'https://publisher.example/friend-pass' });
-  const html = home([event]);
-  assert.match(html, /href="https:\/\/publisher.example\/friend-pass">Publisher’s trial instructions/);
-  assert.match(html, /Publisher listed this trial through <time datetime="2026-12-20"/);
-  assert.doesNotMatch(html, /data-steam="play"/);
+test('three-store home orders verified base games by the first cutoff and links to the store and the fixed page', () => {
+  const first = offer('short', 'epic', { end:'2026-12-03T17:00:00Z', originalPrice:'$9.99' });
+  const trial = offer('trial', 'steam', {category:'trial'});
+  const last = offer('long', 'gog', { end:'2026-12-12T17:00:00Z', claimInstructions:'Claim via the GOG giveaway banner.' });
+  const other = offer('other', 'steam');
+  const html = renderHome(catalog([last, trial, other, first]),now,origin);
+  assert.deepEqual([...html.matchAll(/data-event-id="([^"]+)"/g)].map(x=>x[1]), ['short','other','long']);
+  assert.match(html, /<h1>Free games <em>to keep\.<\/em><\/h1>/);
+  assert.match(html, /<s>\$9\.99<\/s>/);
+  assert.match(html, /href="https:\/\/store.epicgames.com\/en-US\/p\/short" data-offer-action="claim"/);
+  assert.match(html, /href="\/calendar\/short\.ics"/);
+  assert.match(html, /href="\/game\/short\/"/);
+  assert.match(html, /Claim via the GOG giveaway banner/);
+  assert.doesNotMatch(html, /data-offer-action="play"/);
 });
 
-test('the first giveaway can be claimed immediately, with remaining giveaways ahead of trials', () => {
-  const trial = offer('trial', 'trial', '2026-12-03T14:00:00Z');
-  const nearby = offer('closing-soon', 'keep', '2026-12-04T10:00:00Z');
-  const later = offer('closing-later', 'keep', '2026-12-08T10:00:00Z');
-  const open = offer('unknown-deadline', 'keep', null);
-  const html = home([trial, open, later, nearby]);
-
-  assert.deepEqual(activeIds(html), ['closing-soon', 'closing-later', 'unknown-deadline', 'trial']);
-  const featured = html.slice(html.indexOf('data-event-id="closing-soon"'), html.indexOf('data-event-id="closing-later"'));
-  assert.match(featured, /Keep forever/i);
-  assert.match(featured, /Claim by/i);
-  assert.match(featured, /data-local[^>]*datetime="2026-12-04T10:00:00.000Z"/);
-  assert.match(featured, /data-steam="claim"/);
-  assert.match(featured, /href="\/calendar\/closing-soon\.ics"/);
-  assert.doesNotMatch(html, /href="\/calendar\/(?:trial|unknown-deadline)\.ics"/);
+test('store pages with no offers provide cross-store navigation, store feeds and a useful recent history', () => {
+  const archived = offer('old', 'steam', {end:'2026-12-01T12:00:00Z'});
+  const otherStore = offer('not-visible', 'epic');
+  const html = renderHome(catalog([otherStore,archived]),now,origin,'steam');
+  assert.match(html, /No verified Steam giveaways to claim right now/);
+  assert.match(html, /href="\/steam\/" aria-current="page"/);
+  assert.match(html, /href="\/epic\/"/);
+  assert.match(html, /href="\/giveaways.xml\?store=steam"/);
+  assert.match(html, /href="\/game\/old\/"/);
+  assert.match(html, /rel="canonical" href="https:\/\/dropweek.example\/steam\/"/);
+  assert.doesNotMatch(html, /not-visible|data-offer-action/);
 });
 
-test('a verified giveaway gap is visible before a live trial', () => {
-  const trial = offer('weekend-trial', 'trial', null, { endDate: '2026-12-07' });
-  const html = home([trial]);
-  const message = html.indexOf('No verified Steam giveaways to claim right now.');
-  assert.ok(message >= 0 && message < html.indexOf('data-event-id="weekend-trial"'));
-  assert.deepEqual(activeIds(html), ['weekend-trial']);
-  assert.match(html, /Play until/i);
-  assert.match(html, /data-steam="play"/);
-  assert.doesNotMatch(html, /data-steam="claim"|data-countdown=/);
-
-  const failed = home([trial], { refreshFailed: true });
-  assert.match(failed, /awaiting a fresh check/i);
-  assert.doesNotMatch(failed, /No verified Steam giveaways to claim right now/);
-  assert.deepEqual(activeIds(failed), ['weekend-trial']);
+test('fresh active records stay available when other stores fail and unknown status never claims a verified zero', () => {
+  const active = offer('fresh','epic');
+  const stale = offer('stale','gog',{verifiedAt:'2026-12-01T12:00:00Z'});
+  const data = catalog([active,stale], {stores:{...storeChecks,gog:{...storeChecks.gog,ok:false}}});
+  const home = renderHome(data,now,origin);
+  assert.match(home, /href="\/calendar\/fresh.ics"/);
+  assert.doesNotMatch(home, /href="\/calendar\/stale.ics"/);
+  assert.match(home, /Awaiting a fresh check from GOG/);
+  const scoped = renderHome(data,now,origin,'gog');
+  assert.match(scoped, /Giveaway availability is awaiting a fresh check/);
+  assert.match(scoped, /href="\/game\/stale\/"/);
 });
 
-test('a pending giveaway cannot produce a confirmed-zero claim or a live claim link', () => {
-  const today = offer('date-only-giveaway', 'keep', null, { endDate: '2026-12-03' });
-  const html = home([today]);
-  assert.match(html, /awaiting a fresh check/i);
-  assert.doesNotMatch(html, /No verified Steam giveaways to claim right now|data-steam="claim"/);
-  assert.deepEqual(activeIds(html), []);
+test('multiple claimable editions sharing a game page appear together with distinct store actions', () => {
+  const common = { title:'Double Vision',gameSlug:'double-vision' };
+  const epic = offer('first-edition','epic',common);
+  const gog = offer('second-edition','gog',{...common, end:'2026-12-06T12:00:00Z'});
+  const data = catalog([epic,gog]);
+  const html = renderHome(data,now,origin);
+  assert.equal([...html.matchAll(/class="game-card/g)].length,1);
+  assert.match(html,/1 game to claim/);
+  assert.match(html,/Claim on GOG/);
+  assert.match(html,/Claim on Epic/);
+  const detail = renderGame(data,now,origin,'double-vision');
+  assert.match(detail,/data-page="game"/);
+  assert.equal([...detail.matchAll(/data-offer-action="claim"/g)].length,2);
 });
 
-test('a quiet week shows recent history without implying the old offer can be claimed', () => {
-  const expired = offer('Past giveaway', 'keep', '2026-11-29T00:00:00Z', {
-    start: '2026-11-27', hero: '/media/expired-banner.webp'
-  });
-  const html = home([expired]);
-  const history = html.indexOf('id="recently-ended"');
-  assert.ok(history >= 0 && html.indexOf('Past giveaway', history) > history);
-  assert.deepEqual(activeIds(html), []);
-  assert.doesNotMatch(html, /data-steam="(?:claim|play)"|\/calendar\/|\/media\/expired-banner\.webp/);
-  assert.match(html, /href="\/archive\/"/);
+test('the game page retains all campaigns and sources after expiry, keeping pending and announced windows out of active claims', () => {
+  const old = offer('window-one','gog',{title:'Unusual & Rare',productId:'same',end:'2026-11-10T12:00:00Z',summary:'A <rare> adventure.'});
+  const next = offer('window-two','gog',{title:old.title,productId:'same',start:'2026-12-09T12:00:00Z',end:'2026-12-17T12:00:00Z'});
+  const data = catalog([old,next]);
+  const slug = gameSlug(old,data);
+  const home = renderHome(data,now,origin);
+  assert.match(home,/Coming soon/);
+  assert.doesNotMatch(home, /data-offer-action="claim"/);
+  const detail = renderGame(data,now,origin,slug);
+  assert.match(detail,/Unusual &amp; Rare/);
+  assert.match(detail,/Announced/);
+  assert.match(detail,/Ended/);
+  assert.doesNotMatch(detail,/data-offer-action|href="\/calendar\//);
+  const finished = renderGame(catalog([old]),now,origin,slug);
+  assert.match(finished,/Giveaway ended/);
+  assert.match(finished,/A &lt;rare&gt; adventure/);
+  assert.equal(renderGame(data,now,origin,'missing'),null);
 });
 
-test('the quiet state links to the latest recorded giveaway even when a trial ended more recently', () => {
-  const older = offer('old-keep', 'keep', '2026-11-26T18:00:00Z');
-  const last = offer('newer-keep', 'keep', '2026-11-28T18:00:00Z');
-  const trial = offer('recent-trial', 'trial', '2026-11-29T18:00:00Z');
-  const html = home([trial, older, last]);
-  assert.match(html, /class="last-giveaway" href="\/archive\/#offer-newer-keep"/);
-  assert.match(html, /href="\/giveaways\.xml"/);
-  assert.doesNotMatch(html, /class="last-giveaway" href="[^"]*recent-trial/);
+test('legacy publisher-only trials remain discoverable in the archive and retain their official instructions', () => {
+  const trial = offer('friend-pass','steam',{ category:'trial',end:null,endDate:'2026-12-20',verifiedAt:'2026-12-01T12:00:00Z',
+    verificationMethod:'publisher',sourceUrl:'https://publisher.example/friend-pass' });
+  delete trial.store;
+  const data = catalog([trial]);
+  assert.doesNotMatch(renderHome(data,now,origin),/friend-pass/);
+  assert.match(renderArchive(data,now,origin,'trial'),/href="\/game\/friend-pass\/"/);
+  const detail = renderGame(data,now,origin,'friend-pass');
+  assert.match(detail,/href="https:\/\/publisher.example\/friend-pass">[^<]*(?:<svg[\s\S]*?<\/svg>)?Publisher’s trial instructions/);
+  assert.match(detail,/2026-12-20/);
+  assert.doesNotMatch(detail,/data-offer-action/);
 });
 
-test('old individual confirmations link to Steam without presenting them as available to claim', () => {
-  const old = offer('needs-recheck', 'keep', '2026-12-05T12:00:00Z', {verifiedAt: '2026-12-02T12:00:00Z'});
-  const live = offer('confirmed-now', 'keep', '2026-12-07T12:00:00Z');
-  const html = home([old, live]);
-  assert.deepEqual(activeIds(html), ['confirmed-now']);
-  assert.match(html, /id="offer-needs-recheck"/);
-  assert.match(html, /Check needs-recheck on Steam/);
-  assert.match(html, /href="\/giveaways\.xml"/);
-  assert.doesNotMatch(html, /href="\/calendar\/needs-recheck/);
+test('an unchecked announcement can expire without becoming a confirmed past giveaway', () => {
+  const event = offer('missed', 'epic', {announcedOnly:true, end:'2026-12-03T02:00:00Z'});
+  const data = catalog([event]);
+  const home = renderHome(data,now,origin);
+  assert.doesNotMatch(home,/game\/missed|data-offer-action/);
+  const detail = renderGame(data,now,origin,'missed');
+  assert.match(detail,/Announced window ended/);
+  assert.match(detail,/Claim availability was never verified/);
+  assert.match(detail,/data-local-year datetime="2026-12-03/);
+  assert.doesNotMatch(detail,/Giveaway ended|data-offer-action/);
+  assert.match(renderArchive(data,now,origin,'keep'),/Unverified past announcements/);
 });

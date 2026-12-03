@@ -4,7 +4,8 @@ import { hostname } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { approveSteamOffer, refreshCatalog } from '../src/refresh-core.mjs';
+import { approveSteamOffer } from '../src/refresh-core.mjs';
+import { refreshAllStores } from '../src/catalog.mjs';
 
 const args = parseArgs({
   options: {
@@ -103,10 +104,10 @@ async function run() {
     }
     if (args.category) throw new Error('--category is used with --approve.');
     if (args.recommendation !== undefined) throw new Error('--recommendation is used with --approve.');
-    const result = await refreshCatalog({ catalog, candidates, discoverAppIds: args.discover });
+    const result = await refreshAllStores({ catalog, candidates, discoverAppIds: args.discover });
     await replaceJSON('candidates.json', result.candidates);
-    if (!result.ok) throw new Error('Published catalog retained. ' + result.errors.join(' | '));
     await replaceJSON('catalog.json', result.catalog);
+    if (!result.ok) throw new Error('Partial store refresh. ' + result.errors.join(' | '));
     console.log(`Checked ${result.catalog.checkedAt}. ${result.candidates.length} candidate(s) awaiting review.`);
   } finally {
     await unlink(lockPath);

@@ -1,11 +1,13 @@
 import assets from 'dropweek:assets';
-import { renderArchive, renderHome } from './render.mjs';
+import { renderArchive, renderGame, renderHome } from './render.mjs';
 import { calendarFor, recentlyVerified, statusOf } from './events.mjs';
 import { giveawayFeed } from './feed.mjs';
-import { approveSteamOffer, refreshCatalog } from './refresh-core.mjs';
+import { approveSteamOffer } from './refresh-core.mjs';
+import { refreshAllStores } from './catalog.mjs';
+import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
 import { fallbackState, getScheduledState, getState, saveState } from './state.mjs';
 
-const counters = new Set(['tracker_view', 'archive_view', 'claim', 'play']);
+const counters = new Set(['tracker_view', 'archive_view', 'game_view', 'claim', 'play']);
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 
 function json(value, status = 200) {
@@ -44,7 +46,7 @@ function nextChange(events, now) {
 }
 
 async function verifyState(state, now, options) {
-  const result = await refreshCatalog({catalog:state.catalog, candidates:state.candidates, now, ...options});
+  const result = await refreshAllStores({catalog:state.catalog, candidates:state.candidates, now, ...options});
   return {...result, attemptedAt:now.toISOString()};
 }
 
@@ -53,7 +55,7 @@ async function scheduled(controller, env) {
   if (Date.parse(state.attemptedAt) >= controller.scheduledTime) return;
   const result = await verifyState(state, new Date(), {publishVerified:true});
   if (!await saveState(env.DB, state.revision, result)) return;
-  if (!result.ok) throw new Error('Steam catalogue refresh failed: '+result.errors.join(', '));
+  if (!result.ok) throw new Error('Store catalogue refresh failed: '+result.errors.join(', '));
 }
 
 async function maintenance(request, env, url) {
@@ -110,31 +112,47 @@ async function handle(request, env, ctx) {
     const data = request.method === 'HEAD' ? null : Uint8Array.from(atob(asset.bytes), c => c.charCodeAt(0));
     return new Response(data, {headers:{'Content-Type':asset.type, 'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
   }
-  if (path === '/archive') return Response.redirect(url.origin+'/archive/'+url.search,308);
+  if (/^\/(?:archive|steam|epic|gog|game\/[a-z0-9-]{1,180})$/.test(path)) return Response.redirect(url.origin+path+'/'+url.search,308);
   if (path === '/robots.txt') return new Response(body('User-agent: *\nDisallow: /ops/\nDisallow: /signals\nSitemap: '+url.origin+'/sitemap.xml\n'),{headers:{'Content-Type':'text/plain'}});
-  if (path === '/sitemap.xml') return new Response(body('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/','/archive/'].map(p=>'<url><loc>'+url.origin+p+'</loc></url>').join('')+'</urlset>'),{headers:{'Content-Type':'application/xml'}});
   const calendar = /^\/calendar\/([a-z0-9-]{1,120})\.ics$/.exec(path);
-  if (!calendar && !['/', '/archive/', '/api/catalog', '/giveaways.xml'].includes(path)) return new Response(body('Page not found'),{status:404,headers:noCache});
+  const detail = /^\/game\/([a-z0-9-]{1,180})\/$/.exec(path);
+  const store = /^\/(steam|epic|gog)\/$/.exec(path)?.[1];
+  if (!detail && !store && !calendar && !['/', '/archive/', '/api/catalog', '/giveaways.xml', '/sitemap.xml'].includes(path)) return new Response(body('Page not found'),{status:404,headers:noCache});
   let state;
   try { state = await getState(env.DB); } catch { state = fallbackState(); }
   const catalog = {...state.catalog, refreshFailed:!state.ok};
   const now = new Date();
+  if (path === '/sitemap.xml') {
+    const paths = new Set(['/', '/archive/', ...Object.keys(STORE_NAMES).map(store => '/' + store + '/')]);
+    for (const event of catalog.events) if (storeOf(event)) paths.add(gamePath(event, catalog));
+    const base = url.origin.replaceAll('&', '&amp;');
+    const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+      [...paths].map(path => '<url><loc>'+base+path+'</loc></url>').join('') + '</urlset>';
+    return new Response(body(xml), {headers:{...noCache, 'Content-Type':'application/xml; charset=utf-8'}});
+  }
   if (calendar) {
     const event = catalog.events.find(item => item.id === calendar[1] && item.category === 'keep');
     if (!event) return new Response(body('Calendar event not found'),{status:404,headers:noCache});
     if (statusOf(event,now) !== 'active') return new Response(body('This claim deadline is no longer active'),{status:410,headers:noCache});
-    if (!recentlyVerified(event, now)) return new Response(body('Deadline awaiting verification'),{status:404,headers:noCache});
+    if (!recentlyVerified(event, now) || !claimUrl(event)) return new Response(body('Deadline awaiting verification'),{status:404,headers:noCache});
     const ics = calendarFor(event);
     if (!ics) return new Response(body('Deadline unconfirmed'),{status:404,headers:noCache});
     if (request.method === 'GET' && env.DB && !request.headers.has('Sec-GPC') && request.headers.get('DNT') !== '1') ctx.waitUntil(count(env.DB,'calendar').catch(()=>{}));
     return new Response(body(ics),{headers:{...noCache,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="'+event.id+'.ics"'}});
   }
   if (path === '/api/catalog') return new Response(body(JSON.stringify(catalog)),{headers:{...noCache,'Content-Type':'application/json'}});
-  if (path === '/giveaways.xml') return new Response(body(giveawayFeed(catalog, now, url.origin)), {
-    headers: {...noCache, 'Content-Type':'application/rss+xml; charset=utf-8'}
-  });
-  const page = path === '/' ? renderHome(catalog, now, url.origin)
-    : renderArchive(catalog, now, url.origin, url.searchParams.get('type'));
+  if (path === '/giveaways.xml') {
+    const filter = url.searchParams.get('store')?.trim().toLowerCase() ?? null;
+    if (filter !== null && !Object.hasOwn(STORE_NAMES, filter)) return new Response(body('Unknown store'), {status:404, headers:noCache});
+    return new Response(body(giveawayFeed(catalog, now, url.origin, filter)), {
+      headers: {...noCache, 'Content-Type':'application/rss+xml; charset=utf-8'}
+    });
+  }
+  let page;
+  if (detail) page = renderGame(catalog, now, url.origin, detail[1]);
+  else if (path === '/archive/') page = renderArchive(catalog, now, url.origin, url.searchParams.get('type'));
+  else page = renderHome(catalog, now, url.origin, store);
+  if (!page) return new Response(body('Game not found'), {status:404, headers:noCache});
   const markup = page.replace('</head>', '<meta name="next-change" content="'+nextChange(catalog.events,now)+'"></head>');
   return new Response(body(markup), {headers:{...noCache,'Content-Type':'text/html; charset=utf-8',
     'Referrer-Policy':'strict-origin-when-cross-origin'}});

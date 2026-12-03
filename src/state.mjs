@@ -1,10 +1,19 @@
 import seed from '../data/catalog.json' with { type: 'json' };
 import initialSchema from '../drizzle/0000_tracker.sql';
+import { persistGameSlugs, storeOf } from './games.mjs';
+
+function upgradeCatalog(catalog, steamOK) {
+  // Existing single-store D1 installations get the release's verified starting snapshots
+  // for the two new stores. Once a store has its own state, later deployments leave it alone.
+  if (catalog.stores || !seed.stores) return catalog;
+  return persistGameSlugs({ ...catalog, stores: { ...seed.stores, steam: { ok: steamOK, checkedAt: catalog.checkedAt } },
+    events: [...catalog.events, ...seed.events.filter(event => storeOf(event) !== 'steam')] });
+}
 
 export async function getState(db) {
   const saved = await db.prepare('SELECT * FROM tracker_state WHERE id = 1').first();
   if (!saved) return { revision: 0, catalog: seed, candidates: [], ok: true, attemptedAt: null };
-  return { revision: saved.revision, catalog: JSON.parse(saved.snapshot), candidates: JSON.parse(saved.candidates),
+  return { revision: saved.revision, catalog: upgradeCatalog(JSON.parse(saved.snapshot), Boolean(saved.refresh_ok)), candidates: JSON.parse(saved.candidates),
     ok: Boolean(saved.refresh_ok), attemptedAt: saved.last_attempt };
 }
 

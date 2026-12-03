@@ -42,12 +42,20 @@ test('private operations, archive, sitemap, and calendar eligibility through HTT
   sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)').run(JSON.stringify({events:[event,ended],checkedAt:event.verifiedAt}),event.verifiedAt);
   const home = await (await call('/')).text();
   assert.match(home,/Claim on Steam/);
-  const title = 'Free Steam Game Giveaways – Limited-Time Offers | Dropweek';
-  assert.ok(home.includes('<title>' + title + '</title>'));
-  assert.ok(home.includes('<meta property="og:title" content="' + title + '"'));
-  assert.match(home, /<meta name="description" content="[^"]*free Steam game[^"]*giveaway/i);
+  assert.match(home, /<title>Free PC Game Giveaways[^<]*Steam, Epic &amp; GOG/i);
+  assert.match(home, /<meta property="og:title" content="Free PC Game Giveaways/i);
+  assert.match(home, /<meta name="description" content="[^"]*Steam, Epic Games Store and GOG/i);
   const heading = home.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '';
-  assert.match(heading.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), /free steam game giveaways/i);
+  assert.match(heading.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), /free games to keep/i);
+  const details = await (await call('/game/example-and-co/')).text();
+  assert.match(details, /<h1>Example &amp; Co<\/h1>/);
+  assert.match(details, /Offer history/i);
+  assert.match(details, /<link rel="canonical" href="https:\/\/dropweek.example\/game\/example-and-co\/"/);
+  assert.equal((await call('/game/example-and-co')).headers.get('Location'),origin+'/game/example-and-co/');
+  assert.equal((await call('/game/missing/')).status,404);
+  assert.equal((await call('/steam')).headers.get('Location'),origin+'/steam/');
+  assert.match(await (await call('/steam/')).text(), /Free Steam Game Giveaways/);
+  assert.doesNotMatch(await (await call('/gog/')).text(), /Example &amp; Co/);
   assert.match(await (await call('/archive/')).text(),/Earlier offer/);
   const calendar=await call('/calendar/checked-keep.ics');
   assert.equal(calendar.status,200);
@@ -56,7 +64,9 @@ test('private operations, archive, sitemap, and calendar eligibility through HTT
   assert.equal((await call('/ops/status')).status,401);
   assert.equal((await call('/ops/status',{headers:{'X-Dropweek-Key':'test-key'}})).status,200);
   assert.equal((await call('/missing')).status,404);
-  assert.match(await (await call('/sitemap.xml')).text(),/archive/);
+  const sitemap = await (await call('/sitemap.xml')).text();
+  for (const path of ['/archive/', '/steam/', '/gog/', '/epic/', '/game/example-and-co/'])
+    assert.ok(sitemap.includes('<loc>'+origin+path+'</loc>'));
 });
 test('source failures retain known cards and show a verification notice',async()=>{
   const {call,sql}=setup();
@@ -69,6 +79,22 @@ test('source failures retain known cards and show a verification notice',async()
   assert.equal(sql.prepare('SELECT total FROM activity_totals WHERE action=?').get('play').total,1);
 });
 
+test('existing Steam-only databases gain the new stores without replacing their own records', async () => {
+  const { call, sql } = setup();
+  const checkedAt = '2026-11-28T12:00:00Z';
+  const old = { id:'old-keep', title:'Previously published', appid:333, category:'keep', end:checkedAt };
+  const set = snapshot => sql.prepare('INSERT OR REPLACE INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify(snapshot),checkedAt);
+  set({ events:[old], checkedAt });
+  let catalog = await (await call('/api/catalog')).json();
+  assert.deepEqual(catalog.events.filter(event => event.store === 'steam').map(e => e.id), [old.id]);
+  assert.equal(catalog.events.find(event => event.id === old.id).gameSlug,'previously-published');
+  assert.ok(catalog.stores.epic.checkedAt && catalog.stores.gog.checkedAt);
+  set({ events:[old], checkedAt, stores:catalog.stores });
+  catalog = await (await call('/api/catalog')).json();
+  assert.equal(catalog.events.length, 1);
+});
+
 test('the RSS feed lists only currently verified giveaways and keeps the same ID across checks', async () => {
   const { call, sql } = setup();
   const now = Date.now();
@@ -77,7 +103,7 @@ test('the RSS feed lists only currently verified giveaways and keeps the same ID
     end: stamp(3600000), verifiedAt: stamp(-1000), storeUrl: 'https://store.steampowered.com/app/123/' };
   const events = [offer, { ...offer, id: 'trial', category: 'trial' }, { ...offer, id: 'expired', end: stamp(-30000) },
     { ...offer, id: 'stale', verifiedAt: stamp(-90000000) }, { ...offer, id: 'later', start: stamp(30000) }];
-  const snapshot = JSON.stringify({ checkedAt: stamp(0), events });
+  const snapshot = JSON.stringify({ checkedAt: stamp(0), events, stores: {} });
   sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)').run(snapshot, stamp(0));
   const feed = await call('/giveaways.xml');
   assert.equal(feed.status, 200);
@@ -88,7 +114,7 @@ test('the RSS feed lists only currently verified giveaways and keeps the same ID
   assert.match(xml, /<guid isPermaLink="false">https:\/\/dropweek.example\/#offer-active<\/guid>/);
   assert.match(xml, /Claim by/);
   offer.verifiedAt = stamp(-500);
-  sql.prepare('UPDATE tracker_state SET snapshot=? WHERE id=1').run(JSON.stringify({ events, checkedAt: stamp(0) }));
+  sql.prepare('UPDATE tracker_state SET snapshot=? WHERE id=1').run(JSON.stringify({ events, checkedAt: stamp(0), stores: {} }));
   assert.equal(await (await call('/giveaways.xml')).text(), xml);
   assert.equal(await (await call('/giveaways.xml',{method:'HEAD'})).text(), '');
   assert.equal((await call('/calendar/stale.ics')).status, 404);
@@ -125,6 +151,8 @@ test('hourly Worker checks initialize D1, publish verified offers and keep them 
     best_purchase_option:{is_free_to_keep:1, final_price_in_cents:'0', free_to_keep_ends:deadline}};
   let failFeed=false;
   const sources=t.mock.method(globalThis,'fetch',async url=>{
+    if (url.includes('epicgames.com')) return Response.json({data:{Catalog:{searchStore:{elements:[]}}}});
+    if (url.includes('sections.gog.com')) return Response.json({config:{pageUrl:'/'},sections:[{sectionType:'HERO'}]});
     if (url.includes('gamerpower.com')) return new Response(null,{status:failFeed ? 503 : 201});
     if (url.includes('featuredcategories')) return Response.json({specials:{items:[{name:game.name, id:appid, type:0, discount_percent:100}]}});
     if (url.includes('appdetails')) return Response.json({[appid]:{success:true, data:{type:'game', steam_appid:appid, name:game.name, is_free:false}}});
@@ -149,5 +177,8 @@ test('hourly Worker checks initialize D1, publish verified offers and keep them 
   const failed=await (await call('/api/catalog')).json();
   assert.equal(failed.refreshFailed,true);
   assert.equal(failed.checkedAt,catalog.checkedAt);
+  assert.equal(failed.stores.steam.ok,false);
+  assert.equal(failed.stores.gog.ok,true);
+  assert.equal(failed.stores.epic.ok,true);
   assert.deepEqual(failed.events,catalog.events);
 });

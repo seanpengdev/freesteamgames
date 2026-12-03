@@ -18,6 +18,15 @@ test('active windows include the start instant and exclude the deadline', () => 
   assert.equal(statusOf(unconfirmed, game.end), 'ended');
 });
 
+test('a store announcement needs live confirmation once its window opens', () => {
+  const announced = { ...game, announcedOnly: true };
+  assert.equal(statusOf(announced, '2026-03-07T17:59:59Z'), 'upcoming');
+  assert.equal(statusOf(announced, game.start), 'unconfirmed');
+  assert.equal(statusOf(announced, game.end), 'ended');
+  const withdrawn = { ...announced, unconfirmedAt: '2026-03-07T14:00:00Z' };
+  assert.equal(statusOf(withdrawn, '2026-03-07T15:00:00Z'), 'unconfirmed');
+});
+
 test('date-only start and end follow Pacific days through spring DST', () => {
   const offer = { ...game, start: '2026-03-07', end: null, endDate: '2026-03-08' };
   assert.equal(statusOf(offer, '2026-03-07T07:59:59Z'), 'upcoming');
@@ -63,6 +72,18 @@ test('all-day ICS preserves the published date in every timezone', () => {
   assert.doesNotMatch(file, /VALARM|DTSTART:|DTEND:/);
   assert.equal(calendarFor({ ...offer, endDate: null }), null);
   assert.equal(calendarFor({ ...offer, endDate: '2026-04-31' }), null);
+});
+
+test('Epic and GOG calendar deadlines carry the matching official claim URL', () => {
+  for (const [store, name, url] of [
+    ['epic', 'Epic Games Store', 'https://store.epicgames.com/en-US/p/example'],
+    ['gog', 'GOG', 'https://www.gog.com/en/#giveaway']
+  ]) {
+    const file = calendarFor({ ...game, store, storeUrl: url });
+    assert.ok(file.includes('SUMMARY:' + name + ' claim deadline'));
+    assert.ok(file.includes('URL:' + url + '\r\n'));
+    assert.doesNotMatch(calendarFor({ ...game, store, storeUrl: 'https://example.org/game' }), /\r\nURL:/);
+  }
 });
 
 test('calendar TEXT escaping and line folding preserve UTF-8 characters', () => {
