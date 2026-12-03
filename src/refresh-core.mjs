@@ -2,6 +2,7 @@ const store = 'https://store.steampowered.com';
 const giveawayFeed = 'https://www.gamerpower.com/api/giveaways?platform=steam&type=game';
 const steamFeatured = store + '/api/featuredcategories/?cc=US&l=english';
 const day = 86_400_000;
+const discoveryLimit = 6;
 const supportedPlayModes = new Set(['Online Co-op', 'Shared/Split Screen Co-op', 'Single-player']);
 const factPlayModes = new Map([
   ['Single-player', 'single-player'], ['Co-op', 'co-op'], ['Shared/Split Screen PvP', 'local-multiplayer'],
@@ -319,15 +320,41 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
   const events = [...catalog.events];
   const tracked = events.filter(event => requiresCheck(event, now));
   const activeIDs = tracked.map(event => appNumber(event.appid)).filter(Boolean);
-  const pending = [...queue.values()].filter(entry => (entry.appid || entry.openURL) && !activeIDs.includes(entry.appid))
-    .sort((a, b) => (a.lastChecked || '').localeCompare(b.lastChecked || ''));
-  // Keep discovery bounded. The oldest pending checks run first on the next pass.
+  const queueTime = entry => {
+    // A never-checked lead joins at its actual arrival time, not at the head of
+    // every older retry. Rejected feed entries can then be removed normally:
+    // reappearing next pass cannot continually preempt a failed request.
+    for (const value of [entry.lastChecked, entry.firstSeen]) {
+      const time = Date.parse(value);
+      if (Number.isFinite(time) && time <= now.getTime()) return time;
+    }
+    return 0;
+  };
+  const pending = [...queue.values()].filter(entry => (entry.appid || entry.openURL) && !activeIDs.includes(appNumber(entry.appid)))
+    .sort((a, b) => queueTime(a) - queueTime(b));
+  // Budget distinct game inspections, not the number of feeds mentioning them.
+  // Unknown redirects have their own equally bounded lookup budget.
   const appids = new Set(activeIDs);
-  for (const entry of pending.slice(0, 6)) {
-    entry.lastChecked = timestamp;
+  const discovered = new Set();
+  let redirects = 0;
+  for (const entry of pending) {
+    if (discovered.size >= discoveryLimit) break;
+    let appid = appNumber(entry.appid);
+    if (!appid && redirects >= discoveryLimit) continue;
     try {
-      entry.appid ||= await redirectedAppID(entry.openURL, fetcher);
-      if (entry.appid) appids.add(entry.appid);
+      entry.lastChecked = timestamp;
+      if (!appid) {
+        redirects++;
+        appid = await redirectedAppID(entry.openURL, fetcher);
+      }
+      if (!appid) continue;
+      entry.appid = appid;
+      if (appids.has(appid)) continue;
+      // All known aliases share the attempt, including when the official
+      // request fails; stale duplicate keys must not restart its queue age.
+      for (const alias of queue.values()) if (appNumber(alias.appid) === appid) alias.lastChecked = timestamp;
+      appids.add(appid);
+      discovered.add(appid);
     } catch (error) {
       errors.push(error.message);
     }

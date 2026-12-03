@@ -510,9 +510,28 @@ Four search journeys verified filtering, zero results, clearing and detail → B
 
 **Commit message:** `Improve enlarged-text navigation and archive search announcements`
 
+## 2026-12-04 · 29 · Prevent recurring Steam leads from starving failed checks
+
+**Reproduced coverage defect:** An offline source audit found that the six-entry discovery limit counted candidate keys rather than games. Three apps mentioned by both GamerPower and Steam featured promotions could consume all six entries while producing only three actual game checks. More seriously, after an official request failed, recurring negative leads could prevent that app from ever retrying: rejected entries were removed, recreated from the feed with no `lastChecked`, and sorted ahead of every previously attempted candidate. The same failure occurred with direct product links and GamerPower redirects. These were reproducible source-response scenarios, not a claim that an additional live giveaway had been verified.
+
+**Changes:**
+
+- Order pending work by its last actual attempt, or its original first-seen time when never attempted. A rejected lead reappearing in a later feed joins at that later time, allowing older requests to retry. Invalid/future attempt times fall back to valid arrival evidence.
+- Count up to **six distinct new apps** per pass. Independently bound unknown redirect resolution to **six HEAD requests**, preserving manual redirect handling. Existing tracked apps keep their independent rechecks.
+- Share the attempt time across every known candidate for a selected app before its official request, including candidates beyond the selected batch and checks that subsequently fail. Another source's stale candidate cannot move the same failed app ahead again.
+- Keep the existing candidate persistence format and official publication criteria. Source errors still prevent automatic publication of new offers; queue position alone never verifies availability.
+
+**Validation:** Six new behavior tests run against the previous committed source produced **five failures and one pass**; all six pass with the final implementation. They cover repeated duplicate sources, direct/redirect recovery across successive passes, unique-game and redirect limits, stale duplicate candidates after a failed request, and invalid/future attempt dates. The recovered offer is verified to reach both the homepage claim action and RSS exactly once, while negative results remain unpublished. An independent offline review also checked **506 recurring negative apps** and the last selected app's later duplicate candidate: the older failed game retried and duplicate attempt ages stayed consistent.
+
+All **230 tests**, the build and diff checks passed. The restarted local Worker returned HTTP 200 for the homepage, RSS and sitemap, retaining **two actual current claim actions**, **two feed entries** and **16 sitemap URLs**. This backend change did not require another visual redesign check. No live store requests, offer timestamps, catalogue files, database contents, public API fields or remote settings were changed; no push or deployment occurred.
+
+**Additional audit findings:** Sitemap membership and canonical behavior already matched the intended pages, and open pages already refresh at least hourly to discover new offers. No speculative metadata was added. A separate reproduced Steam parsing issue remains for the next iteration: a successful HTTP response with missing visibility or mismatched app identity currently looks like an explicit withdrawal instead of missing evidence. Another lower-priority scenario involves an overlapping publisher-verified keep record suppressing a newly verified store-license proposal; the current publisher record is a trial, so this was not observed in the live catalogue.
+
+**Commit message:** `Prevent repeated Steam discovery leads from starving retries`
+
 ## Next iteration candidates
 
-1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
+1. Distinguish incomplete Steam visibility/identity responses from explicit ineligibility, preserving older evidence when the source cannot establish a matching result. Keep discovery and announcement coverage tied to actual source changes.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
