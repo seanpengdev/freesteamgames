@@ -21,9 +21,21 @@
     document.querySelector('[data-archive-count]').textContent = matches;
   });
 
-  function updateClocks() {
+  // Keep status time independent of the visitor's system clock. Navigation
+  // timing includes time spent downloading/parsing this document and script.
+  const serverTime = Date.parse(document.querySelector('meta[name="server-time"]')?.content);
+  const wallAtStart = Date.now();
+  const monotonicAtStart = performance.now();
+  const responseStart = performance.getEntriesByType('navigation')[0]?.responseStart;
+  const receivedAt = Number.isFinite(responseStart) && responseStart > 0 && responseStart <= monotonicAtStart
+    ? responseStart : monotonicAtStart;
+  function statusTime() {
+    return Number.isFinite(serverTime) ? serverTime + Math.max(0, performance.now() - receivedAt) : Date.now();
+  }
+
+  function updateClocks(now) {
     for (const timer of all('[data-countdown]')) {
-      const remaining = Date.parse(timer.dataset.countdown) - Date.now();
+      const remaining = Date.parse(timer.dataset.countdown) - now;
       if (!Number.isFinite(remaining)) continue;
       const mins = Math.ceil(remaining / 60000);
       const hours = Math.floor(mins / 60);
@@ -44,12 +56,21 @@
   }
 
   // Reload server-side classifications when the displayed list crosses a state boundary.
-  const boundary = document.querySelector('meta[name="next-change"]')?.content;
+  const boundary = Date.parse(document.querySelector('meta[name="next-change"]')?.content);
   let refreshing = false;
   function tick() {
-    updateClocks();
-    if (boundary && Date.now() >= Date.parse(boundary) && !refreshing) {
+    const now = statusTime();
+    updateClocks(now);
+    // Some browsers pause their monotonic clock during device sleep. A wall
+    // clock correction or a wake-up needs a fresh server response, not a guess.
+    const clockChanged = Number.isFinite(serverTime) &&
+      Math.abs((Date.now() - wallAtStart) - (performance.now() - monotonicAtStart)) > 5000;
+    if ((clockChanged || (Number.isFinite(boundary) && now >= boundary)) && !refreshing) {
       refreshing = true;
+      // The old classifications cannot authorize a claim while reloading.
+      all('[data-offer-action], [data-steam], [download], [data-claim-guide]').forEach(element => element.remove());
+      const guides = document.querySelector('[data-claim-guides]');
+      if (guides) guides.hidden = true;
       location.reload();
     }
   }
@@ -58,6 +79,7 @@
     tick();
     setInterval(() => { if (!document.hidden) tick(); }, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+    window.addEventListener('pageshow', event => { if (event.persisted) tick(); });
   }
   function record(action, offerId) {
     if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;

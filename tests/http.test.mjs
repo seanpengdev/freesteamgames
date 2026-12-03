@@ -288,6 +288,84 @@ test('the RSS feed lists only currently verified giveaways and keeps the same ID
   assert.match(await (await call('/')).text(), /rel="alternate" type="application\/rss\+xml"/);
 });
 
+test('page clocks follow the source warning boundary without inventing freshness or affecting unrelated pages', async t => {
+  const now = Date.parse('2026-12-04T12:00:00Z');
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const { call, sql } = setup();
+  const stamp = offset => new Date(now + offset).toISOString();
+  const stores = Object.fromEntries(['steam', 'epic', 'gog'].map(store => [store, { ok: true, checkedAt: stamp(0) }]));
+  const expires = stamp(300_000);
+  const checkedAt = stamp(300_000 - 86_400_000);
+  const save = (snapshot, ok = 1) => sql.prepare('INSERT OR REPLACE INTO tracker_state (id,snapshot,last_attempt,refresh_ok) VALUES(1,?,?,?)')
+    .run(JSON.stringify(snapshot), stamp(0), ok);
+  const metadata = (html, name) => html.match(new RegExp('<meta name="' + name + '" content="([^"]+)"'))?.[1];
+  save({ events: [], stores: { ...stores, gog: { ok: true, checkedAt } } });
+  const home = await (await call('/')).text();
+  assert.equal(metadata(home, 'server-time'), stamp(0));
+  assert.equal(metadata(home, 'next-change'), expires);
+  assert.doesNotMatch(home, /Awaiting a fresh check from/);
+  assert.match(home, /No verified giveaways to claim right now/);
+  assert.equal(metadata(await (await call('/gog/')).text(), 'next-change'), expires);
+  assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), stamp(3_600_000));
+  assert.equal(metadata(await (await call('/archive/')).text(), 'next-change'), stamp(3_600_000));
+  const game = { id: 'known', store: 'steam', appid: 123, title: 'Known', category: 'keep',
+    start: stamp(-3_600_000), end: stamp(86_400_000), verifiedAt: stamp(0), storeUrl: 'https://store.steampowered.com/app/123/' };
+  save({ events: [game], stores: { ...stores, gog: { ok: true, checkedAt } } });
+  const detail = await (await call('/game/known/')).text();
+  assert.equal(metadata(detail, 'server-time'), stamp(0));
+  assert.equal(metadata(detail, 'next-change'), stamp(3_600_000));
+  t.mock.timers.setTime(Date.parse(expires));
+  assert.match(await (await call('/')).text(), /Awaiting a fresh check from GOG/);
+  t.mock.timers.setTime(now);
+  // A legacy Steam source date still drives its own page's freshness boundary.
+  save({ events: [], stores: {}, checkedAt });
+  assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), expires);
+  save({ events: [], stores: {}, checkedAt }, 0);
+  assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), stamp(3_600_000));
+  for (const record of [{ ok: false, checkedAt }, { ok: true, checkedAt: '2026-12-03T12:05:00' },
+    { ok: true, checkedAt: stamp(60_000) }, { ok: true, checkedAt: stamp(-86_400_000) }]) {
+    save({ events: [], stores: { ...stores, gog: record } });
+    const page = await (await call('/gog/')).text();
+    assert.match(page, /Awaiting a fresh check from GOG/);
+    assert.equal(metadata(page, 'next-change'), stamp(3_600_000));
+  }
+});
+
+test('server time and event refresh boundaries match exact deadlines, strict evidence expiry and Pacific date-only transitions', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-04T12:00:00Z') });
+  const { call, sql } = setup();
+  const cases = [
+    ['exact end', '2026-12-04T12:00:00Z', { end: '2026-12-04T12:10:00Z' }, '2026-12-04T12:10:00.000Z'],
+    ['manual expiry', '2026-12-04T12:00:00Z', { verificationMethod: 'publisher', verifiedAt: '2026-12-03T12:15:00Z' }, '2026-12-04T12:15:00.000Z'],
+    ['winter date', '2026-12-04T07:50:00Z', { end: null, endDate: '2026-12-04' }, '2026-12-04T08:00:00.000Z'],
+    ['spring date', '2026-03-08T07:50:00Z', { end: null, endDate: '2026-03-08' }, '2026-03-08T08:00:00.000Z'],
+    ['spring archive', '2026-03-09T06:50:00Z', { end: null, endDate: '2026-03-08' }, '2026-03-09T07:00:00.000Z'],
+    ['fall date', '2026-11-01T06:50:00Z', { end: null, endDate: '2026-11-01' }, '2026-11-01T07:00:00.000Z'],
+    ['fall archive', '2026-11-02T07:50:00Z', { end: null, endDate: '2026-11-01' }, '2026-11-02T08:00:00.000Z'],
+    ['date-only start', '2026-03-09T06:50:00Z', { start: '2026-03-09' }, '2026-03-09T07:00:00.000Z'],
+    ['invalid observation', '2026-12-04T12:00:00Z', { verifiedAt: '2026-12-03T12:10:00' }, '2026-12-04T13:00:00.000Z'],
+    ['future observation', '2026-12-04T12:00:00Z', { verifiedAt: '2026-12-04T12:10:00Z' }, '2026-12-04T13:00:00.000Z']
+  ];
+  for (const [name, clock, extra, expected] of cases) {
+    t.mock.timers.setTime(Date.parse(clock));
+    const event = { id: 'clock', store: 'steam', appid: 123, title: 'Clock', category: 'keep',
+      start: '2026-01-01T00:00:00Z', end: '2026-12-30T00:00:00Z', verifiedAt: clock,
+      storeUrl: 'https://store.steampowered.com/app/123/', ...extra };
+    sql.prepare('INSERT OR REPLACE INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+      .run(JSON.stringify({ events: [event], stores: {} }), clock);
+    const page = await (await call('/game/clock/')).text();
+    assert.equal(page.match(/<meta name="server-time" content="([^"]+)"/)[1], new Date(clock).toISOString(), name);
+    assert.equal(page.match(/<meta name="next-change" content="([^"]+)"/)[1], expected, name);
+    if (name.includes('observation')) assert.doesNotMatch(page, /data-offer-action="claim"/);
+    else {
+      t.mock.timers.setTime(Date.parse(expected));
+      const changed = await (await call('/game/clock/')).text();
+      if (name === 'date-only start') assert.match(changed, /data-offer-action="claim"/);
+      else assert.doesNotMatch(changed, /data-offer-action="claim"/);
+    }
+  }
+});
+
 test('archive filters work in server-rendered HTML with a usable empty state', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-04T12:00:00Z') });
   const { call, sql } = setup();

@@ -101,6 +101,7 @@ test('browser signals contain only the path and offer identity and respect DNT a
       navigator:{doNotTrack,globalPrivacyControl,sendBeacon:(url,body)=>sent.push({url,body:JSON.parse(body)})},
       document:{body:{dataset:{page:'game'}},querySelectorAll:()=>[],querySelector:()=>null,
         addEventListener:(name,handler)=>{listeners[name]=handler;}},
+      performance:{now:()=>0,getEntriesByType:()=>[]},window:{addEventListener:()=>{}},
       location:{pathname:'/game/first/',search:'?email=private',hash:'#private'},setInterval:()=>{}
     });
     listeners.click({target:{closest:()=>link}});

@@ -1,0 +1,137 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+
+const script = readFileSync('public/app.js', 'utf8');
+const stamp = Date.parse('2026-12-04T12:00:00Z');
+const hour = 3_600_000;
+const iso = value => new Date(value).toISOString();
+
+function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour),
+  deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000} = {}) {
+  let wall = stamp + skew, monotonic = monotonicStart, reloads = 0, interval;
+  const listeners = {}, windowListeners = {};
+  const removable = extra => ({removed:false, remove() {this.removed = true;}, ...extra});
+  const claim = removable({}), instructions = removable({});
+  const guide = removable({dataset:{claimGuide:'offer'}});
+  const offer = {dataset:{eventId:'offer'}, querySelectorAll:()=>[claim,instructions].filter(el=>!el.removed)};
+  const timer = {dataset:{countdown:iso(deadline)}, textContent:'', closest:()=>offer};
+  const guides = {hidden:false, querySelector:()=>guide.removed ? null : guide};
+  const document = {
+    hidden:false, body:{dataset:{page:'game'}},
+    querySelector(selector) {
+      if (selector === 'meta[name="server-time"]') return serverTime === null ? null : {content:serverTime};
+      if (selector === 'meta[name="next-change"]') return {content:boundary};
+      if (selector === '[data-claim-guides]') return guides;
+      return null;
+    },
+    querySelectorAll(selector) {
+      if (selector === '[data-countdown]') return [timer];
+      if (selector === '[data-claim-guide]') return guide.removed ? [] : [guide];
+      if (selector === '[data-offer-action], [data-steam], [download], [data-claim-guide]')
+        return [claim,instructions,guide].filter(el=>!el.removed);
+      return [];
+    },
+    addEventListener:(type,listener)=>{listeners[type] = listener;}
+  };
+  class BrowserDate extends Date {
+    constructor(...args) {super(...(args.length ? args : [wall]));}
+    static now() {return wall;}
+  }
+  runInNewContext(script, {
+    Date:BrowserDate, document, navigator:{doNotTrack:'1'},
+    location:{pathname:'/game/example/',reload:()=>{reloads++;}},
+    performance:{now:()=>monotonic,getEntriesByType:()=>responseStart == null ? [] : [{responseStart}]},
+    window:{addEventListener:(type,listener)=>{windowListeners[type] = listener;}},
+    setInterval:callback=>{interval = callback;}
+  });
+  return {claim,instructions,guide,guides,timer,document,
+    get reloads() {return reloads;},
+    advance(ms) {wall += ms; monotonic += ms;},
+    moveWall(ms) {wall += ms;},
+    tick:()=>interval(),
+    visible() {document.hidden = false; listeners.visibilitychange();},
+    pageshow:persisted=>windowListeners.pageshow({persisted})
+  };
+}
+
+test('server-aligned countdowns ignore initial system clock skew in both directions', () => {
+  for (const skew of [-48 * hour, -2 * hour, 0, 2 * hour, 48 * hour]) {
+    const page = browser({skew});
+    assert.equal(page.reloads, 0, String(skew));
+    assert.equal(page.timer.textContent, '1h 0m left');
+    assert.equal(page.claim.removed, false);
+    page.advance(15 * 60_000); page.tick();
+    assert.equal(page.timer.textContent, '45m left');
+    assert.equal(page.reloads, 0);
+  }
+});
+
+test('navigation timing includes delayed script execution without mistaking it for clock drift', () => {
+  const page = browser({monotonicStart:21_000, responseStart:1000,
+    deadline:stamp + 60_000, boundary:iso(stamp + 60_000)});
+  assert.equal(page.timer.textContent, '1m left');
+  assert.equal(page.reloads, 0);
+  page.advance(40_000); page.tick();
+  assert.equal(page.timer.textContent, 'Ended');
+  assert.equal(page.reloads, 1);
+  assert.equal(page.claim.removed, true);
+  assert.equal(page.instructions.removed, true);
+  assert.equal(page.guide.removed, true);
+  assert.equal(page.guides.hidden, true);
+  page.tick(); assert.equal(page.reloads, 1);
+});
+
+test('a verification or source boundary withdraws old actions while the server page reloads', () => {
+  const page = browser({boundary:iso(stamp + 60_000)});
+  page.advance(59_999); page.tick();
+  assert.equal(page.reloads, 0); assert.equal(page.claim.removed, false);
+  page.advance(1); page.tick();
+  assert.equal(page.reloads, 1); assert.equal(page.claim.removed, true);
+  assert.equal(page.guide.removed, true); assert.equal(page.guides.hidden, true);
+  assert.notEqual(page.timer.textContent, 'Ended');
+});
+
+test('a wall clock correction requests one fresh page and cannot recreate the initial-skew loop', () => {
+  for (const adjustment of [-2 * hour, 2 * hour]) {
+    const page = browser(); page.moveWall(adjustment); page.tick();
+    assert.equal(page.reloads, 1); assert.equal(page.claim.removed, true);
+    page.tick(); page.visible(); page.pageshow(true);
+    assert.equal(page.reloads, 1);
+    const freshPage = browser({skew:adjustment});
+    assert.equal(freshPage.reloads, 0);
+    assert.equal(freshPage.claim.removed, false);
+  }
+});
+
+test('visibility and restored-page events recover when a monotonic clock paused during sleep', () => {
+  for (const restore of [page=>page.visible(), page=>page.pageshow(true)]) {
+    const page = browser(); page.document.hidden = true;
+    page.moveWall(hour); page.tick();
+    assert.equal(page.reloads, 0);
+    restore(page);
+    assert.equal(page.reloads, 1); assert.equal(page.claim.removed, true);
+  }
+  const activeClock = browser(); activeClock.document.hidden = true;
+  activeClock.advance(hour); activeClock.visible();
+  assert.equal(activeClock.reloads, 1);
+  assert.equal(activeClock.timer.textContent, 'Ended');
+});
+
+test('missing or unusable navigation timing falls back to the script observation', () => {
+  for (const responseStart of [null, 0, -1, 2000, NaN]) {
+    const page = browser({responseStart, skew:2 * hour});
+    assert.equal(page.reloads, 0); assert.equal(page.timer.textContent, '1h 0m left');
+  }
+});
+
+test('standalone rendered pages without a valid server timestamp retain a local clock fallback', () => {
+  for (const serverTime of [null, '', 'invalid']) {
+    const page = browser({serverTime, boundary:''});
+    assert.equal(page.reloads, 0); assert.equal(page.timer.textContent, '1h 0m left');
+    page.advance(hour); page.tick();
+    assert.equal(page.timer.textContent, 'Ended'); assert.equal(page.claim.removed, true);
+    assert.equal(page.reloads, 0);
+  }
+});

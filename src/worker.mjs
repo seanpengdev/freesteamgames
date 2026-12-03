@@ -1,6 +1,6 @@
 import assets from 'dropweek:assets';
 import { renderArchive, renderGame, renderHome, renderVerification, renderNotFound } from './render.mjs';
-import { calendarFor, recentlyVerified, statusOf } from './events.mjs';
+import { calendarFor, recentlyVerified, statusOf, verificationExpiresAt } from './events.mjs';
 import { giveawayFeed } from './feed.mjs';
 import { approveSteamOffer } from './refresh-core.mjs';
 import { refreshAllStores } from './catalog.mjs';
@@ -29,13 +29,13 @@ function isPagePath(path) {
     !path.split('/').some(segment => segment.includes('.'));
 }
 
-function nextChange(events, now) {
+function nextChange(catalog, now, visibleStores) {
   const nextWeek = new Date(now);
   nextWeek.setUTCDate(nextWeek.getUTCDate() + 7 - (nextWeek.getUTCDay() + 6) % 7);
   nextWeek.setUTCHours(0,0,0,0);
   // A new giveaway may arrive during an open visit even when no known event is ending.
   let next = Math.min(+nextWeek, now.getTime() + 3_600_000);
-  for (const event of events) {
+  for (const event of catalog.events) {
     for (const date of [event.start, event.end || event.endDate]) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         // Start days and both edges of publisher-only end dates follow Pacific time.
@@ -48,8 +48,18 @@ function nextChange(events, now) {
       const time = Date.parse(date);
       if (time > now && time < next) next = time;
     }
-    const verificationExpires = Date.parse(event.verifiedAt) + 86_400_000;
+    const verificationExpires = Date.parse(verificationExpiresAt(event, now));
     if (verificationExpires > now && verificationExpires < next) next = verificationExpires;
+  }
+  // Only home/store pages display source freshness. Match their legacy Steam
+  // fallback, and schedule a warning only when currently valid evidence expires.
+  for (const store of visibleStores) {
+    const record = catalog.stores?.[store] ?? (store === 'steam' ? {
+      checkedAt: catalog.checkedAt, ok: !catalog.refreshFailed && catalog.sourceStatus !== 'error'
+    } : null);
+    if (!record || record.ok === false) continue;
+    const expires = Date.parse(verificationExpiresAt({ verifiedAt: record.checkedAt }, now));
+    if (expires > now && expires < next) next = expires;
   }
   return new Date(next).toISOString();
 }
@@ -196,7 +206,9 @@ async function handle(request, env, ctx) {
   else if (path === '/archive/') page = renderArchive(catalog, now, url.origin, url.searchParams.get('type'), url.searchParams.get('store'));
   else page = renderHome(catalog, now, url.origin, store);
   if (!page) return missingPage(request, url.origin, 'game');
-  const markup = page.replace('</head>', '<meta name="next-change" content="'+nextChange(catalog.events,now)+'"></head>');
+  const visibleStores = detail || path === '/archive/' ? [] : store ? [store] : Object.keys(STORE_NAMES);
+  const markup = page.replace('</head>', '<meta name="server-time" content="'+now.toISOString()+'">'+
+    '<meta name="next-change" content="'+nextChange(catalog,now,visibleStores)+'"></head>');
   return new Response(body(markup), {headers:{...noCache,'Content-Type':'text/html; charset=utf-8',
     'Referrer-Policy':'strict-origin-when-cross-origin'}});
 }

@@ -335,9 +335,31 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Add concise store-specific giveaway claiming guides`
 
+## 2026-12-04 · 21 · Keep open pages aligned with server time and source expiry
+
+**Reproduced defects:** A real Chrome visit at **2026-12-03 17:05:41 UTC**, with the browser clock two hours ahead, requested the homepage six times in less than a second before the test stopped it. The server's next refresh was always one hour ahead of server time and therefore already behind the device clock. Separately, an empty-catalogue HTTP fixture at 12:00 UTC scheduled its next refresh for 13:00 even though the GOG source evidence expired at 12:05. An open page could delay that source warning by 55 minutes.
+
+**Changes:**
+
+- Include the server render time beside the existing next-change metadata. Align both countdowns and refresh decisions to that timestamp plus elapsed browser time, retaining local date formatting.
+- Include document/script loading time via navigation response timing. Keep separate wall-clock and monotonic observations for detecting later clock adjustments or browser timers paused during sleep; request a fresh page when they diverge materially. Check restored pages as well as visibility changes.
+- Remove old claim/play/instruction links and claim guides while a boundary or clock-change refresh is pending. A reload is requested only once per document.
+- Include the visible storefronts' source-evidence expiry in home/store refresh boundaries. Preserve the legacy Steam fallback and avoid adding unrelated source-warning refreshes to game/archive pages. Reuse the strict verification-time parser for evidence deadlines.
+- Document the existing 15-second visible-page check interval and the distinction between reloading a page and renewing its source evidence.
+
+**Implementation references:** [MDN performance.now](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now) documents monotonic timing and its operating-system sleep caveat; [responseStart](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming/responseStart) describes first-response timing; [pageshow](https://developer.mozilla.org/en-US/docs/Web/API/Window/pageshow_event) covers restored documents. This is server-relative UI timing, not a claim of exact network clock synchronization.
+
+**Validation:** All 157 tests and the build passed. New regression cases cover initial clock offsets, delayed script execution, later clock adjustments, paused and advancing timers during sleep, restored pages, pending-refresh action removal, missing timing metadata, store scope, legacy source records, exact deadlines, manual evidence expiry, date-only transitions and Pacific DST. Independent review found no additional lifecycle mismatch. Actual Chrome homepage/detail visits passed with clocks 48 hours behind, correct, and 48 hours ahead; each used one document load and preserved its expected claim actions. A clock adjustment during each visit caused one fresh load and then settled. A browser-only short campaign crossed its deadline, reloaded to the ended state, and removed the claim action and guide. The browser check's navigation wait was corrected to await the replacement document before asserting its result. No fixture was stored in the catalogue or database, and analytics were blocked.
+
+**Separate competitor findings:** [GG.deals' Strange Antiquities page](https://gg.deals/game/strange-antiquities/) and [IsThereAnyDeal's giveaway detail](https://isthereanydeal.com/giveaways/16757/) offer source-attributed Steam player feedback; GG.deals also provides system requirements. These suggest two future detail-page candidates: an official player-review link for a verified game identity, and a small amount of explicitly sourced, store-specific minimum requirements. Existing claim steps, ownership explanations and history already cover the other useful patterns observed. No third-party scores or requirements were copied into this release.
+
+**Scope:** No catalogue timestamps, local database contents, remote settings or source checks changed. No push or deployment occurred.
+
+**Commit message:** `Align open-page refreshes with server time and source expiry`
+
 ## Next iteration candidates
 
-1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.
+1. Evaluate the reviewed competitor patterns against official evidence: source-linked player feedback and a compact set of minimum requirements for the specific store version. Prefer useful decision information over adding interface controls.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
