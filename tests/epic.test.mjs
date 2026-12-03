@@ -50,7 +50,7 @@ test('Epic excludes permanent freebies such as Firestone, current discounts, DLC
     game({ price: price({currencyCode:'EUR'}) }),
     game({ offerType: 'ADD_ON' }), game({ offerType:'BUNDLE' }), game({ status:'INACTIVE' }),
     game({ categories: [{path:'addons/durable'}] }), game({tags:[{id:'39070'}]}),
-    game({isCodeRedemptionOnly:true}), game({offerMappings:[{pageType:'productHome',pageSlug:'//example.org/'}]}),
+    game({isCodeRedemptionOnly:true}),
     game({promotions:{promotionalOffers:[promotion(start, end, 30)]}})
   ];
   assert.deepEqual(await readEpicOffers({now, fetcher:feeds(blocked)}), []);
@@ -100,4 +100,14 @@ test('unrelated, expired and non-free promotions without prices do not fail a no
   const offers=await readEpicOffers({now,fetcher:feeds([...unrelated,game()])});
   assert.equal(offers.length,1);
   assert.equal(offers[0].title,'Bread and Fred');
+});
+
+test('a giveaway without a usable product identity fails instead of withdrawing a known offer', async () => {
+  for (const change of [
+    {title:undefined}, {title:''}, {title:'  '}, {title:123},
+    {id:undefined}, {id:''}, {id:123}, {namespace:undefined}, {namespace:123},
+    {offerMappings:[]}, {offerMappings:[{pageType:'productHome',pageSlug:'//example.org/'}]}
+  ]) {
+    await assert.rejects(readEpicOffers({now,fetcher:feeds([game(change)])}),/product identity unavailable/);
+  }
 });

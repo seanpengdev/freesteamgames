@@ -23,6 +23,23 @@ function productPage(offer) {
     ? 'https://store.epicgames.com/en-US/p/' + slug : null;
 }
 
+function gameEligibility(offer) {
+  const classification = value => typeof value === 'string' && /^[A-Z][A-Z_]*$/.test(value);
+  const entries = (values, key) => Array.isArray(values) && values.length > 0 &&
+    values.every(value => typeof value?.[key] === 'string' && value[key].trim().length > 0);
+  const categories = entries(offer?.categories, 'path');
+  const tags = entries(offer?.tags, 'id');
+  // A known exclusion can settle eligibility. Missing fields cannot establish
+  // that a previously verified PC giveaway became a key, DLC or mobile offer.
+  if ((classification(offer?.offerType) && offer.offerType !== 'BASE_GAME') ||
+      (classification(offer?.status) && offer.status !== 'ACTIVE') || offer?.isCodeRedemptionOnly === true ||
+      (categories && !offer.categories.some(entry => entry.path === 'games/edition/base')) ||
+      (tags && !offer.tags.some(tag => desktopTags.has(tag.id)))) return false;
+  if (offer?.offerType !== 'BASE_GAME' || offer.status !== 'ACTIVE' || offer.isCodeRedemptionOnly !== false ||
+      !categories || !tags) return null;
+  return true;
+}
+
 function giveawayWindows(groups, now, upcoming, parseTime = Date.parse) {
   const windows = [];
   for (const group of groups || []) {
@@ -97,20 +114,24 @@ export async function readEpicPromotions({ now = new Date(), fetcher = fetch } =
         verifiedAt: checked.toISOString(), sourceUrl: freeGamesPage
       });
     }
+    const eligibility = gameEligibility(offer);
+    if (eligibility === false) continue;
     const price = offer?.price?.totalPrice;
-    if (offer?.offerType !== 'BASE_GAME' || offer.status !== 'ACTIVE' || offer.isCodeRedemptionOnly !== false ||
-        !offer.categories?.some(entry => entry.path === 'games/edition/base') ||
-        !offer.tags?.some(tag => desktopTags.has(tag.id))) continue;
-    const storeUrl = productPage(offer);
-    if (!storeUrl || !offer.title?.trim() || !/^[a-z\d_-]{1,64}$/i.test(offer.namespace || '') ||
-        !/^[a-z\d]{1,64}$/i.test(offer.id || '')) continue;
-    const upcoming = giveawayWindows(offer.promotions?.upcomingPromotionalOffers, checked, true);
-    const currentWindows = giveawayWindows(offer.promotions?.promotionalOffers, checked, false);
+    const upcoming = giveawayWindows(offer?.promotions?.upcomingPromotionalOffers, checked, true);
+    const currentWindows = giveawayWindows(offer?.promotions?.promotionalOffers, checked, false);
     if (!currentWindows.length && !upcoming.length) continue;
     const active = currentWindows.length && currentlyFree(price, offer.id) ? currentWindows : [];
+    if (!active.length && !upcoming.length) continue;
+    if (eligibility === null) throw new Error('Epic giveaway eligibility evidence unavailable');
     // A future announcement does not require a free current price, but still
     // needs evidence that this is a normally paid game on the US storefront.
     if (price?.currencyCode !== 'USD' || !Number.isSafeInteger(price.originalPrice) || price.originalPrice <= 0) continue;
+    const storeUrl = productPage(offer);
+    if (!storeUrl || typeof offer.title !== 'string' || !offer.title.trim() ||
+        typeof offer.namespace !== 'string' || !/^[a-z\d_-]{1,64}$/i.test(offer.namespace) ||
+        typeof offer.id !== 'string' || !/^[a-z\d]{1,64}$/i.test(offer.id)) {
+      throw new Error('Epic giveaway product identity unavailable');
+    }
     for (const window of [...active, ...upcoming]) {
       const id = 'epic-' + offer.id.toLowerCase() + '-' + Date.parse(window.start);
       events.set(id, {

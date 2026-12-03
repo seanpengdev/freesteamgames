@@ -621,11 +621,29 @@ Actual Chrome checked the live detail at **1440px, 768px, 390px and 320px**, wit
 
 **Commit message:** `Clarify publisher trial access and expire its instructions`
 
+## 2026-12-04 · 35 · Keep incomplete Epic eligibility separate from withdrawal
+
+**Reproduced defect:** A successful Epic response containing an otherwise valid current or future giveaway but missing `isCodeRedemptionOnly` or `tags` returned a healthy empty result. The merge advanced the source check and added `unconfirmedAt` to the saved promotion, the same result as an explicit key-only or mobile-only offer. Missing/malformed categories, classification fields and product identities exposed the same incomplete-evidence path.
+
+**Changes:**
+
+- Classify eligibility as confirmed, explicitly excluded, or unknown. Require usable base-game/status fields, a boolean key-only flag, and complete nonempty category/platform lists for a qualifying window. Unknown fields or malformed list entries fail the check instead of silently withdrawing an existing record.
+- Keep explicit key-only, mobile-only, non-base-game and inactive evidence as valid exclusions. Continue ignoring ordinary, expired and partially discounted rows without imposing irrelevant giveaway requirements. A paid current quote does not skip an independently announced future giveaway's qualification.
+- Require a usable title, product ID, offer ID and official product destination before publishing. The prior unsafe-slug fixture now expects an incomplete-source failure instead of a successful empty result: an unusable destination does not prove that the promotion was withdrawn.
+- Preserve existing source-failure behavior: retain original campaign evidence and verification timestamps, mark the attempt unsuccessful, and allow independent Steam/GOG checks to succeed. Missing evidence cannot publish a new current or announced game.
+
+**Validation:** Five new integration tests produced **three failures and two passes** against the fixed pre-change `db1ca835` parser/catalogue snapshots, then **five passes** with the final implementation. They cover current and future evidence retention, first-publication refusal, explicit exclusions, empty/malformed/mixed lists and unrelated feed rows. A further identity test checks missing/invalid title, namespace, offer ID and destination. All **254 tests**, the build and diff checks passed. Independent review confirmed the exclusion priorities and the paid-now/free-later case.
+
+The final parser replayed the saved **2026-12-03 18:57:00.831 UTC** official US response offline and returned exactly the same Strange Antiquities offer and December 10 mystery reveal as the previous parser. This is format-compatibility evidence, not a new live verification. The restarted Worker retained **two homepage claims**, **two RSS items** and **16 sitemap URLs**. No frontend styling changed, so another visual redesign check was unnecessary.
+
+**Scope:** Parser, tests, maintenance notes and this log only. No live source request, catalogue timestamp, database, push or deployment changed.
+
+**Commit message:** `Preserve Epic evidence when giveaway eligibility is incomplete`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
-5. Investigate the reproduced Epic incomplete-response case: removing `isCodeRedemptionOnly` or `tags` from an otherwise valid current giveaway marks the source healthy while withdrawing the saved offer. Missing price evidence is already handled separately; extend the distinction only with grounded eligibility checks and regressions.
-6. Investigate GOG campaign identity across ended promotions. An offline sequence of giveaway → ended and absent → same product/section returning overwrites the first deadline and retains its old first-verification start. This is a reproduced conditional scenario; actual live reuse of that product/section combination has not been established.
+5. Investigate GOG campaign identity across ended promotions. An offline sequence of giveaway → ended and absent → same product/section returning overwrites the first deadline and retains its old first-verification start. This is a reproduced conditional scenario; actual live reuse of that product/section combination has not been established.
