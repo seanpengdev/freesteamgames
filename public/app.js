@@ -1,13 +1,16 @@
 (() => {
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
-  const clock = new Intl.DateTimeFormat('en-US', {
-    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
-  });
-  for (const element of all('time[data-local]')) {
+  const timeOptions = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+  const clock = new Intl.DateTimeFormat('en-US', timeOptions);
+  const historyClock = new Intl.DateTimeFormat('en-US', { ...timeOptions, year: 'numeric' });
+  const fullClock = new Intl.DateTimeFormat('en-US', { ...timeOptions, year: 'numeric', timeZoneName: 'long' });
+  const localTimes = all('time[data-local]').filter(element => Number.isFinite(Date.parse(element.dateTime)));
+  for (const element of localTimes) {
     const value = new Date(element.dateTime);
-    if (Number.isFinite(value.getTime())) element.textContent = clock.format(value);
+    element.textContent = (element.hasAttribute('data-local-year') ? historyClock : clock).format(value);
+    element.title = fullClock.format(value);
+    element.setAttribute('aria-label', element.title);
   }
-
   const search = document.querySelector('[data-archive-search]');
   search?.addEventListener('input', () => {
     const query = search.value.trim().toLocaleLowerCase();
@@ -26,12 +29,18 @@
       const hours = Math.floor(mins / 60);
       if (remaining <= 0) {
         timer.textContent = 'Ended';
-        timer.closest('[data-category]')?.querySelectorAll('[data-offer-action], [data-steam], [download]').forEach(link => link.remove());
+        const offer = timer.closest('[data-category]');
+        offer?.querySelectorAll('[data-offer-action], [data-steam], [download]').forEach(link => link.remove());
+        for (const guide of all('[data-claim-guide]')) {
+          if (guide.dataset.claimGuide === offer?.dataset.eventId) guide.remove();
+        }
       } else {
         timer.textContent = hours >= 24 ? Math.floor(hours / 24) + 'd ' + (hours % 24) + 'h left'
           : hours ? hours + 'h ' + (mins % 60) + 'm left' : mins + 'm left';
       }
     }
+    const guides = document.querySelector('[data-claim-guides]');
+    if (guides && !guides.querySelector('[data-claim-guide]')) guides.hidden = true;
   }
 
   // Reload server-side classifications when the displayed list crosses a state boundary.

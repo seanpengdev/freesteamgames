@@ -42,8 +42,6 @@ a,button{transition:color .16s ease,background-color .16s ease,border-color .16s
 .site-nav nav a[aria-current]::after{content:"";position:absolute;bottom:0;height:2px;left:0;right:0;background:var(--accent)}
 .site-nav nav a[aria-current] .icon{color:var(--accent)}
 .site-nav nav a:hover,.footer-inner a:hover,.archive-link:hover,.history-source:hover,.subaction:hover{color:var(--accent)}
-.market{margin-left:auto;color:#d4d8de;display:flex;align-items:center;gap:.48rem;font-size:.84rem;letter-spacing:.015em}
-.market .icon{color:var(--dim);width:1rem;height:1rem}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{overflow-wrap:anywhere}
 h1,h2,.game-copy h3,.status-list li a{font-family:var(--display)}
@@ -63,11 +61,11 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .store-nav a,.archive-filters a{display:inline-flex;align-items:center;justify-content:center;min-height:2.65rem;padding:.45rem .95rem;border-radius:.25rem;border:1px solid transparent;font-size:.9rem;font-weight:650;color:var(--muted)}
 .store-nav a[aria-current],.archive-filters a[aria-current]{background:#382923;color:#ffd9c9;border-color:#86533f}
 .store-nav a:hover,.archive-filters a:hover{color:var(--text);border-color:#5a5e69}
-.follow-link,.detail-link,.archive-link,.calendar-link,.history-source,.claim-button,.evidence-link{display:inline-flex;align-items:center;gap:.45rem;width:fit-content;font-weight:650;line-height:1.25}
-.follow-link,.archive-link,.calendar-link,.evidence-link{color:var(--muted);font-size:.85rem;padding:.55rem 0}
+.follow-link,.detail-link,.archive-link,.history-source,.claim-button,.evidence-link{display:inline-flex;align-items:center;gap:.45rem;width:fit-content;font-weight:650;line-height:1.25}
+.follow-link,.archive-link,.evidence-link{color:var(--muted);font-size:.85rem;padding:.55rem 0}
 .follow-link{gap:.32rem}
-.follow-link .icon,.archive-link .icon,.calendar-link .icon,.detail-link .icon,.evidence-link .icon{width:.95rem;height:.95rem}
-.follow-link:hover,.archive-link:hover,.calendar-link:hover,.evidence-link:hover,.detail-link:hover,.breadcrumbs a:hover,.history-game a:hover,.game-copy h2 a:hover,.game-copy h3 a:hover{color:var(--accent)}
+.follow-link .icon,.archive-link .icon,.detail-link .icon,.evidence-link .icon{width:.95rem;height:.95rem}
+.follow-link:hover,.archive-link:hover,.evidence-link:hover,.detail-link:hover,.breadcrumbs a:hover,.history-game a:hover,.game-copy h2 a:hover,.game-copy h3 a:hover{color:var(--accent)}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-bottom:1rem}
 .live-heading{margin:1.15rem 0 .7rem}
 .live-counter,.sort-note,.countdown,.store-tag,.state{font-family:var(--mono)}
@@ -106,7 +104,6 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .deadline{margin:.7rem 0 .78rem;gap:.24rem .45rem;font-size:.87rem;color:#d1d5dc;line-height:1.4}
 .deadline>.icon,.checked>.icon{width:.95rem;height:.95rem}
 .countdown{color:#ffb69b;font-size:.75rem;padding:.12rem .37rem;background:#392923;border-radius:.2rem;white-space:nowrap}
-.claim-terms{color:#d6c6ab;margin:.5rem 0;font-size:.85rem;line-height:1.4}
 .actions{gap:.35rem 1rem}
 .claim-button{justify-content:center;border:1px solid var(--accent);background:var(--accent);color:#17181c;padding:.61rem .94rem;border-radius:.25rem;font-size:.9rem;min-height:2.75rem}
 .claim-button:hover{background:#ffa888;border-color:#ffa888}
@@ -152,6 +149,14 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .availability strong{font-size:1.1rem}.availability p{margin-top:.25rem}
 .checked{font-size:.77rem;color:var(--dim);gap:.32rem;margin-top:.8rem}
 .checked>.icon{color:var(--mint)}
+.claim-guides{max-width:62rem}
+.claim-guide{display:grid;grid-template-columns:minmax(8rem,.3fr) minmax(0,1fr);gap:1rem 2rem;border-top:1px solid var(--line);margin-top:1rem;padding-top:1.15rem}
+.claim-guide h3{font-size:1rem;line-height:1.5;font-weight:700}
+.claim-steps{margin:0;padding-left:1.4rem;color:#cbd0d8;font-size:.94rem;line-height:1.6}
+.claim-steps li{padding-left:.35rem}
+.claim-steps li+li{margin-top:.65rem}
+.claim-steps li::marker{color:var(--accent);font-family:var(--mono);font-weight:650}
+.claim-steps strong{color:var(--text);font-weight:650}
 .about-game{margin-top:2rem;max-width:50rem}
 .about-game p{margin-top:.5rem;color:#cbd0d8}
 .timeline ol{border-top:1px solid var(--line);margin:.9rem 0 0}
@@ -189,7 +194,6 @@ footer{border-top:1px solid var(--line);background:#101217}
   .nav-inner{height:3.75rem;justify-content:space-between;gap:1rem}
   .brand{font-size:1.28rem}.brand-icon{width:1.65rem;height:1.7rem}
   .site-nav nav{gap:1rem}.site-nav nav a{gap:.33rem;font-size:.86rem}
-  .market{display:none}
   .giveaway-mast .wrap{padding:1.25rem 0 1.1rem}
   h1{font-size:clamp(2.8rem,11vw,4rem)}.mast-intro,.archive-header p:last-child{font-size:.94rem}
   .board-tools{gap:.25rem;padding:.45rem 0}
@@ -214,6 +218,7 @@ footer{border-top:1px solid var(--line);background:#101217}
   .archive-toolbar{align-items:start;flex-direction:column}
   .footer-inner{gap:.4rem 1rem;flex-wrap:wrap}
   .status-list li div{flex-wrap:wrap}
+  .claim-guide{grid-template-columns:minmax(0,1fr);gap:.65rem;padding-top:.9rem}
 }
 @media(max-width:360px){
   .site-nav nav a .icon{display:none}

@@ -4,8 +4,6 @@ import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs'
 
 const icons = {
   archive: '<path d="M4 4h16v4H4zM6 8v11h12V8m-8 4h4"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
-  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M7.5 3v4m9-4v4m-13 3h17"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8C4.5 9 5 3 8.4 3.6 10.3 3.9 12 8 12 8Zm0 0s1.7-4.1 3.6-4.4C19 3 19.5 9 12 8Z"/>',
   timer: '<circle cx="12" cy="14" r="7.5"/><path d="M12 10v4l2.5 1.5M9 3h6m-3 0v3m5.5 1.5L20 5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6.8v5.5l3.3 2"/>',
@@ -88,13 +86,17 @@ function brand() {
 }
 
 const shortStores = { steam: 'Steam', epic: 'Epic', gog: 'GOG' };
+const storeDescriptions = {
+  steam: 'Looking for a free Steam game to keep? Check US Steam giveaway deadlines, follow the official claim links and browse past free-to-keep games.',
+  epic: 'Track Epic Games Store giveaways for PC. See what you can claim in the US, when each offer ends and which free games Epic has announced next.',
+  gog: 'Find limited-time GOG giveaways for normally paid PC games. Check US claim deadlines and instructions for adding each game to your GOG library.'
+};
 const storePath = store => store ? '/' + store + '/' : '/';
 const feedPath = store => '/giveaways.xml' + (store ? '?store=' + store : '');
 
 function navigation(page) {
   return `<header class="site-nav"><div class="wrap nav-inner">${brand()}
-    <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a></nav>
-    <span class="market">${icon('globe')}US storefronts</span></div></header>`;
+    <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a></nav></div></header>`;
 }
 
 function shell({ body, page, title, description, origin, path, store = null, structured = null }) {
@@ -105,7 +107,7 @@ function shell({ body, page, title, description, origin, path, store = null, str
 ${canonical ? `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website">
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=stores1"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=stores1" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=store-copy"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=store-copy" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></footer></body></html>`;
 }
@@ -172,16 +174,32 @@ function activeOffer(event, now, detail = false) {
   const keep = event.category === 'keep';
   const store = storeOf(event);
   const url = safeLink(claimUrl(event));
-  const cutoff = event.end || event.endDate;
   const label = (keep ? 'Claim on ' : 'Play on ') + shortStores[store];
   return `<div class="offer-terms" id="offer-${escape(event.id)}" data-event-id="${escape(event.id)}" data-category="${event.category}">
     <div class="offer-meta">${storeTag(event)}<span class="price">${event.originalPrice ? `<s>${escape(event.originalPrice)}</s> ` : ''}${keep ? 'Free to keep' : 'Free trial'}</span></div>
     ${detail ? `<p class="entitlement">${keep ? 'Adds the base game to your ' + labelStore(event) + ' library. A free store account is required.' : 'Access lasts through the trial period.'}</p>` : ''}
-    ${event.claimInstructions ? `<p class="claim-terms">${escape(event.claimInstructions)}</p>` : ''}
     <div class="deadline">${icon('clock')}${deadline(event, now)}</div>
-    <div class="actions">${url ? `<a class="claim-button" href="${url}" data-offer-action="${keep ? 'claim' : 'play'}" aria-label="${escape(label + ' for ' + event.title)}">${label}${icon('arrow')}</a>` : ''}
-    ${keep && cutoff ? `<a class="calendar-link" href="/calendar/${encodeURIComponent(event.id)}.ics" download aria-label="Add ${escape(event.title)} claim deadline to calendar">${icon('calendar')}${detail ? 'Add to calendar' : 'Calendar'}</a>` : ''}</div>
+    <div class="actions">${url ? `<a class="claim-button" href="${url}" data-offer-action="${keep ? 'claim' : 'play'}" aria-label="${escape(label + ' for ' + event.title)}">${label}${icon('arrow')}</a>` : ''}</div>
     ${detail ? checkedTime(event) : ''}</div>`;
+}
+
+function claimGuides(events) {
+  const giveaways = events.filter(event => event.category === 'keep');
+  if (!giveaways.length) return '';
+  const instructions = {
+    steam: 'Sign in to Steam and use the free-to-keep offer to add the game to your account before the deadline.',
+    epic: 'Sign in to your Epic Games account and select Get. Check that the order is free, then complete the checkout before the deadline.',
+    gog: 'Sign in to GOG and follow the free offer’s instructions to add the game to your library before the deadline.'
+  };
+  return `<section class="offer-section claim-guides" data-claim-guides aria-labelledby="claim-heading"><h2 id="claim-heading">How to claim</h2>
+    ${giveaways.map(event => {
+      const store = storeOf(event);
+      return `<div class="claim-guide" data-claim-guide="${escape(event.id)}"><h3>${labelStore(event)}</h3><ol class="claim-steps">
+        <li>Open the official offer using <strong>Claim on ${shortStores[store]}</strong> above.${store === 'gog' ? ' Follow GOG’s link to the giveaway if shown.' : ''}</li>
+        <li>${escape(event.claimInstructions || instructions[store])}</li>
+        <li>Confirm <strong>${escape(event.title)}</strong> is in your ${labelStore(event)} library. Once claimed, it’s yours to keep. You can install it later.</li>
+      </ol></div>`;
+    }).join('')}</section>`;
 }
 
 function gameCard(events, catalog, now, featured) {
@@ -245,18 +263,14 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
   const stale = staleStores(catalog, stores, now);
   const storeName = STORE_NAMES[store];
   const title = store ? `Free ${shortStores[store]} Game Giveaways | Dropweek` : 'Free PC Game Giveaways – Steam, Epic & GOG | Dropweek';
-  const heading = store === 'epic' ? 'Free games <em>on Epic.</em>'
-    : store ? `Free ${storeName} <em>games.</em>` : 'Free games <em>to keep.</em>';
-  const description = store ? `Find normally paid ${storeName} PC games you can claim free and keep. Check US giveaway deadlines, upcoming promotions and past offers.`
-    : 'Find normally paid PC games to claim for free on Steam, Epic Games Store and GOG. Compare US claim deadlines and see what stays in your library.';
-  const intro = store ? `Normally paid PC games you can claim free and keep in your ${storeName} library.`
-    : 'Normally paid PC games, free for a limited time on Steam, Epic and GOG.';
+  const description = storeDescriptions[store] ??
+    'Track limited-time PC game giveaways on Steam, the Epic Games Store and GOG. Find games you can keep, with US claim deadlines and official store links.';
   const follow = `<a class="follow-link" href="${feedPath(store)}" aria-label="Follow ${storeName || 'all'} giveaways via RSS">${icon('rss')}<span>RSS<span class="rss-extra"> feed</span></span></a>`;
   const emptyTitle = stale.length || unconfirmed.length ? 'Giveaway availability is awaiting a fresh check.' :
     `No verified ${storeName ? storeName + ' ' : ''}giveaways to claim right now.`;
   const sectionTitle = groups.length === 1 ? '1 game to claim' : groups.length + ' games to claim';
   const body = `<header class="giveaway-mast"><div class="wrap"><p class="hero-kicker"><span class="signal"></span>${weekLabel(now)}</p>
-    <h1>${heading}</h1><p class="mast-intro">${intro}</p></div></header>
+    <h1>FREE GAME <em>TO KEEP</em></h1><p class="mast-intro">Find free games and giveaways on Steam, the Epic Games Store, and GOG. Claim a normally paid game before its offer ends, and it’s yours to keep.</p></div></header>
     <div class="wrap board"><div class="board-tools">${storeNav(store)}${follow}</div>
       ${groups.length ? `<div class="section-heading live-heading"><span class="live-counter"><i></i>${sectionTitle}</span>${groups.length > 1 ? '<span class="sort-note">Ending soonest first</span>' : ''}</div>
       ${gameCard(groups[0],catalog,now,true)}${groups.length > 1 ? `<div class="offer-grid">${groups.slice(1).map(group => gameCard(group,catalog,now,false)).join('')}</div>` : ''}`
@@ -307,6 +321,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
       <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${hasGiveaway ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
         `<div class="availability">${statusCopy}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div>`}</div></div>
+    ${claimGuides(live)}
     ${summary ? `<section class="about-game"><h2>About ${name}</h2><p>${summary}</p></section>` : ''}
     <section class="offer-section timeline"><h2>Offer history</h2><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);

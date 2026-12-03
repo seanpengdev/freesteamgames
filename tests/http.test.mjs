@@ -44,9 +44,17 @@ test('private operations, archive, sitemap, and calendar eligibility through HTT
   assert.match(home,/Claim on Steam/);
   assert.match(home, /<title>Free PC Game Giveaways[^<]*Steam, Epic &amp; GOG/i);
   assert.match(home, /<meta property="og:title" content="Free PC Game Giveaways/i);
-  assert.match(home, /<meta name="description" content="[^"]*Steam, Epic Games Store and GOG/i);
-  const heading = home.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '';
-  assert.match(heading.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), /free games to keep/i);
+  assert.match(home, /<meta name="description" content="[^"]*Steam, the Epic Games Store and GOG/i);
+  const intro = home.match(/<p class="mast-intro">([^<]+)<\/p>/)[1];
+  const descriptions = new Set();
+  for (const path of ['/', '/steam/', '/epic/', '/gog/']) {
+    const page = path === '/' ? home : await (await call(path)).text();
+    const heading = page.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '';
+    assert.equal(heading.replace(/<[^>]*>/g, ''), 'FREE GAME TO KEEP', path);
+    assert.equal(page.match(/<p class="mast-intro">([^<]+)<\/p>/)[1], intro, path);
+    descriptions.add(page.match(/<meta name="description" content="([^"]+)"/)[1]);
+  }
+  assert.equal(descriptions.size, 4);
   const details = await (await call('/game/example-and-co/')).text();
   assert.match(details, /<h1>Example &amp; Co<\/h1>/);
   assert.match(details, /Offer history/i);

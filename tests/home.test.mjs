@@ -22,13 +22,19 @@ test('three-store home orders verified base games by the first cutoff and links 
   const other = offer('other', 'steam');
   const html = renderHome(catalog([last, trial, other, first]),now,origin);
   assert.deepEqual([...html.matchAll(/data-event-id="([^"]+)"/g)].map(x=>x[1]), ['short','other','long']);
-  assert.match(html, /<h1>Free games <em>to keep\.<\/em><\/h1>/);
+  assert.match(html, /<h1>FREE GAME <em>TO KEEP<\/em><\/h1>/);
+  assert.match(html, /Find free games and giveaways on Steam, the Epic Games Store, and GOG\./);
   assert.match(html, /<s>\$9\.99<\/s>/);
   assert.match(html, /href="https:\/\/store.epicgames.com\/en-US\/p\/short" data-offer-action="claim"/);
-  assert.match(html, /href="\/calendar\/short\.ics"/);
+  assert.doesNotMatch(html, /href="\/calendar\//);
   assert.match(html, /href="\/game\/short\/"/);
-  assert.match(html, /Claim via the GOG giveaway banner/);
+  assert.doesNotMatch(html, /Claim via the GOG giveaway banner|How to claim/);
   assert.doesNotMatch(html, /data-offer-action="play"/);
+  const detail = renderGame(catalog([last, trial, other, first]),now,origin,'long');
+  assert.match(detail, /Claim via the GOG giveaway banner/);
+  assert.match(detail, /<h2 id="claim-heading">How to claim<\/h2>/);
+  assert.match(detail, /data-claim-guide="long"/);
+  assert.doesNotMatch(detail, /href="\/calendar\//);
 });
 
 test('store pages with no offers provide cross-store navigation, store feeds and a useful recent history', () => {
@@ -49,8 +55,8 @@ test('fresh active records stay available when other stores fail and unknown sta
   const stale = offer('stale','gog',{verifiedAt:'2026-12-01T12:00:00Z'});
   const data = catalog([active,stale], {stores:{...storeChecks,gog:{...storeChecks.gog,ok:false}}});
   const home = renderHome(data,now,origin);
-  assert.match(home, /href="\/calendar\/fresh.ics"/);
-  assert.doesNotMatch(home, /href="\/calendar\/stale.ics"/);
+  assert.match(home, /href="https:\/\/store.epicgames.com\/en-US\/p\/fresh" data-offer-action="claim"/);
+  assert.doesNotMatch(home, /data-event-id="stale"/);
   assert.match(home, /Awaiting a fresh check from GOG/);
   const scoped = renderHome(data,now,origin,'gog');
   assert.match(scoped, /Giveaway availability is awaiting a fresh check/);
@@ -70,6 +76,15 @@ test('multiple claimable editions sharing a game page appear together with disti
   const detail = renderGame(data,now,origin,'double-vision');
   assert.match(detail,/data-page="game"/);
   assert.equal([...detail.matchAll(/data-offer-action="claim"/g)].length,2);
+  assert.equal([...detail.matchAll(/data-claim-guide="/g)].length,2);
+  assert.match(detail,/select Get\. Check that the order is free/);
+  assert.match(detail,/Sign in to GOG and follow the free offer/);
+  const steam = offer('steam-edition','steam',common);
+  assert.match(renderGame(catalog([steam]),now,origin,'double-vision'),/Sign in to Steam and use the free-to-keep offer/);
+  const stale = {...epic,verifiedAt:'2026-12-01T12:00:00Z'};
+  assert.doesNotMatch(renderGame(catalog([stale]),now,origin,'double-vision'),/How to claim/);
+  const trial = {...steam,category:'trial'};
+  assert.doesNotMatch(renderGame(catalog([trial]),now,origin,'double-vision'),/How to claim/);
 });
 
 test('the game page retains all campaigns and sources after expiry, keeping pending and announced windows out of active claims', () => {
@@ -84,9 +99,10 @@ test('the game page retains all campaigns and sources after expiry, keeping pend
   assert.match(detail,/Unusual &amp; Rare/);
   assert.match(detail,/Announced/);
   assert.match(detail,/Ended/);
-  assert.doesNotMatch(detail,/data-offer-action|href="\/calendar\//);
+  assert.doesNotMatch(detail,/data-offer-action|href="\/calendar\/|How to claim/);
   const finished = renderGame(catalog([old]),now,origin,slug);
   assert.match(finished,/Giveaway ended/);
+  assert.doesNotMatch(finished,/How to claim/);
   assert.match(finished,/A &lt;rare&gt; adventure/);
   assert.equal(renderGame(data,now,origin,'missing'),null);
 });
