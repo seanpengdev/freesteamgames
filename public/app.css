@@ -176,6 +176,8 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .evidence-link{padding:.3rem 0;font-size:.82rem}
 .archive-header{padding-bottom:1.35rem;border-bottom:1px solid var(--line)}
 .archive-filters{margin:1rem 0 1.5rem}
+.archive-store-filters{margin-bottom:.5rem}
+.archive-store-filters+.archive-filters{margin-top:0}
 .archive-filters a{border-color:var(--line)}
 .archive-toolbar{display:flex;justify-content:space-between;align-items:center;gap:.8rem;margin-bottom:1rem}
 .archive-wrap .offer-section{margin-bottom:1.8rem}

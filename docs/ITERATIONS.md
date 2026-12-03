@@ -167,9 +167,24 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Distinguish missing Epic price evidence from withdrawn offers`
 
+## 2026-12-03 · 11 · Keep the selected store when browsing giveaway history
+
+**Observed problem:** Every store page's “View archive” link opened the all-store giveaway archive. Visitors could not continue looking up a particular store's complete tracked history. The [FreeToKeep Steam](https://freetokeep.gg/steam) and [GOG](https://freetokeep.gg/gog) pages were reviewed as store-specific history references. [Google's link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable) supports clear navigation context; no ranking increase is implied by this change.
+
+**Changes:**
+
+- Preserve `store` when moving from a store's recent offers into the archive.
+- Add one row of store filters. Switching store retains the offer type, and switching type retains the store, including trial and announcement sections.
+- Make empty results identify the selected store and provide a working all-store history link. Keep archive search scoped to the selected records.
+- Safely normalize unknown store values to all stores. Keep one `/archive/` canonical and exclude parameter combinations from the sitemap; do not create extra keyword landing pages.
+
+**Validation:** Full suite: 87 tests passed; build and diff checks passed. Tests cover three stores × three offer types, recovery links, invalid parameters, Worker routing, redirects, canonical and sitemap behavior. Desktop/mobile browser checks at 1440px and 390px confirmed the store-page entry, both filter directions, search filtering, empty-result recovery, no horizontal overflow and no page errors. The approved current-offer heading and introduction are unchanged.
+
+**Commit message:** `Preserve store context when browsing giveaway archives`
+
 ## Next iteration candidates
 
-1. Audit current refresh and indexing behavior for reproducible gaps before expanding the interface.
+1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.
 2. Evaluate an explicit, auditable manual verification workflow for real Epic offers outside its featured feed, without silently refreshing manual evidence or accepting third-party deadlines.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

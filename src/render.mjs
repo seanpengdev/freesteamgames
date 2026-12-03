@@ -111,6 +111,13 @@ const storeDescriptions = {
 const storePath = store => store ? '/' + store + '/' : '/';
 const feedPath = store => '/giveaways.xml' + (store ? '?store=' + store : '');
 
+function archivePath(type = 'all', store = null) {
+  const query = new URLSearchParams();
+  if (type === 'keep' || type === 'trial') query.set('type',type);
+  if (Object.hasOwn(STORE_NAMES,store)) query.set('store',store);
+  return '/archive/' + (query.size ? '?' + query.toString() : '');
+}
+
 function navigation(page) {
   return `<header class="site-nav"><div class="wrap nav-inner">${brand()}
     <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a></nav></div></header>`;
@@ -130,7 +137,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=not-found"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=archive-stores"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -300,7 +307,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       : `<div class="empty-panel">${icon('gift')}<div><h2>${emptyTitle}</h2>${store ? '<a class="detail-link" href="/">Browse all stores ' + icon('arrow') + '</a>' : '<a class="detail-link" href="/giveaways.xml">Follow new giveaways via RSS ' + icon('rss') + '</a>'}</div></div>`}
       ${stale.length ? `<p class="data-notice" role="status">Awaiting a fresh check from ${stale.map(s => STORE_NAMES[s]).join(', ')}.</p>` : ''}
       ${statusList(upcoming,catalog,'Coming soon','upcoming')}${statusList(unconfirmed,catalog,'Awaiting confirmation','unconfirmed')}
-      <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="/archive/?type=keep">View archive ${icon('arrow')}</a></div>
+      <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>
       ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section></div>`;
   return shell({body,page:'tracker',title,description,origin,path:storePath(store),store});
 }
@@ -414,19 +421,27 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   return shell({body,page:'game',title,description,origin,path,structured,image:artwork,imageAlt:record.title + ' game artwork'});
 }
 
-export function renderArchive(catalog, now = new Date(), origin = '', type = null) {
+export function renderArchive(catalog, now = new Date(), origin = '', type = null, store = null) {
   const selected = type === 'keep' || type === 'trial' ? type : 'all';
-  const offers = (catalog.events || []).filter(event => storeOf(event) && ['keep','trial'].includes(event.category));
+  const storeKey = typeof store === 'string' ? store.trim().toLowerCase() : '';
+  const selectedStore = Object.hasOwn(STORE_NAMES,storeKey) ? storeKey : null;
+  const offers = (catalog.events || []).filter(event => storeOf(event) && ['keep','trial'].includes(event.category) &&
+    (!selectedStore || storeOf(event) === selectedStore));
   const ended = offers.filter(event => displayState(event, now) === 'ended').sort(newestEnd);
   const visible = selected === 'all' ? ended : ended.filter(event => event.category === selected);
   const trials = selected === 'trial' ? offers.filter(event => event.category === 'trial') : [];
   const filters = [['all', 'All offers'], ['keep', 'Free to keep'], ['trial', 'Free trials']].map(([id, label]) => {
-    const href = id === 'all' ? '/archive/' : '/archive/?type=' + id;
-    return `<a href="${href}"${selected === id ? ' aria-current="page"' : ''}>${label}</a>`;
+    const href = archivePath(id,selectedStore);
+    return `<a href="${escape(href)}"${selected === id ? ' aria-current="page"' : ''}>${label}</a>`;
   }).join('');
-  const empty = selected === 'all' ? 'No ended offers have been verified yet.' :
-    selected === 'keep' ? 'No past free-to-keep giveaways recorded yet.' : 'No past free trials recorded yet.';
+  const storeFilters = [[null,'All stores'],['steam','Steam'],['epic','Epic'],['gog','GOG']].map(([id,label]) =>
+    `<a href="${escape(archivePath(selected,id))}"${selectedStore === id ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const storeLabel = selectedStore ? shortStores[selectedStore] + ' ' : '';
+  const empty = selected === 'all' ? `No ended ${storeLabel}offers have been recorded yet.` :
+    selected === 'keep' ? `No past ${storeLabel}free-to-keep giveaways recorded yet.` : `No past ${storeLabel}free trials recorded yet.`;
+  const allStoresLink = selectedStore ? `<a class="detail-link" href="${escape(archivePath(selected))}">View ${selected === 'keep' ? 'past giveaways' : selected === 'trial' ? 'trial history' : 'history'} from all stores ${icon('arrow')}</a>` : '';
   const body = `<div class="wrap archive-wrap"><header class="archive-header"><p class="hero-kicker"><span class="signal"></span>Steam · Epic · GOG</p><h1>Offer <em>archive.</em></h1><p>Look up past giveaways and free trials by game.</p></header>
+    <nav class="archive-filters archive-store-filters" aria-label="Filter archive by store">${storeFilters}</nav>
     <nav class="archive-filters" aria-label="Filter by offer type">${filters}</nav>
     ${statusList(trials.filter(event => displayState(event,now) === 'active'),catalog,'Current free trials','trial')}
     ${statusList(trials.filter(event => displayState(event,now) === 'upcoming'),catalog,'Upcoming free trials','upcoming')}
@@ -434,8 +449,8 @@ export function renderArchive(catalog, now = new Date(), origin = '', type = nul
     ${statusList(offers.filter(event => (selected === 'all' || event.category === selected) && displayState(event,now) === 'announcement-ended'),catalog,'Unverified past announcements','announcement-ended')}
     <section aria-labelledby="history-title"><div class="archive-toolbar"><h2 id="history-title">Ended offers <span class="archive-count" data-archive-count aria-live="polite">${visible.length}</span></h2>
     ${visible.length ? `<label class="search-field">${icon('search')}<input type="search" data-archive-search placeholder="Search games" aria-label="Search archived games"></label>` : ''}</div>
-    <div class="history-list" data-archive-list>${visible.map(event => historyRow(event,catalog)).join('') || `<p class="type-empty">${empty}</p>`}</div>
-    <p hidden data-no-results class="type-empty" role="status">No archived games match your search.</p></section></div>`;
+    <div class="history-list" data-archive-list>${visible.map(event => historyRow(event,catalog)).join('') || `<div class="type-empty"><p>${empty}</p>${allStoresLink}</div>`}</div>
+    <div hidden data-no-results class="type-empty" role="status"><p>No archived games match your search.</p>${allStoresLink}</div></section></div>`;
   return shell({body,page:'archive',path:'/archive/',origin,title:'PC Game Giveaway & Trial Archive | Dropweek',
     description:'Browse past Steam, Epic Games Store and GOG PC game giveaways. Check promotion dates, library platforms and official sources.'});
 }

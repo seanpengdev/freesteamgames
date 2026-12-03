@@ -192,7 +192,7 @@ async function handle(request, env, ctx) {
   }
   let page;
   if (detail) page = renderGame(catalog, now, url.origin, detail[1]);
-  else if (path === '/archive/') page = renderArchive(catalog, now, url.origin, url.searchParams.get('type'));
+  else if (path === '/archive/') page = renderArchive(catalog, now, url.origin, url.searchParams.get('type'), url.searchParams.get('store'));
   else page = renderHome(catalog, now, url.origin, store);
   if (!page) return missingPage(request, url.origin, 'game');
   const markup = page.replace('</head>', '<meta name="next-change" content="'+nextChange(catalog.events,now)+'"></head>');
