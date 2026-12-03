@@ -329,7 +329,7 @@
       "start": "2026-12-03T13:08:45.289Z",
       "startEvidence": "first-verified",
       "end": "2026-12-05T14:00:59.000Z",
-      "verifiedAt": "2026-12-03T21:00:58.323Z",
+      "verifiedAt": "2026-12-03T22:16:16.243Z",
       "storeUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "originalPrice": "$14.99",
@@ -350,7 +350,7 @@
           "русский"
         ],
         "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
-        "observedAt": "2026-12-03T21:00:58.323Z"
+        "observedAt": "2026-12-03T22:16:16.243Z"
       },
       "genre": "Adventure",
       "summary": "Set against the backdrop of a catastrophic thunderstorm raging over New York City, Overclocked explores an archetypical, yet actual condition of mankind: violence.",
@@ -378,14 +378,12 @@
       "lastErrors": []
     },
     "gog": {
-      "ok": false,
-      "checkedAt": "2026-12-03T21:00:58.323Z",
-      "attemptedAt": "2026-12-03T22:03:02.836Z",
-      "consecutiveFailures": 1,
-      "failedSince": "2026-12-03T22:03:02.836Z",
-      "lastErrors": [
-        "fetch failed"
-      ]
+      "ok": true,
+      "checkedAt": "2026-12-03T22:16:16.243Z",
+      "attemptedAt": "2026-12-03T22:16:16.243Z",
+      "consecutiveFailures": 0,
+      "failedSince": null,
+      "lastErrors": []
     }
   },
   "announcements": {

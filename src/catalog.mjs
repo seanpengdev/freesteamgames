@@ -49,24 +49,31 @@ function mergeGogPromotions(previous, current, now) {
 }
 
 export async function refreshAllStores({ catalog, candidates = [], now = new Date(), fetcher = fetch,
-  discoverAppIds = [], publishVerified = false }) {
+  discoverAppIds = [], publishVerified = false, store }) {
+  if (store !== undefined && (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store))) {
+    throw new TypeError('Choose steam, epic or gog for a single-store check.');
+  }
+  if (store && store !== 'steam' && discoverAppIds.length) throw new TypeError('Steam discovery requires a Steam or all-store check.');
+  const selected = store ? [store] : Object.keys(STORE_NAMES);
   now = new Date(now);
   const checkedAt = now.toISOString();
   // Work from an indexed copy so existing public game URLs survive new records and title changes.
   const previous = persistGameSlugs(catalog);
   const offers = Object.fromEntries(Object.keys(STORE_NAMES).map(store => [store, previous.events.filter(e => storeOf(e) === store)]));
   const steamCatalog = { events: offers.steam, checkedAt: catalog.stores?.steam?.checkedAt || catalog.checkedAt };
-  const [steam, epic, gog] = await Promise.allSettled([
-    refreshSteam({ catalog: steamCatalog, candidates, now, fetcher, discoverAppIds, publishVerified }),
-    readEpicPromotions({ now, fetcher }).then(current => ({
+  const jobs = {
+    steam: () => refreshSteam({ catalog: steamCatalog, candidates, now, fetcher, discoverAppIds, publishVerified }),
+    epic: () => readEpicPromotions({ now, fetcher }).then(current => ({
       events:mergeEpicPromotions(offers.epic, current.offers, now), announcements:current.announcements
     })),
-    readGogOffers({ now, fetcher }).then(current => mergeGogPromotions(offers.gog, current, now))
-  ]);
+    gog: () => readGogOffers({ now, fetcher }).then(current => mergeGogPromotions(offers.gog, current, now))
+  };
+  const results = await Promise.allSettled(selected.map(key => jobs[key]()));
   const stores = { ...catalog.stores };
-  const announcements = { ...catalog.announcements };
+  let announcements = store ? catalog.announcements : { ...catalog.announcements };
   const errors = [];
-  for (const [store, result] of Object.entries({ steam, epic, gog })) {
+  for (const [index, store] of selected.entries()) {
+    const result = results[index];
     const problems = result.status === 'rejected' ? [result.reason?.message || 'Source unavailable']
       : store === 'steam' ? result.value.errors : [];
     if (store === 'steam' && result.status === 'fulfilled') {
@@ -90,12 +97,28 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
     errors.push(...problems.map(problem => STORE_NAMES[store] + ': ' + problem));
     if (ok && store === 'epic') {
       offers.epic = result.value.events;
-      announcements.epic = result.value.announcements;
+      announcements = { ...announcements, epic: result.value.announcements };
     }
     if (ok && store === 'gog') offers.gog = result.value;
   }
   const ok = errors.length === 0;
-  const next = persistGameSlugs({ ...catalog, stores, announcements, checkedAt: ok ? checkedAt : catalog.checkedAt,
+  const next = persistGameSlugs({ ...catalog, stores, ...(announcements === undefined ? {} : { announcements }),
+    ...(store ? {} : { checkedAt: ok ? checkedAt : catalog.checkedAt }),
     events: Object.values(offers).flat() });
+  if (store) {
+    // Reserve existing URLs before a selected source can rename a shared game.
+    // Unselected legacy records get only their already-derived slug, never a
+    // source/identity normalization or a renewed observation.
+    const updated = next.events.filter(event => storeOf(event) === store);
+    let cursor = 0;
+    const events = catalog.events.flatMap((event, index) => {
+      if (storeOf(event) === store) return cursor < updated.length ? [updated[cursor++]] : [];
+      const gameSlug = previous.events[index].gameSlug;
+      return [event.gameSlug === gameSlug ? event : { ...event, gameSlug }];
+    });
+    events.push(...updated.slice(cursor));
+    // Success describes this attempt, not the health or freshness of other stores.
+    return { catalog: { ...next, events }, candidates, ok, errors };
+  }
   return { catalog: await refreshPlayerReviews(next,{now,fetcher}), candidates, ok, errors };
 }
