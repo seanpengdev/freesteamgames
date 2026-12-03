@@ -111,8 +111,8 @@ function hero(active, ended, now) {
     ${art ? `<img class="hero-art" src="${art}" alt="" fetchpriority="high">` : ''}
     <div class="hero-print"></div>
     <div class="wrap hero-inner"><div class="hero-copy"><p class="hero-kicker"><span class="signal"></span>Weekly tracker <span class="slash">/</span> ${weekLabel(now)}</p>
-    <h1 id="home-title">Free Steam games<br><em>this week.</em></h1>
-    <p class="hero-intro">Find games to keep and free trials to play before time runs out.</p></div>
+    <h1 id="home-title">Find a <br><em>free Steam game.</em></h1>
+    <p class="hero-intro">See which games you can keep and which you can play free for a limited time.</p></div>
     ${art ? `<span class="art-credit">${icon('image')} ${escape(featured.title)}</span>` : ''}</div></section>`;
 }
 
@@ -196,7 +196,7 @@ export function renderHome(catalog, now = new Date(), origin = '') {
     ${unconfirmed.length ? `<p class="data-notice">${unconfirmed.map(event => escape(event.title)).join(', ')} · Awaiting store confirmation.</p>` : ''}</section>
     <section class="recent-section" aria-labelledby="recent-title"><div class="section-heading"><div><div class="eyebrow muted">${icon('archive')}Offer history</div><h2 id="recent-title">Recently ended</h2></div><a class="archive-link" href="/archive/">View archive</a></div>
     ${recent.length ? `<div class="history-list">${recent.slice(0, 3).map(historyRow).join('')}</div>` : '<div class="type-empty">No verified offers have ended this week.</div>'}</section></div>`;
-  return shell({ body, page: 'tracker', path: '/', origin, title: 'Free Steam Games This Week – Free to Keep & Free Weekends | Dropweek', description: 'Check this week’s verified free-to-keep games and limited-time free trials on the US Steam store, with official links and claim deadlines.' });
+  return shell({ body, page: 'tracker', path: '/', origin, title: 'Free Steam Game Tracker – Giveaways & Free Trials | Dropweek', description: 'Find a free Steam game to keep or try this week. Check verified US Steam offers, see deadlines in your time zone, and go straight to the official store.' });
 }
 
 export function renderArchive(catalog, now = new Date(), origin = '') {

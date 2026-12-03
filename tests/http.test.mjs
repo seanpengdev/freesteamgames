@@ -29,7 +29,12 @@ test('private operations, archive, sitemap, and calendar eligibility through HTT
     end:new Date(now+86400000).toISOString(),verifiedAt:new Date().toISOString(),sourceUrl:'https://store.steampowered.com/app/123/',storeUrl:'https://store.steampowered.com/app/123/',region:'US'};
   const ended={...event,id:'ended',title:'Earlier offer',end:new Date(now-1000).toISOString()};
   sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)').run(JSON.stringify({events:[event,ended],checkedAt:event.verifiedAt}),event.verifiedAt);
-  assert.match(await (await call('/')).text(),/Claim on Steam/);
+  const home = await (await call('/')).text();
+  assert.match(home,/Claim on Steam/);
+  assert.match(home,/<title>Free Steam Game Tracker/);
+  assert.match(home,/<h1[^>]*>Find a <br><em>free Steam game[.]/i);
+  assert.match(home,/<meta property="og:title" content="Free Steam Game Tracker/);
+  assert.match(home,/<meta name="description" content="Find a free Steam game/);
   assert.match(await (await call('/archive/')).text(),/Earlier offer/);
   const calendar=await call('/calendar/checked-keep.ics');
   assert.equal(calendar.status,200);

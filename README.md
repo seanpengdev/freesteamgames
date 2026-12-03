@@ -1,4 +1,4 @@
-# Dropweek
+# Dropweek · Free Steam Game Tracker
 
 An English-language tracker for time-limited US Steam base-game offers. The homepage and archive render on the server. Dates with a confirmed time use UTC before JavaScript localizes them. The application stores aggregate daily page views, Steam clicks, and calendar downloads without visitor identifiers.
 
