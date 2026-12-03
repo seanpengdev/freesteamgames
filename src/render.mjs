@@ -334,7 +334,7 @@ function statusList(events, catalog, heading, kind, reveals = []) {
   if (!events.length && !reveals.length) return '';
   return `<section class="offer-section"${kind === 'trial' || kind === 'upcoming' ? ' data-live-status' : ''}><h2>${heading}</h2><ul class="status-list">${events.map(event =>
     `<li id="offer-${escape(event.id)}"><div>${storeTag(event)}<a href="${escape(gamePath(event, catalog))}">${escape(event.title)}</a></div>
-    <span>${kind === 'announcement-ended' ? 'Announced window ended ' + localTime(event.end || event.endDate, true) : kind === 'upcoming' ? 'Starts ' + localTime(event.start) : kind === 'trial' ? (event.end || event.endDate ? 'Play until ' + localTime(event.end || event.endDate) : 'End time unannounced') : 'Awaiting store confirmation'}</span></li>`).join('')}${reveals.map(reveal =>
+    <span>${kind === 'announcement-ended' ? 'Announced window ended ' + localTime(event.end || event.endDate, true) : kind === 'upcoming' ? 'Starts ' + localTime(event.start) : kind === 'trial' ? (event.end || event.endDate ? 'Play until ' + localTime(event.end || event.endDate) : 'End time unannounced') : event.verificationMethod === 'publisher' ? 'Publisher offer awaiting confirmation' : 'Awaiting store confirmation'}</span></li>`).join('')}${reveals.map(reveal =>
     `<li data-reveal-expires="${escape(reveal.expiresAt)}"><div>${storeTag(reveal)}<a href="${escape(reveal.sourceUrl)}">Mystery game reveal</a></div><span>Reveals ${localTime(reveal.revealAt)}</span></li>`).join('')}</ul></section>`;
 }
 
@@ -431,7 +431,9 @@ function gameMetadata(event, now) {
     description = `${name} has an announced ${keep ? 'free-to-keep offer' : 'free trial'} on ${store}. Check the scheduled dates and availability before it opens.`;
   } else if (state === 'unconfirmed') {
     title = `${name} ${keep ? 'Giveaway' : 'Free Trial'} Status & History`;
-    description = `${name}’s ${kind} on ${store} is awaiting a fresh store check. Review the recorded dates, official source and past promotions.`;
+    description = event.verificationMethod === 'publisher'
+      ? `We can’t currently confirm ${name}’s ${kind} on ${store} from the publisher’s announcement. Check the recorded dates and official instructions.`
+      : `${name}’s ${kind} on ${store} is awaiting a fresh store check. Review the recorded dates, official source and past promotions.`;
   } else if (state === 'announcement-ended') {
     title = `${name} Announced ${keep ? 'Giveaway' : 'Trial'} Window Ended`;
     description = `The announced ${kind} window for ${name} has ended. Availability was not verified during this window. Review the recorded dates and official source.`;
@@ -554,7 +556,9 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     state === 'announcement-ended' ? '<strong>Announced window ended</strong><p>Claim availability was never verified during this window.</p>' :
     state === 'ended' ? `<strong>${keep ? 'Giveaway ended' : 'Trial ended'}</strong>${asDate(cutoff) ? `<p>This ${keep ? 'giveaway' : 'trial'} ended ${localTime(cutoff, true)} on ${labelStore(record)}.</p>` : ''}
       <p>${keep ? 'If you claimed the game during this giveaway, it stays in your library. You can install it later.' : 'This trial provided temporary access and did not grant a permanent copy of the game.'}</p>` :
-    '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
+    record.verificationMethod === 'publisher'
+      ? '<strong>Awaiting confirmation</strong><p>We can’t currently confirm access from the publisher’s announcement and instructions.</p>'
+      : '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
   const { title, description } = gameMetadata(record, now);
   const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${escape(parent.path)}">${parent.name}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art">${gameArtwork(image,true)}</div>` : ''}

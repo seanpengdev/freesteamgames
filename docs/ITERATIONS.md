@@ -979,6 +979,22 @@ The actual GOG detail also passed **four visits and eight normal/200% text layou
 
 **Commit message:** `Improve history destinations and GOG claim guidance`
 
+## 2026-12-04 · 56 · Explain uncertainty using the offer's actual evidence source
+
+**Problem and change:** An independently reviewed publisher trial becomes unconfirmed after its manual evidence expires, even while automatic Steam checks remain healthy. Its detail, search description and pending archive row incorrectly described that condition as awaiting a store check. Use publisher-specific wording in those three unconfirmed branches. The detail now says that access cannot currently be confirmed from the publisher's announcement and instructions; the archive identifies it as a publisher offer. Ordinary store offers retain their existing wording. The wording also covers a freshly reviewed publisher announcement that specifies an end date but no hour: it does not promise that another check alone resolves the missing deadline. Do not change evidence lifetimes, status calculation or access authorization.
+
+**Coverage research:** A real read-only Epic coverage audit at **2026-12-03 22:28:48.311 UTC** found two GamerPower leads and one eligible featured Epic offer. [Strange Antiquities](https://store.epicgames.com/en-US/p/strange-antiquities-e37660) was already covered by both the live feed and saved catalogue. [MAFIA HOTEL](https://www.gamerpower.com/mafia-hotel-epic-games-giveaway) still required official US-market verification. Its third-party reported December 7 end time had no verified time zone. Search-indexed Epic results included an older November campaign; those snippets do not establish the current price, license and deadline. A possible game site returned a coming-soon statement, but its connection to the Epic listing/publisher was not independently established. Neither it nor player reports justified importing the offer. Challenged Epic product/GraphQL routes were not retried. This audit added no games and renewed no catalogue observations.
+
+**Independent checks:** Read-only review confirmed the new wording for both exact 24-hour publisher-evidence expiry and fresh evidence on an end-date-only deadline. A separate seven-case coverage audit checked current, upcoming, expired evidence, withdrawn, ended, unverified-start and mismatched product-link scenarios. Known upcoming coverage does not imply an active claim; the other ineligible scenarios remained excluded. No coverage implementation change was warranted.
+
+**Validation:** One existing HTTP assertion was updated to reflect the new publisher-specific text while retaining the assertion that expired evidence cannot expose a play action. All **295 tests**, the build and diff checks passed. Fixed-time before/after comparisons kept all **11 actual game pages, the homepage and archive byte-for-byte identical**. Six in-memory cases confirmed that only the three unconfirmed publisher details changed; pending trial archive rows changed correspondingly, while ordinary store, active publisher and ended publisher controls remained identical. The unconfirmed publisher-keep case remained absent from the trial archive.
+
+Chrome checked both expired-evidence and date-only publisher fixtures at **1440px, 768px, 390px and 320px**: **eight detail visits, eight archive visits and sixteen normal/200% text layouts**. Pending pages showed the new description, no claim/play actions or claim guides, and a keyboard-focusable original publisher source. Desktop/mobile hero screenshots were inspected. No page errors or horizontal overflow occurred. Fixtures existed only in memory/intercepted browser responses; the saved catalogue stayed unchanged.
+
+**Scope:** Conditional status copy, one existing assertion and this log. No source acquisition, catalogue, database, page design, push or deployment changes.
+
+**Commit message:** `Clarify unconfirmed publisher offer status`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

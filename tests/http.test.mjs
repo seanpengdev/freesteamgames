@@ -211,7 +211,8 @@ test('private status exposes expired manual evidence independently of healthy au
   assert.equal(health.status,200);
   assert.equal((await health.json()).manualReviews,undefined);
   const page=await(await call('/game/manual-trial/')).text();
-  assert.match(page,/Awaiting store confirmation/);
+  assert.match(page,/Awaiting confirmation/);
+  assert.match(page,/We can’t currently confirm access from the publisher’s announcement and instructions\./);
   assert.doesNotMatch(page,/data-offer-action="play"/);
   const publicData=await(await call('/api/catalog')).json();
   assert.equal(publicData.manualReviews,undefined);
