@@ -845,6 +845,22 @@ An additional **24 in-memory render controls** covered current, upcoming, stale 
 
 **Commit message:** `Explain library access after giveaways and trials end`
 
+## 2026-12-04 · 48 · Replace generic current-game excerpts with original, sourced descriptions
+
+**Finding and sources:** Overclocked's automatic store excerpt described a storm and the theme of violence without explaining the player's role or interaction. Strange Antiquities' excerpt repeated broad references to mysteries while omitting the antiques-shop setting. The [official GOG product response](https://api.gog.com/products/1438770870?locale=en-US&expand=description), captured at **2026-12-03 21:01:02.124 UTC** and reviewed from that saved response here, supports David McNamara's investigation of patients with missing memories, location exploration and icon-driven dialogue. The [Strange Antiquities publisher launch article](https://iceberg-interactive.prezly.com/strange-antiquities-opens-its-doors-to-all-aspiring-thaumaturges-out-now-on-steam-egs-and-switch), read at **21:12:05 UTC**, supports the Undermere shop, apprentice role, unusual relics, puzzles and branching narrative. This content review did not reverify either giveaway.
+
+**Changes:** Write short original About descriptions for these two current keeps. Extend the existing evergreen-summary lookup into three exact store/product entries, retaining Arkheron's original text and sources. The visible About section and `VideoGame.description` already use the same helper, so both receive the reviewed copy. Unknown products keep their own supplied summaries. The catalogue continues to retain raw source descriptions; replacing those raw excerpts during a normal refresh cannot replace the product's editorial description. Review links and observation dates accompany the entries.
+
+An independent read-through identified duplicated reference-book detail between Strange Antiquities' initial rewrite and its existing recommendation. Shorten the About copy to the shop role, relics and branching mystery; keep the detailed identification/audience advice in **Why play it**. Overclocked's new background and interactions complement its existing audience and multiple-perspective recommendation. Neither description contains offer dates, claim instructions or a claim of hands-on play.
+
+**Validation:** At a fixed render time, a whole-catalogue comparison found exactly **two changed game pages**, each with only its visible synopsis and matching structured description changed. The other **nine game pages**, including Arkheron, and the homepage were byte-for-byte identical. In-memory controls retained the reviewed text after replacing a raw store excerpt or changing campaign ID, rejected title-only/foreign-store/unknown-product matches, and retained useful descriptions after a promotion ended. No raw catalogue record or observation was rewritten for this editorial change.
+
+All **276 existing tests**, the build and diff checks passed. Actual Chrome checked both current game pages at **1440px, 768px, 390px and 320px**: **eight journeys and 16 normal/200% text layouts**. The final copy, original recommendation, one correct claim action/guide, official trailer link and keyboard focus were verified without page errors or horizontal overflow. Layout checks and the fixed-time comparison were rerun after the final wording refinement; desktop/mobile screenshots were inspected. No persistent tests were added to mirror the prose. This improves the specificity and originality of the content; search-ranking or conversion changes have not been measured.
+
+**Scope:** Reviewed summary selection/text, maintenance notes and this log. Campaign metadata, verification dates, catalogue/database, page design and public routes were not changed. No push or deployment occurred.
+
+**Commit message:** `Write original gameplay summaries for current giveaways`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
@@ -852,4 +868,3 @@ An additional **24 in-memory render controls** covered current, upcoming, stale 
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
 5. Use actual image requests for newly tracked games to decide whether more verified full/thumbnail pairs are worthwhile. Check decoded widths and image identity before adding a responsive profile.
-6. Replace the abstract Overclocked store excerpt and vague Strange Antiquities synopsis with concise original explanations of their core play, using already reviewed official material. Keep these editorial descriptions independent of automated store-summary refreshes; Asleep's existing detailed synopsis needs no rewrite.

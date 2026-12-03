@@ -190,14 +190,23 @@ export function gameRequirementsFor(event, now = new Date()) {
   return normalizedRequirements(event, requirements, time);
 }
 
-// Evergreen synopsis checked against the official Steam description and
-// Ascension mode details on 2026-12-03, not a claim of hands-on experience:
-// https://store.steampowered.com/app/3333850/
-// https://www.arkheron.com/en_US/
+// Original evergreen descriptions, independent of store-summary refreshes and
+// campaign dates. These describe sourced gameplay, not hands-on experience.
+const reviewedSummaries = new Map([
+  // Steam description and publisher Ascension details reviewed on 2026-12-03:
+  // https://store.steampowered.com/app/3333850/
+  // https://www.arkheron.com/en_US/
+  ['steam:3333850', 'A team-based PvP game where squads of three build their abilities from items and battle rival teams while climbing the Tower.'],
+  // Publisher launch article read at 2026-12-03T21:12:05Z:
+  // https://iceberg-interactive.prezly.com/strange-antiquities-opens-its-doors-to-all-aspiring-thaumaturges-out-now-on-steam-egs-and-switch
+  ['epic:ca2e8ee2cacc4b69abd275a50422b010', 'Work behind the counter of an occult antiques shop in Undermere as an apprentice thaumaturge. Examine unusual relics and solve puzzles as visitors draw you into a branching mystery.'],
+  // Official GOG response captured at 2026-12-03T21:01:02.124Z:
+  // https://api.gog.com/products/1438770870?locale=en-US&expand=description
+  ['gog:1438770870', 'During a severe storm in New York, army psychiatrist David McNamara investigates patients who cannot remember what happened to them. Explore locations and use dialogue icons to piece together their stories.']
+]);
+
 export function gameSummaryFor(event) {
   if (!event || typeof event !== 'object') return '';
-  if (storeOf(event) === 'steam' && productId(event) === '3333850') {
-    return 'A team-based PvP game where squads of three build their abilities from items and battle rival teams while climbing the Tower.';
-  }
-  return typeof event.summary === 'string' ? event.summary : '';
+  return reviewedSummaries.get(storeOf(event) + ':' + productId(event)) ||
+    (typeof event.summary === 'string' ? event.summary : '');
 }
