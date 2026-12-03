@@ -1,5 +1,6 @@
 import seed from '../data/catalog.json' with { type: 'json' };
 import initialSchema from '../drizzle/0000_tracker.sql';
+import analyticsSchema from '../drizzle/0001_activity_breakdowns.sql';
 import { persistGameSlugs, storeOf } from './games.mjs';
 
 function upgradeCatalog(catalog, steamOK) {
@@ -32,8 +33,9 @@ export async function getScheduledState(db) {
   } catch (error) {
     if (!/no such table: (?:main\.)?tracker_state\b/i.test(error.message)) throw error;
     // A dashboard deployment can provision an empty D1 without running migrations.
-    // Use the same idempotent initial migration as Wrangler, in one D1 transaction.
-    const statements = initialSchema.split('--> statement-breakpoint').map(sql => db.prepare(sql.trim()));
+    // Use the same idempotent schemas as Wrangler, in one D1 transaction.
+    const statements = [initialSchema, analyticsSchema].flatMap(schema => schema.split('--> statement-breakpoint'))
+      .map(sql => db.prepare(sql.trim()));
     await db.batch(statements);
     return getState(db);
   }

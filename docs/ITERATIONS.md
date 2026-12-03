@@ -89,6 +89,24 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Show degraded source status when catalogue storage is unavailable`
 
+## 2026-12-03 · 06 · Explain verification and measure useful navigation
+
+**Reason:** Readers need a clear explanation of why an offer qualifies, what the site covers, and how dates and history are handled. Aggregate site-wide click totals could not show whether a store page or an expired game’s alternatives actually helped visitors find a game.
+
+**Changes:**
+
+- Add `/how-we-verify/`, linked from the footer and history notes, with original explanations of base-game giveaways, trials, source coverage, US eligibility, hourly checks, verification freshness, and incomplete historical records. Link to the relevant official Steam/Epic explanations and GamerPower API attribution.
+- Serve the guide without a database dependency, include it in the sitemap, and normalize its URL. Preserve the owner-approved homepage headings and copy.
+- Extend anonymous daily counters with source page and target store/game dimensions. Derive target identity from a real catalogue offer instead of trusting arbitrary client labels.
+- Respect DNT/GPC on client and server, reject oversized/invalid signals, omit query strings and identifying data, and keep old cached clients compatible.
+- Add an idempotent D1/SQLite migration and a private 30-day/top-100 report. Missing new tables do not break historical totals, health checks, or the existing status response.
+
+**Validation:** Full suite: 67 tests passed; build and diff checks passed. Browser checks covered the guide at 1440/768/390px, its footer links, and absence of unnecessary timed reloads. A local click from Asleep’s expired page to Bread and Fred produced the correct source-page/target-game aggregate; no external store navigation or claim was performed. A query parameter was excluded, and GPC prevented the browser from sending signals. Existing local catalogue data remained intact after the migration.
+
+**Interpretation:** Counts represent page views and store-link clicks, not unique visitors or successful claims. Production reporting and migrations will become active only after the owner-authorized deployment.
+
+**Commit message:** `Add verification guide and anonymous giveaway analytics`
+
 ## Next iteration candidates
 
 1. Find real activity coverage gaps without accepting third-party deadlines as proof.

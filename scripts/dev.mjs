@@ -18,12 +18,12 @@ const runtime = new URL('../.sites-runtime/', import.meta.url);
 await mkdir(runtime, { recursive: true });
 const sqlite = new DatabaseSync(fileURLToPath(new URL('dev.sqlite', runtime)));
 sqlite.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;');
-const migration = await readFile(new URL('../drizzle/0000_tracker.sql', import.meta.url), 'utf8');
+const migrations = await Promise.all(['0000_tracker.sql','0001_activity_breakdowns.sql'].map(name =>
+  readFile(new URL('../drizzle/' + name, import.meta.url), 'utf8')));
 sqlite.exec('BEGIN IMMEDIATE');
 try {
-  if (!sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tracker_state'").get()) {
-    sqlite.exec(migration);
-  }
+  // Both migrations are idempotent and preserve the existing local catalogue and counts.
+  for (const migration of migrations) sqlite.exec(migration);
   sqlite.exec('COMMIT');
 } catch (error) {
   sqlite.exec('ROLLBACK');

@@ -59,14 +59,17 @@
     setInterval(() => { if (!document.hidden) tick(); }, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   }
-  function record(action) {
+  function record(action, offerId) {
     if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
-    if (navigator.sendBeacon) navigator.sendBeacon('/signals', action);
+    const signal = {action, path:location.pathname};
+    if (offerId) signal.offerId = offerId;
+    if (navigator.sendBeacon) navigator.sendBeacon('/signals', JSON.stringify(signal));
   }
   if (page === 'tracker' || page === 'archive' || page === 'game') record(page + '_view');
   document.addEventListener('click', event => {
     const link = event.target.closest?.('a[data-offer-action], a[data-steam]');
     const action = link?.dataset.offerAction || link?.dataset.steam;
-    if (action === 'claim' || action === 'play') record(action);
+    const offerId = link?.closest('[data-event-id]')?.dataset.eventId;
+    if ((action === 'claim' || action === 'play') && offerId) record(action, offerId);
   });
 })();

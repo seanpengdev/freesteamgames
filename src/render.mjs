@@ -107,9 +107,9 @@ function shell({ body, page, title, description, origin, path, store = null, str
 ${canonical ? `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website">
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=detail-discovery"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=store-copy" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=how-we-verify"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
-<footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></footer></body></html>`;
+<footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
 
 function labelStore(event) {
@@ -371,7 +371,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     ${live.some(event => event.category === 'keep') ? '' : currentAlternatives(catalog,now,slug,store)}
     ${summary ? `<section class="about-game"><h2>About ${name}</h2><p>${summary}</p></section>` : ''}
     ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
-    <section class="offer-section timeline"><h2>Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing.</p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
+    <section class="offer-section timeline"><h2>Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);
   const structured = { '@context':'https://schema.org', '@type':'VideoGame', name:record.title, gamePlatform:'PC' };
   if (record.summary) structured.description = record.summary;
@@ -402,4 +402,24 @@ export function renderArchive(catalog, now = new Date(), origin = '', type = nul
     <p hidden data-no-results class="type-empty" role="status">No archived games match your search.</p></section></div>`;
   return shell({body,page:'archive',path:'/archive/',origin,title:'PC Game Giveaway & Trial Archive | Dropweek',
     description:'Browse past Steam, Epic Games Store and GOG PC game giveaways. Check promotion dates, library platforms and official sources.'});
+}
+
+export function renderVerification(origin = '') {
+  const body = `<div class="wrap verification-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span>/</span><span aria-current="page">How we verify</span></nav>
+    <article class="verification-page"><header class="verification-header"><p class="hero-kicker">Our approach</p><h1>How we verify <em>giveaways</em></h1>
+      <p>Dropweek helps you find normally paid PC games you can claim free and keep on Steam, the Epic Games Store, and GOG. Here is what we check before listing an offer.</p></header>
+    <section><h2>What qualifies</h2><p>A free-to-keep offer gives you a game license that remains after the promotion ends. Claiming before the deadline matters; installing before it does not. <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">Steam’s free-to-keep documentation</a> and the <a href="https://www.epicgames.com/site/epic-games-store-faq">Epic Games Store FAQ</a> explain this distinction.</p>
+      <p>Our current giveaway list is for complete base games. Permanently free-to-play games, demos, DLC and reward packs are excluded. <a href="/archive/?type=trial">Free trials</a> are labelled separately: their play access ends with the trial.</p></section>
+    <section><h2>Where offers come from</h2><ul class="verification-list">
+      <li><strong>Steam:</strong> <a href="https://www.gamerpower.com/api-read">GamerPower</a> and Steam’s featured promotions help us discover offers. Steam’s own game and license information is used to verify them.</li>
+      <li><strong>Epic:</strong> we check the official featured free-games feed for PC base games with a matching giveaway window and a free current price.</li>
+      <li><strong>GOG:</strong> we check homepage giveaway banners against product information. Some offers must be claimed from a banner even when the product page still shows a price.</li></ul>
+      <p>These sources do not cover every promotion. An empty list means we have no confirmed matching offers to show.</p></section>
+    <section><h2>When we check</h2><p>Checks are scheduled hourly. An active claim link requires verification within the last 24 hours. Expired offers lose their claim button; announced offers need a fresh check once they open. If a source cannot be checked, earlier records are retained and uncertain availability is labelled.</p></section>
+    <section><h2>Regions and deadlines</h2><p>We verify US storefronts. Prices, eligibility and availability may differ in your region, so review the official offer before claiming.</p>
+      <p>Exact deadlines display in your local time, with a UTC label when local conversion is unavailable. When a publisher gives only a date, we keep that date and mark the hour as unannounced.</p></section>
+    <section><h2>Game notes and history</h2><p>Descriptions and recommendations are based on store and publisher information; they are not claims of hands-on testing. Game pages link to official sources and retain the promotions we have tracked. Earlier giveaways may be missing from the history.</p></section>
+    <a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></article></div>`;
+  return shell({body,page:'verification',origin,path:'/how-we-verify/',title:'How We Verify Free Game Giveaways | Dropweek',
+    description:'See how Dropweek checks Steam, Epic and GOG free-to-keep offers, including sources, update timing, US store coverage and giveaway history.'});
 }

@@ -11,9 +11,10 @@ const compiled = await build({entryPoints:['src/worker.mjs'],bundle:true,write:f
   }}]});
 const {default:worker} = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 const origin = 'https://dropweek.example';
-function setup({migrate = true} = {}) {
+function setup({migrate = true, analytics = true} = {}) {
   const sql = new DatabaseSync(':memory:');
   if (migrate) sql.exec(readFileSync('drizzle/0000_tracker.sql','utf8'));
+  if (migrate && analytics) sql.exec(readFileSync('drizzle/0001_activity_breakdowns.sql','utf8'));
   const db={prepare(query) {
     const statement=sql.prepare(query);
     const bind=(...params)=>({bind,first:()=>statement.get(...params),all:()=>({results:statement.all(...params)}),
@@ -30,8 +31,13 @@ function setup({migrate = true} = {}) {
       throw error;
     }
   }};
-  return { db, sql, call:(path,init={})=>worker.fetch(new Request(origin+path,init),
-    {DB:db,DROPWEEK_WRITE_KEY:'test-key'},{waitUntil:()=>{}}) };
+  return { db, sql, async call(path,init={}) {
+    const tasks=[];
+    const response=await worker.fetch(new Request(origin+path,init),
+      {DB:db,DROPWEEK_WRITE_KEY:'test-key'},{waitUntil:task=>tasks.push(task)});
+    await Promise.all(tasks);
+    return response;
+  }};
 }
 test('private operations, archive, sitemap, and calendar eligibility through HTTP',async()=>{
   const {call,sql}=setup();
@@ -73,8 +79,80 @@ test('private operations, archive, sitemap, and calendar eligibility through HTT
   assert.equal((await call('/ops/status',{headers:{'X-Dropweek-Key':'test-key'}})).status,200);
   assert.equal((await call('/missing')).status,404);
   const sitemap = await (await call('/sitemap.xml')).text();
-  for (const path of ['/archive/', '/steam/', '/gog/', '/epic/', '/game/example-and-co/'])
+  for (const path of ['/archive/', '/steam/', '/gog/', '/epic/', '/how-we-verify/', '/game/example-and-co/'])
     assert.ok(sitemap.includes('<loc>'+origin+path+'</loc>'));
+});
+
+test('the verification page has canonical links and remains available without a working database',async()=>{
+  const db={prepare(){throw new Error('database unavailable');}};
+  const call=(path,method='GET')=>worker.fetch(new Request(origin+path,{method}),{DB:db},{});
+  const response=await call('/how-we-verify/');
+  assert.equal(response.status,200);
+  const page=await response.text();
+  assert.match(page,/rel="canonical" href="https:\/\/dropweek.example\/how-we-verify\/"/);
+  assert.match(page,/How we verify/i);
+  assert.match(page,/href="\/how-we-verify\/"/);
+  assert.match(page,/href="\/archive\/\?type=trial"/);
+  assert.doesNotMatch(page,/name="next-change"/);
+  const redirect=await call('/how-we-verify');
+  assert.equal(redirect.status,308);
+  assert.equal(redirect.headers.get('Location'),origin+'/how-we-verify/');
+  assert.equal(await (await call('/how-we-verify/','HEAD')).text(),'');
+});
+
+test('anonymous JSON signals validate origin, page and offer while respecting browser privacy headers',async()=>{
+  const {call,sql}=setup();
+  const stamp=new Date().toISOString();
+  const events=[{id:'steam-first',appid:123,store:'steam',title:'First',gameSlug:'first',category:'keep',
+    storeUrl:'https://store.steampowered.com/app/123/'},
+    {id:'gog-second',store:'gog',title:'Second',gameSlug:'second',category:'keep',storeUrl:'https://www.gog.com/en/game/second'}];
+  sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify({events,checkedAt:stamp,stores:{}}),stamp);
+  const send=(payload,headers={})=>call('/signals',{method:'POST',body:typeof payload === 'string' ? payload : JSON.stringify(payload),
+    headers:{Origin:origin,...headers}});
+  assert.equal((await send({action:'game_view',path:'/game/first/'})).status,204);
+  assert.equal((await send({action:'claim',path:'/game/first/',offerId:'gog-second'})).status,204);
+  assert.equal((await send({action:'tracker_view',path:'/epic/'})).status,204);
+  assert.equal((await send('claim')).status,204);
+  for(const headers of [{DNT:'1'},{'Sec-GPC':'1'}]) {
+    assert.equal((await send({action:'claim',path:'/',offerId:'steam-first'},headers)).status,204);
+    assert.equal((await send('claim',headers)).status,204);
+  }
+  assert.equal((await send('claim',{Origin:'https://other.example'})).status,403);
+  assert.equal((await send('claim',{'Sec-Fetch-Site':'cross-site'})).status,403);
+  assert.equal((await send({action:'game_view',path:'/game/missing/'})).status,400);
+  assert.equal((await send({action:'tracker_view',path:'/?email=private'})).status,400);
+  assert.equal((await send({action:'claim',path:'/',offerId:'unknown'})).status,400);
+  assert.equal((await send({action:'claim',path:'/',offerId:'gog-second',store:'steam'})).status,400);
+  assert.equal((await send('x'.repeat(513))).status,413);
+  assert.equal(sql.prepare('SELECT total FROM activity_totals WHERE action=?').get('claim').total,2);
+  const rows=sql.prepare('SELECT action,path,store,game_slug,total FROM activity_breakdowns ORDER BY action').all();
+  assert.deepEqual(rows.map(row=>({...row})),[
+    {action:'claim',path:'/game/first/',store:'gog',game_slug:'second',total:1},
+    {action:'game_view',path:'/game/first/',store:'steam',game_slug:'first',total:1},
+    {action:'tracker_view',path:'/epic/',store:'epic',game_slug:'',total:1}
+  ]);
+  const status=await (await call('/ops/status',{headers:{'X-Dropweek-Key':'test-key'}})).json();
+  assert.equal(status.analytics.available,true);
+  assert.equal(status.analytics.breakdowns.length,3);
+  assert.equal((await call('/ops/status')).status,401);
+  assert.doesNotMatch(await (await call('/api/catalog')).text(),/analytics|activity_breakdowns/);
+});
+
+test('a pending analytics migration does not disable legacy totals or the health/status endpoints',async()=>{
+  const {call,sql}=setup({analytics:false});
+  const stamp=new Date().toISOString();
+  const stores=Object.fromEntries(['steam','epic','gog'].map(store=>[store,{ok:true,checkedAt:stamp,attemptedAt:stamp}]));
+  sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify({events:[],stores,checkedAt:stamp}),stamp);
+  const signal=await call('/signals',{method:'POST',body:JSON.stringify({action:'tracker_view',path:'/epic/'}),headers:{Origin:origin}});
+  assert.equal(signal.status,204);
+  assert.equal(sql.prepare('SELECT total FROM activity_totals').get().total,1);
+  const headers={'X-Dropweek-Key':'test-key'};
+  const status=await call('/ops/status',{headers});
+  assert.equal(status.status,200);
+  assert.equal((await status.json()).analytics.reason,'migration_required');
+  assert.equal((await call('/ops/health',{headers})).status,200);
 });
 test('source failures retain known cards and show a verification notice',async()=>{
   const {call,sql}=setup();
@@ -224,11 +302,13 @@ test('hourly Worker checks initialize D1, publish verified offers and keep them 
   assert.equal(offer.category,'keep');
   assert.equal(offer.end,new Date(deadline*1000).toISOString());
   assert.equal(catalog.refreshFailed,false);
+  assert.ok(sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='activity_breakdowns'").get());
   const calls=sources.mock.callCount();
   await worker.scheduled({scheduledTime},{DB:db});
   assert.equal(sources.mock.callCount(),calls);
   // A later Wrangler migration must still succeed on a bootstrapped database.
   sql.exec(readFileSync('drizzle/0000_tracker.sql','utf8'));
+  sql.exec(readFileSync('drizzle/0001_activity_breakdowns.sql','utf8'));
   failFeed=true;
   t.mock.timers.tick(3_600_000);
   await assert.rejects(worker.scheduled({scheduledTime:scheduledTime+3_600_000},{DB:db}),/refresh failed/);

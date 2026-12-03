@@ -160,6 +160,8 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .about-game{margin-top:2rem;max-width:50rem}
 .about-game p{margin-top:.5rem;color:#cbd0d8}
 .history-note{margin-top:.6rem;color:var(--muted);font-size:.85rem;max-width:50rem}
+.history-note a{text-decoration:underline;text-underline-offset:.15em}
+.history-note a:hover{color:var(--accent)}
 .related-offers .section-heading{align-items:baseline;flex-wrap:wrap}
 .related-offers .archive-link{flex:none;white-space:nowrap}
 .timeline ol{border-top:1px solid var(--line);margin:.9rem 0 0}
@@ -182,10 +184,25 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .search-field .icon{width:1rem;height:1rem;color:var(--dim)}
 .search-field input{background:transparent;color:var(--text);font-size:.9rem;border:0;width:100%;max-width:12rem;min-width:0}
 .search-field input:focus{outline:0}
+.verification-wrap{max-width:52rem;padding-block:clamp(1.5rem,3vw,3rem) clamp(3rem,5vw,5rem)}
+.verification-header{padding-bottom:1.6rem;border-bottom:2px solid var(--accent)}
+.verification-header h1{font-size:clamp(3rem,6vw,4.6rem)}
+.verification-header>p:last-child{margin-top:1.1rem;font-size:1.08rem}
+.verification-page section{margin-top:2rem}
+.verification-page h2{font-size:clamp(1.8rem,3vw,2.2rem);text-transform:uppercase}
+.verification-page section p{margin-top:.7rem}
+.verification-page p,.verification-list{color:#cbd0d8;line-height:1.7}
+.verification-list{padding-left:1.25rem;margin:.85rem 0 0}
+.verification-list li+li{margin-top:.65rem}
+.verification-list strong{color:var(--text)}
+.verification-page a{color:#ffb69b;text-decoration:underline;text-underline-offset:.18em}
+.verification-page a:hover{color:var(--text)}
+.verification-page>.detail-link{margin-top:1.6rem}
 footer{border-top:1px solid var(--line);background:#101217}
 .footer-inner,.footer-inner>div{display:flex;align-items:center;gap:1.25rem}
 .footer-inner{padding:1.5rem 0;justify-content:space-between;color:var(--dim);font-size:.83rem}
-.footer-inner>span a{text-decoration:underline;text-underline-offset:.15em}
+.footer-inner .footer-links{flex-wrap:wrap;gap:.5rem 1.1rem}
+.footer-links a{text-decoration:underline;text-underline-offset:.15em}
 .footer-inner .brand{font-size:1.12rem}.footer-inner .brand-icon{width:1.5rem;height:1.5rem}
 @media(max-width:920px){
   .wrap{width:90%}

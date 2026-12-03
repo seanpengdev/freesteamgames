@@ -1,5 +1,5 @@
 import assets from 'dropweek:assets';
-import { renderArchive, renderGame, renderHome } from './render.mjs';
+import { renderArchive, renderGame, renderHome, renderVerification } from './render.mjs';
 import { calendarFor, recentlyVerified, statusOf } from './events.mjs';
 import { giveawayFeed } from './feed.mjs';
 import { approveSteamOffer } from './refresh-core.mjs';
@@ -7,18 +7,12 @@ import { refreshAllStores } from './catalog.mjs';
 import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
 import { fallbackState, getScheduledState, getState, saveState } from './state.mjs';
 import { publicCatalog, refreshHealth } from './health.mjs';
+import { parseSignal, readSignalBody, resolveSignal, recordSignal, recordTotal, readAnalytics, trackingDisabled } from './analytics.mjs';
 
-const counters = new Set(['tracker_view', 'archive_view', 'game_view', 'claim', 'play']);
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 
 function json(value, status = 200) {
   return Response.json(value, { status, headers: noCache });
-}
-
-async function count(db, action) {
-  await db.prepare(`INSERT INTO activity_totals(day,action,total) VALUES(?,?,1)
-    ON CONFLICT(day,action) DO UPDATE SET total=total+1`)
-    .bind(new Date().toISOString().slice(0, 10), action).run();
 }
 
 function nextChange(events, now) {
@@ -84,7 +78,8 @@ async function maintenance(request, env, url) {
     try {
       const counts = await env.DB.prepare('SELECT day, action, total FROM activity_totals ORDER BY day DESC LIMIT 180').all();
       return json({revision:state.revision, ok:state.ok, checkedAt:state.catalog.checkedAt,
-        attemptedAt:state.attemptedAt, candidates:state.candidates, totals:counts.results, health:refreshHealth(state)});
+        attemptedAt:state.attemptedAt, candidates:state.candidates, totals:counts.results,
+        health:refreshHealth(state), analytics:await readAnalytics(env.DB)});
     } catch { return json({ok:false, status:'unavailable', error:'Status data unavailable'},503); }
   }
   const raw = await request.text();
@@ -118,10 +113,21 @@ async function handle(request, env, ctx) {
   if (path === '/signals') {
     if (request.method !== 'POST') return new Response(null,{status:405});
     if (request.headers.get('Origin') !== url.origin || request.headers.get('Sec-Fetch-Site') === 'cross-site') return new Response(null,{status:403});
-    if (Number(request.headers.get('Content-Length') || 0) > 32) return new Response(null,{status:413});
-    const action = await request.text();
-    if (!counters.has(action)) return new Response(null,{status:400});
-    if (env.DB) ctx.waitUntil(count(env.DB, action).catch(() => {}));
+    if (trackingDisabled(request)) return new Response(null,{status:204,headers:noCache});
+    const raw = await readSignalBody(request);
+    if (raw.status) return new Response(null,{status:raw.status});
+    const input = parseSignal(raw.text);
+    if (!input) return new Response(null,{status:400});
+    if (env.DB) {
+      let catalog;
+      if (!input.legacy) {
+        try { catalog = (await getState(env.DB)).catalog; }
+        catch { return new Response(null,{status:503,headers:noCache}); }
+      }
+      const signal = resolveSignal(input,catalog || {});
+      if (!signal) return new Response(null,{status:400});
+      ctx.waitUntil(recordSignal(env.DB,signal).catch(() => {}));
+    }
     return new Response(null,{status:204,headers:noCache});
   }
   if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
@@ -131,8 +137,10 @@ async function handle(request, env, ctx) {
     const data = request.method === 'HEAD' ? null : Uint8Array.from(atob(asset.bytes), c => c.charCodeAt(0));
     return new Response(data, {headers:{'Content-Type':asset.type, 'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
   }
-  if (/^\/(?:archive|steam|epic|gog|game\/[a-z0-9-]{1,180})$/.test(path)) return Response.redirect(url.origin+path+'/'+url.search,308);
+  if (/^\/(?:archive|steam|epic|gog|how-we-verify|game\/[a-z0-9-]{1,180})$/.test(path)) return Response.redirect(url.origin+path+'/'+url.search,308);
   if (path === '/robots.txt') return new Response(body('User-agent: *\nDisallow: /ops/\nDisallow: /signals\nSitemap: '+url.origin+'/sitemap.xml\n'),{headers:{'Content-Type':'text/plain'}});
+  if (path === '/how-we-verify/') return new Response(body(renderVerification(url.origin)),{headers:{...noCache,
+    'Content-Type':'text/html; charset=utf-8', 'Referrer-Policy':'strict-origin-when-cross-origin'}});
   const calendar = /^\/calendar\/([a-z0-9-]{1,120})\.ics$/.exec(path);
   const detail = /^\/game\/([a-z0-9-]{1,180})\/$/.exec(path);
   const store = /^\/(steam|epic|gog)\/$/.exec(path)?.[1];
@@ -142,7 +150,7 @@ async function handle(request, env, ctx) {
   const catalog = {...state.catalog, refreshFailed:!state.ok};
   const now = new Date();
   if (path === '/sitemap.xml') {
-    const paths = new Set(['/', '/archive/', ...Object.keys(STORE_NAMES).map(store => '/' + store + '/')]);
+    const paths = new Set(['/', '/archive/', '/how-we-verify/', ...Object.keys(STORE_NAMES).map(store => '/' + store + '/')]);
     for (const event of catalog.events) if (storeOf(event)) paths.add(gamePath(event, catalog));
     const base = url.origin.replaceAll('&', '&amp;');
     const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
@@ -156,7 +164,7 @@ async function handle(request, env, ctx) {
     if (!recentlyVerified(event, now) || !claimUrl(event)) return new Response(body('Deadline awaiting verification'),{status:404,headers:noCache});
     const ics = calendarFor(event);
     if (!ics) return new Response(body('Deadline unconfirmed'),{status:404,headers:noCache});
-    if (request.method === 'GET' && env.DB && !request.headers.has('Sec-GPC') && request.headers.get('DNT') !== '1') ctx.waitUntil(count(env.DB,'calendar').catch(()=>{}));
+    if (request.method === 'GET' && env.DB && !trackingDisabled(request)) ctx.waitUntil(recordTotal(env.DB,'calendar').catch(()=>{}));
     return new Response(body(ics),{headers:{...noCache,'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'attachment; filename="'+event.id+'.ics"'}});
   }
   if (path === '/api/catalog') return new Response(body(JSON.stringify(publicCatalog(catalog))),{headers:{...noCache,'Content-Type':'application/json'}});

@@ -32,6 +32,14 @@ Epic uses the official US free-games promotions feed. A live giveaway requires a
 
 For local source curation run `node scripts/refresh.mjs`; add `--discover APPID` to inspect a publisher lead. Review data/candidates.json against the US Steam game and publisher page. Use `node scripts/refresh.mjs --approve APPID --category keep` (or `trial`) to recheck and add the eligible event to the local catalog. Use `--data-dir PATH` for an isolated snapshot. The deployed site's working catalogue and review queue are stored in D1, independently of this local file.
 
+## Anonymous engagement counts
+
+The browser sends bounded first-party signals for tracker, archive, and game page views, and for official-store link clicks. Signals include only the known page path and, for a click, its offer ID. The server resolves store/game identity from the catalogue, including clicks from an expired game page to a different recommended game. Query strings, referrers, IP addresses, user agents, cookies, and visitor identifiers are not stored by this counter. DNT and Global Privacy Control are respected on both client and server.
+
+The `0001_activity_breakdowns.sql` migration adds daily UTC aggregates without replacing the original `activity_totals`. `/ops/status.analytics` provides the top 100 action/page/store/game combinations from the last 30 UTC calendar days, with a `truncated` flag. These are view and outbound-click counts, not unique visitors or confirmed game claims. The explanatory verification page is not included in this counter.
+
+Local preview startup applies both idempotent migrations and preserves the catalogue. Production uses the existing deploy migration command; an empty D1 initialized by cron includes both tables. While an existing deployment is awaiting the new migration, legacy totals keep working and private reporting returns `migration_required` for the new breakdowns. No public analytics endpoint or third-party tracking service is added.
+
 ## Auditing Epic coverage
 
 Run `npm run audit:coverage` to compare GamerPower’s Epic PC game leads with the official Epic featured feed and the local `data/catalog.json` snapshot. It prints a JSON report and does not change the catalogue or running database. `--no-catalog` checks only the live featured feed; `--catalog FILE` compares a separately exported snapshot. Coverage means an offer is present in those checked sources, not that every store promotion has been found.
