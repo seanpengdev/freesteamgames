@@ -1,6 +1,7 @@
 import { recentlyVerified, statusOf, preferSteamKeepOffers } from './events.mjs';
 import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
 import { gameFactsFor, gameRequirementsFor, gameSummaryFor, gameTrailerFor } from './game-info.mjs';
+import { screenshotVariantsFor } from './artwork.mjs';
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
 import { steamReviewSourceForGame } from './review-sources.mjs';
 import { playerReviewFor } from './player-reviews.mjs';
@@ -62,6 +63,16 @@ function artworkSource(value, thumbnail = false) {
   // pixels than the visible column width alone. Keep full cards at least 855px.
   const widths = thumbnail ? [450,639,855,1710] : [855,1710];
   return `src="${variant(thumbnail ? 450 : 855)}" srcset="${widths.map(width => variant(width) + ' ' + width + 'w').join(', ')}" sizes="${sizes}"`;
+}
+
+function gameArtwork(value, highPriority = false) {
+  const url = mediaURL(value);
+  const image = `<img ${artworkSource(url)} alt="" ${highPriority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+  const variants = screenshotVariantsFor(url);
+  if (!variants) return image;
+  // Wide layouts can crop tall panels, so retain the full screenshot there.
+  // On narrow screens let the browser choose using the measured image widths.
+  return `<picture><source media="(max-width: 680px)" srcset="${escape(variants.thumbnail)} ${variants.thumbnailWidth}w, ${escape(url)} ${variants.fullWidth}w" sizes="calc(100vw - 2rem)">${image}</picture>`;
 }
 
 function siteURL(path, origin) {
@@ -283,7 +294,7 @@ function gameCard(events, catalog, now, featured) {
   const summary = featured ? recommendationFor(first) : curatedRecommendationFor(first);
   const heading = featured ? 'h2' : 'h3';
   return `<article class="game-card${featured ? ' featured-offer' : ''}">
-    ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}"><img ${artworkSource(image)} alt="" ${featured ? 'fetchpriority="high"' : 'loading="lazy"'}></a>` : ''}
+    ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}">${gameArtwork(image,featured)}</a>` : ''}
     <div class="game-copy"><${heading}><a href="${path}">${escape(first.title)}</a></${heading}>
     ${events.map(event => activeOffer(event, now)).join('')}
     ${summary ? `<p class="game-summary">${escape(summary)}</p>` : ''}
@@ -526,7 +537,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
   const { title, description } = gameMetadata(record, now);
   const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${escape(parent.path)}">${parent.name}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
-    <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art"><img ${artworkSource(image)} alt="" fetchpriority="high"></div>` : ''}
+    <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art">${gameArtwork(image,true)}</div>` : ''}
       <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
         `<div class="availability">${statusCopy}<div class="actions">${state === 'ended' || state === 'announcement-ended' ? `<a class="detail-link" href="#offer-history">View offer history ${icon('archive')}</a>` : ''}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div></div>`}</div></div>

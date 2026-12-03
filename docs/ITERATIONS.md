@@ -777,10 +777,24 @@ All **274 existing tests**, the build and diff checks passed. Actual Chrome rend
 
 **Commit message:** `Use official full-size screenshots for new Steam game artwork`
 
+## 2026-12-04 · 44 · Reduce screenshot bytes where a verified smaller source is sufficient
+
+**Measured evidence:** The official full/thumbnail pairs in the previously captured [Fallout 76 metadata](https://store.steampowered.com/api/appdetails?appids=1151340&cc=US&l=english) and [Starship Troopers metadata](https://store.steampowered.com/api/appdetails?appids=1268750&cc=US&l=english) were checked with one HEAD request per asset at **2026-12-03 20:31:36.155–.280 UTC**. All four returned HTTP 200 and `image/jpeg`, without redirects or content encoding. Fallout's full screenshot is **622,866 bytes**, versus **83,153 bytes** for its thumbnail; Starship's is **488,019 versus 64,805 bytes**. Chrome confirmed 1920px full-image widths and 600px thumbnail widths. Starship's thumbnail is actually 600×337 despite its `600x338` filename, so filenames alone are not treated as measured pixel dimensions.
+
+**Change:** Record only these two explicitly verified pairs in `src/artwork.mjs`, bound to the exact original URL including its version query. Use native `picture`/`source` selection up to 680px wide, with the measured 600w and 1920w candidates and the existing page-width calculation. Keep the complete image outside that range because desktop panels may crop more heavily. Existing priorities, alt text and picture framing remain in place. Manual/changed or unreviewed images retain the full-image behavior; the existing local Fallout hero is not replaced. No catalogue field or guessed CDN URL was added. [MDN's picture documentation](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/picture) supports this media-qualified source selection with an `img` fallback.
+
+**Validation:** All **274 existing tests**, the build and diff checks passed. Actual Chrome checked **20 fresh page scenarios**, covering both pairs at 320/390px with 1×/2×/3× pixel-density cases, the 680/681px boundary, and 768/1440px wider layouts. Starship used the actual current catalogue; Fallout's candidate screenshot stayed in a browser-only fixture. In **six scenarios** the browser chose the thumbnail; higher-density/wider cases chose the full source. Each initial load requested only the selected asset. Two narrow-to-desktop resizes upgraded to the full image as expected. No horizontal overflow, broken play action or page error occurred; desktop/mobile screenshots were inspected.
+
+The current Starship page used **64,805 bytes instead of 488,019** for its main image in eligible narrow-screen cases, a **423,214-byte (86.72%)** asset reduction. This is not a measured whole-page load-time or LCP improvement and does not apply to every phone. Independent review and direct controls confirmed full-image OG/VideoGame metadata, exact-URL fallback when artwork changes, unchanged local artwork, and byte-identical GOG detail output. No persistent tests were added for these reviewed presentation profiles.
+
+**Scope:** Two reviewed image profiles, their rendering helper, maintenance notes and this log. Catalogue records, offer evidence, database and source request counts are unchanged. No push or deployment occurred.
+
+**Commit message:** `Serve verified smaller Steam screenshots on narrow screens`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.
-5. Measure Steam screenshot transfer sizes and compare the official full/thumbnail pairs before considering responsive screenshot delivery. Retain image identity and avoid guessed CDN variants.
+5. Use actual image requests for newly tracked games to decide whether more verified full/thumbnail pairs are worthwhile. Check decoded widths and image identity before adding a responsive profile.
