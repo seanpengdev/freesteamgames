@@ -81,9 +81,13 @@ async function scheduled(controller, env) {
   const attemptedAt = Date.parse(state.attemptedAt);
   if (attemptedAt <= now.getTime() && attemptedAt >= controller.scheduledTime) return;
   const result = await verifyState(state, now, {publishVerified:true});
-  if (!await saveState(env.DB, state.revision, result)) return;
+  if (!await saveState(env.DB, state.revision, result)) {
+    console.warn(JSON.stringify({event:'catalog_refresh', attemptedAt:now.toISOString(), ok:false,
+      saved:false, reason:'revision_conflict', revision:state.revision}));
+    throw new Error('Scheduled catalogue refresh was not saved: catalogue changed during verification');
+  }
   const health = refreshHealth(result, now);
-  console.info(JSON.stringify({event:'catalog_refresh', attemptedAt:now.toISOString(), ok:result.ok,
+  console.info(JSON.stringify({event:'catalog_refresh', attemptedAt:now.toISOString(), ok:result.ok, saved:true,
     stores:Object.fromEntries(Object.entries(health.stores).map(([store, detail]) => [store, {
       status:detail.status, consecutiveFailures:detail.consecutiveFailures
     }]))}));

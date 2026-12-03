@@ -473,6 +473,80 @@ test('archive filters work in server-rendered HTML with a usable empty state', a
   assert.match(await (await call('/archive/?type=keep')).text(), /No past free-to-keep giveaways/);
 });
 
+test('a scheduled save conflict is observable, preserves a concurrent approval and can retry from the new revision', async t=>{
+  for (const upstreamFailure of [false,true]) await t.test(upstreamFailure ? 'partial source result' : 'successful source result', async t=>{
+    const scheduledTime=Date.parse('2026-12-04T12:00:00Z');
+    t.mock.timers.enable({apis:['Date'],now:scheduledTime});
+    const {db,sql,call}=setup();
+    const old=new Date(scheduledTime-3_600_000).toISOString(), current=new Date(scheduledTime).toISOString();
+    const stores=Object.fromEntries(['steam','epic','gog'].map(store=>[store,{ok:true,checkedAt:old,attemptedAt:old}]));
+    sql.prepare('INSERT INTO tracker_state (id,revision,snapshot,last_attempt) VALUES(1,7,?,?)')
+      .run(JSON.stringify({events:[],stores,checkedAt:old}),old);
+    const warnings=t.mock.method(console,'warn',()=>{}), logs=t.mock.method(console,'info',()=>{});
+    let reached, release, pause=true, failFeed=upstreamFailure;
+    const entered=new Promise(resolve=>{reached=resolve;});
+    const gate=new Promise(resolve=>{release=resolve;});
+    const appid=184321, deadline=scheduledTime/1000+6400, recommendation='Keep this editorial recommendation.';
+    const unexpected=[];
+    const sources=t.mock.method(globalThis,'fetch',async value=>{
+      const url=String(value);
+      if (url.includes('epicgames.com')) {
+        if (pause) {reached();await gate;}
+        return Response.json({data:{Catalog:{searchStore:{elements:[]}}}});
+      }
+      if (url.includes('sections.gog.com')) return Response.json({config:{pageUrl:'/'},sections:[{sectionType:'HERO'}]});
+      if (url.includes('gamerpower.com')) return new Response(null,{status:failFeed ? 503 : 201});
+      if (url.includes('featuredcategories')) return Response.json({specials:{items:[]}});
+      if (url.includes('IUserReviewsService')) return Response.json({response:{query_summary:{total_positive:1,total_negative:0,total_reviews:1}}});
+      if (url.includes('appdetails')) return Response.json({[appid]:{success:true,data:{type:'game',steam_appid:appid,name:'Concurrent approval',is_free:false}}});
+      if (new URL(url).pathname==='/app/'+appid+'/') {
+        const item={item_type:0,success:1,visible:1,id:appid,appid,name:'Concurrent approval',
+          best_purchase_option:{is_free_to_keep:1,final_price_in_cents:'0',free_to_keep_ends:deadline}};
+        const props=JSON.stringify({rgPayloads:[{rgStoreItems:[item]}]}).replaceAll('"','&quot;');
+        return new Response('<div data-featuretarget="apppage-store-browse-cache" data-props="'+props+'"></div>');
+      }
+      unexpected.push(url);throw new Error('Unexpected test request');
+    });
+    const pending=worker.scheduled({scheduledTime},{DB:db}).then(()=>null,error=>error);
+    await entered;
+    try {
+      const approval=await call('/ops/approve',{method:'POST',headers:{'X-Dropweek-Key':'test-key'},
+        body:JSON.stringify({appid,category:'keep',recommendation})});
+      assert.equal(approval.status,200);
+      const approved=sql.prepare('SELECT * FROM tracker_state WHERE id=1').get();
+      assert.equal(approved.revision,8);
+      release();
+      const error=await pending;
+      assert.match(error?.message || '',/Scheduled catalogue refresh was not saved/);
+      assert.deepEqual(sql.prepare('SELECT * FROM tracker_state WHERE id=1').get(),approved);
+      assert.equal(logs.mock.callCount(),0,'an unsaved result is not reported as a saved source check');
+      assert.equal(warnings.mock.callCount(),1);
+      assert.deepEqual(JSON.parse(warnings.mock.calls[0].arguments[0]),{
+        event:'catalog_refresh',attemptedAt:current,ok:false,saved:false,reason:'revision_conflict',revision:7
+      });
+      assert.doesNotMatch(warnings.mock.calls[0].arguments[0],/test-key|HTTP 503|editorial|lastErrors/);
+      // A deliberate retry reads the winning approval and performs new source checks.
+      pause=false;failFeed=false;
+      const requests=sources.mock.callCount();
+      await worker.scheduled({scheduledTime},{DB:db});
+      const retried=sql.prepare('SELECT * FROM tracker_state WHERE id=1').get();
+      const catalog=JSON.parse(retried.snapshot);
+      assert.equal(retried.revision,9);assert.equal(retried.last_attempt,current);
+      assert.equal(catalog.checkedAt,current);
+      assert.equal(catalog.events.find(event=>event.appid===appid).recommendation,recommendation);
+      assert.ok(Object.values(catalog.stores).every(store=>store.ok && store.checkedAt===current));
+      assert.ok(sources.mock.callCount()>requests);
+      assert.equal(logs.mock.callCount(),1);
+      assert.equal(JSON.parse(logs.mock.calls[0].arguments[0]).saved,true);
+      const afterRetry=sources.mock.callCount();
+      await worker.scheduled({scheduledTime},{DB:db});
+      assert.equal(sources.mock.callCount(),afterRetry,'the saved retry still suppresses a duplicate cron');
+      assert.equal(warnings.mock.callCount(),1);assert.equal(logs.mock.callCount(),1);
+      assert.deepEqual(unexpected,[]);
+    } finally {release();await pending;sql.close();}
+  });
+});
+
 test('hourly Worker checks initialize D1, publish verified offers and keep them on upstream failure', async t=>{
   const {db,sql,call}=setup({migrate:false});
   const scheduledTime=Date.now();
