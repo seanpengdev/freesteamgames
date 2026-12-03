@@ -1,4 +1,4 @@
-# Dropweek · Free Steam Game Tracker
+# Dropweek · Free Steam Game Giveaways
 
 An English-language tracker for time-limited US Steam base-game offers. The homepage and archive render on the server. Dates with a confirmed time use UTC before JavaScript localizes them. The application stores aggregate daily page views, Steam clicks, and calendar downloads without visitor identifiers.
 
@@ -18,6 +18,7 @@ The owner-linked Sites task uses the current Site origin and its service credent
 
 1. Trigger refresh. It reads the two discovery feeds, checks tracked Steam offers and commits its result. If a publisher announced a new activity, pass its numeric Steam app ID as a lead.
 2. Read status after the refresh. Review each proposed event against its linked official US store page or publisher announcement, including the actual license, deadline and base-game requirement. For a straightforward Steam offer, use approve, which verifies the US storefront again. Publisher-specific entitlements without the requisite machine-readable store evidence need an editorial source update and should remain in review.
-3. Read back status and /api/catalog. A 409 means a concurrent update won. Read current status and retry. A 502 from refresh means an upstream failed; the previous verified catalogue remains available. Retry transient failures once. Daily aggregate counts are included in the authenticated status response.
+3. When approving a game, add an optional `recommendation` to the approve input (locally use `--recommendation TEXT`). In one or two English sentences, say who would enjoy it and why, using a concrete detail from Steam or the publisher. Check any special access steps against the current promotion. The field accepts up to 300 characters of plain text on one line. Reapproving without this field preserves the saved note.
+4. Read back status and /api/catalog. A 409 means a concurrent update won. Read current status and retry. A 502 from refresh means an upstream failed; the previous verified catalogue remains available. Retry transient failures once. Daily aggregate counts are included in the authenticated status response.
 
 Production ops require both access to the private Site and its scoped maintenance key. The owner stores the derived key as a Sites secret using the helper's setup-proof action when provisioning or deliberately rotating the Site service token. Keep secrets out of command lines, source control and logs. The public content routes, robots file and sitemap have no dependency on the maintenance credential. Google Search Console ownership verification is performed by the owner of the eventual public property.

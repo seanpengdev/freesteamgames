@@ -31,10 +31,12 @@ test('private operations, archive, sitemap, and calendar eligibility through HTT
   sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)').run(JSON.stringify({events:[event,ended],checkedAt:event.verifiedAt}),event.verifiedAt);
   const home = await (await call('/')).text();
   assert.match(home,/Claim on Steam/);
-  assert.match(home,/<title>Free Steam Game Tracker/);
-  assert.match(home,/<h1[^>]*>Find a <br><em>free Steam game[.]/i);
-  assert.match(home,/<meta property="og:title" content="Free Steam Game Tracker/);
-  assert.match(home,/<meta name="description" content="Find a free Steam game/);
+  const title = 'Free Steam Game Giveaways – Limited-Time Offers | Dropweek';
+  assert.ok(home.includes('<title>' + title + '</title>'));
+  assert.ok(home.includes('<meta property="og:title" content="' + title + '"'));
+  assert.match(home, /<meta name="description" content="[^"]*free Steam game[^"]*giveaway/i);
+  const heading = home.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '';
+  assert.match(heading.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), /free steam game giveaways/i);
   assert.match(await (await call('/archive/')).text(),/Earlier offer/);
   const calendar=await call('/calendar/checked-keep.ics');
   assert.equal(calendar.status,200);

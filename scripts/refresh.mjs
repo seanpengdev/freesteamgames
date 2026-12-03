@@ -9,13 +9,13 @@ import { approveSteamOffer, refreshCatalog } from '../src/refresh-core.mjs';
 const args = parseArgs({
   options: {
     'data-dir': { type: 'string' }, approve: { type: 'string' }, category: { type: 'string' },
-    discover: { type: 'string', multiple: true }, help: { type: 'boolean', short: 'h' }
+    recommendation: { type: 'string' }, discover: { type: 'string', multiple: true }, help: { type: 'boolean', short: 'h' }
   }
 }).values;
 
 if (args.help) {
   console.log('node scripts/refresh.mjs [--data-dir DIR] [--discover STEAM_APP_ID ...]\n' +
-    'node scripts/refresh.mjs --approve STEAM_APP_ID --category keep|trial [--data-dir DIR]');
+    'node scripts/refresh.mjs --approve STEAM_APP_ID --category keep|trial [--recommendation TEXT] [--data-dir DIR]');
   process.exit(0);
 }
 
@@ -94,13 +94,15 @@ async function run() {
     const catalog = await readJSON('catalog.json');
     const candidates = await readJSON('candidates.json', []);
     if (args.approve) {
-      const update = await approveSteamOffer({ catalog, appid: args.approve, category: args.category });
+      const update = await approveSteamOffer({ catalog, appid: args.approve, category: args.category,
+        recommendation: args.recommendation });
       await replaceJSON('catalog.json', update.catalog);
       await replaceJSON('candidates.json', candidates.filter(candidate => candidate.appid !== update.event.appid));
       console.log('Verified and approved:', update.event.title, update.event.category, update.event.end);
       return;
     }
     if (args.category) throw new Error('--category is used with --approve.');
+    if (args.recommendation !== undefined) throw new Error('--recommendation is used with --approve.');
     const result = await refreshCatalog({ catalog, candidates, discoverAppIds: args.discover });
     await replaceJSON('candidates.json', result.candidates);
     if (!result.ok) throw new Error('Published catalog retained. ' + result.errors.join(' | '));

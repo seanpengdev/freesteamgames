@@ -67,7 +67,8 @@ async function maintenance(request, env, url) {
     result.attemptedAt = now.toISOString();
   } else {
     try {
-      const updated = await approveSteamOffer({catalog:state.catalog, appid:input.appid, category:input.category, now});
+      const updated = await approveSteamOffer({catalog:state.catalog, appid:input.appid, category:input.category,
+        recommendation:input.recommendation, now});
       result = {...state, catalog:updated.catalog, candidates:state.candidates.filter(c => c.appid !== updated.event.appid),
         attemptedAt:state.attemptedAt || now.toISOString(), approved:updated.event.id};
     } catch (error) { return json({error:error.message},422); }

@@ -79,3 +79,31 @@ test('publisher-specific records retain the evidence timestamp from their indivi
   assert.equal(result.ok,true);
   assert.equal(result.catalog.events[0].verifiedAt,start);
 });
+
+test('recommendation survives a recheck and changes only when an editor supplies a replacement', async () => {
+  const categories = [{description:'Online Co-op'}, {description:'Steam Achievements'},
+    {description:'Online Co-op'}, {description:'Single-player'}];
+  const input = {catalog:emptyCatalog, appid:1151340, category:'trial', now, fetcher:upstream({details:{...meta,categories}})};
+  const created = await approveSteamOffer({...input, recommendation:'  Try it with friends.  '});
+  assert.equal(created.event.recommendation, 'Try it with friends.');
+  assert.deepEqual(created.event.categories, ['Online Co-op','Single-player']);
+
+  const revised = await approveSteamOffer({...input, catalog:created.catalog, recommendation:'Explore Appalachia together.'});
+  const rechecked = await refreshCatalog({catalog:revised.catalog,now,fetcher:upstream()});
+  const again = await approveSteamOffer({...input, catalog:rechecked.catalog, fetcher:upstream()});
+  assert.equal(again.event.recommendation, 'Explore Appalachia together.');
+  assert.deepEqual(again.event.categories, ['Online Co-op','Single-player']);
+  assert.equal(again.catalog.events.length, 1);
+
+  const freshModes = await refreshCatalog({catalog:again.catalog, now, fetcher:upstream({details:{...meta,categories:[]}})});
+  assert.deepEqual(freshModes.catalog.events[0].categories, []);
+  assert.equal(freshModes.catalog.events[0].recommendation, again.event.recommendation);
+});
+
+test('approval rejects invalid recommendations before looking up the game', async () => {
+  const input = {catalog:emptyCatalog, appid:1151340, category:'trial', now,
+    fetcher:() => assert.fail('Invalid copy should fail before contacting Steam')};
+  for (const recommendation of [null, 3, {}, '  ', 'x'.repeat(301), 'One\ntwo', '<b>Co-op</b>']) {
+    await assert.rejects(approveSteamOffer({...input, recommendation}), /plain text/);
+  }
+});

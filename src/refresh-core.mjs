@@ -2,6 +2,7 @@ const store = 'https://store.steampowered.com';
 const giveawayFeed = 'https://www.gamerpower.com/api/giveaways?platform=steam&type=game';
 const steamFeatured = store + '/api/featuredcategories/?cc=US&l=english';
 const day = 86_400_000;
+const supportedPlayModes = new Set(['Online Co-op', 'Shared/Split Screen Co-op', 'Single-player']);
 
 function appNumber(value) {
   const id = Number(value);
@@ -113,6 +114,11 @@ async function inspect(appid, now, fetcher) {
     verifiedAt: now.toISOString(), sourceUrl: url, storeUrl: url,
     image: safeImage(details.header_image, appid)
   }));
+  if (Array.isArray(details.categories)) {
+    const labels = details.categories.map(category => category?.description);
+    const modes = [...new Set(labels.filter(label => supportedPlayModes.has(label)))];
+    for (const proposal of proposals) proposal.categories = modes;
+  }
   return { title: details.name, proposals };
 }
 
@@ -129,20 +135,29 @@ function nearestWindow(catalog, proposal, now) {
 function updateVerified(event, offer) {
   const updated = { ...event, end: offer.end, verifiedAt: offer.verifiedAt };
   if (offer.category === 'trial') updated.start = offer.start;
+  if (offer.categories) updated.categories = offer.categories;
   delete updated.endDate;
   delete updated.unconfirmedAt;
   return updated;
 }
 
-export async function approveSteamOffer({ catalog, appid, category, now = new Date(), fetcher = fetch }) {
+export async function approveSteamOffer({ catalog, appid, category, recommendation, now = new Date(), fetcher = fetch }) {
   now = new Date(now);
   appid = appNumber(appid);
   if (!appid || !['keep', 'trial'].includes(category)) throw new Error('Choose a valid Steam app ID and keep or trial.');
+  if (recommendation !== undefined) {
+    const note = typeof recommendation === 'string' ? recommendation.trim() : '';
+    if (!note || [...note].length > 300 || /[\p{Cc}\p{Zl}\p{Zp}]|<\/?[a-z!][^>]*>/iu.test(note)) {
+      throw new Error('A recommendation must be plain text on one line, from 1 to 300 characters.');
+    }
+    recommendation = note;
+  }
   const {proposals} = await inspect(appid, now, fetcher);
   const proposal = proposals.find(offer => offer.category === category);
   if (!proposal) throw new Error('No matching active, time-limited base-game offer on the US Steam store.');
   const old = nearestWindow(catalog, proposal, now);
   const event = old ? updateVerified(old, proposal) : proposal;
+  if (recommendation !== undefined) event.recommendation = recommendation;
   const events = old ? catalog.events.map(entry => entry.id === old.id ? event : entry) : [...catalog.events, event];
   // Approving a single offer does not advance the catalogue-wide discovery check.
   return { catalog: { ...catalog, events }, event };

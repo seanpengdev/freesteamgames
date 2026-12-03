@@ -8,16 +8,6 @@
     if (Number.isFinite(value.getTime())) element.textContent = clock.format(value);
   }
 
-  const offers = document.querySelector('[data-offers]');
-  for (const button of all('[data-filter]')) {
-    button.addEventListener('click', () => {
-      for (const option of all('[data-filter]')) option.setAttribute('aria-pressed', String(option === button));
-      for (const card of all('[data-category]', offers)) {
-        card.hidden = button.dataset.filter !== 'all' && button.dataset.filter !== card.dataset.category;
-      }
-    });
-  }
-
   const search = document.querySelector('[data-archive-search]');
   search?.addEventListener('input', () => {
     const query = search.value.trim().toLocaleLowerCase();
