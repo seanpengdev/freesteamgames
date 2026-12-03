@@ -3,6 +3,7 @@ import { readGogOffers } from './gog.mjs';
 import { refreshCatalog as refreshSteam } from './refresh-core.mjs';
 import { persistGameSlugs, STORE_NAMES, storeOf } from './games.mjs';
 import { boundedErrors } from './health.mjs';
+import { mergeEpicPromotions } from './epic-review.mjs';
 
 function mergePromotions(previous, current, now) {
   const remaining = new Map(current.map(offer => [offer.id, offer]));
@@ -33,7 +34,8 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
   const steamCatalog = { events: offers.steam, checkedAt: catalog.stores?.steam?.checkedAt || catalog.checkedAt };
   const [steam, epic, gog] = await Promise.allSettled([
     refreshSteam({ catalog: steamCatalog, candidates, now, fetcher, discoverAppIds, publishVerified }),
-    readEpicOffers({ now, fetcher }), readGogOffers({ now, fetcher })
+    readEpicOffers({ now, fetcher }).then(current => mergeEpicPromotions(offers.epic, current, now)),
+    readGogOffers({ now, fetcher })
   ]);
   const stores = { ...catalog.stores };
   const errors = [];
@@ -59,7 +61,8 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
       lastErrors: ok ? [] : boundedErrors(problems)
     };
     errors.push(...problems.map(problem => STORE_NAMES[store] + ': ' + problem));
-    if (ok && store !== 'steam') offers[store] = mergePromotions(offers[store], result.value, now);
+    if (ok && store === 'epic') offers.epic = result.value;
+    if (ok && store === 'gog') offers.gog = mergePromotions(offers.gog, result.value, now);
   }
   const ok = errors.length === 0;
   const next = persistGameSlugs({ ...catalog, stores, checkedAt: ok ? checkedAt : catalog.checkedAt,

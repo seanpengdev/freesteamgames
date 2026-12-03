@@ -182,9 +182,31 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Preserve store context when browsing giveaway archives`
 
+## 2026-12-03 · 12 · Add auditable local reviews for Epic offers outside the featured feed
+
+**Research update:** At 15:25:25 UTC, the [MAFIA HOTEL official product page](https://store.epicgames.com/en-US/p/mafia-hotel-eaea4c) showed a complete Windows base game discounted from ¥190 to free, ending December 7 at 06:13 UTC. The English URL was not proof of US pricing: it resolved to a language-selected page showing a different currency. The [Epic FAQ](https://www.epicgames.com/site/epic-games-store-faq?lang=en-US) distinguishes digital licenses from trials and confirms regional pricing. A read-only US featured-feed check at 15:26:08 UTC contained 14 products and omitted this game. US/USD evidence remains missing, so MAFIA HOTEL stays a discovery candidate and was not imported. No blocked product/GraphQL request was retried or bypassed.
+
+**Reason:** The coverage audit can identify omissions, but directly inserting an independently reviewed offer would have caused the next successful featured-feed refresh to mark it withdrawn. File catalogues and the running local database also needed an explicit synchronization path.
+
+**Changes:**
+
+- Add `npm run review:epic` with a preview by default, explicit local application, saved-audit retry, and optional explicit SQLite synchronization. The command validates an operator's dated observation; it does not claim to fetch or independently verify a store page.
+- Require complete US/USD, paid base-game, desktop, permanent-license, zero-price and unconditional-claim attestations, a real reviewer/tool label, source evidence, and an exact official deadline with timezone evidence. Reject stale/future observations and incomplete or ambiguous input.
+- Save a complete write-once audit before atomically replacing the file catalogue, under the same lock as automatic refresh. Keep detailed evidence outside public event records. A withdrawal retains the prior free-price verification time.
+- Keep independent reviews separate from featured-feed omissions. Never renew them during an unrelated cron; existing 24-hour claim eligibility still applies. A later unambiguous official promotion can take over while preserving the campaign ID, game URL and audit association.
+- Share the established game URL across later independent campaigns without copying earlier claim evidence. Reject conflicting identities as an Epic-only source failure, allowing Steam/GOG results to remain usable.
+- Merge a review into the latest local SQLite snapshot inside a transaction, preserving existing unrelated offers, source checks, candidates and counters. Initialize only an existing empty app schema, retaining original source timestamps. Reject old audit evidence on the first database import; report file/DB partial application without silently rolling back newer data.
+- Label independent checks accurately on detail pages and describe them in the verification guide. Preserve the approved home copy and design.
+
+**Validation:** Full suite: 109 tests passed; build and diff checks passed. New coverage includes identity continuity, official takeover, expiry, withdrawal/reverification, stale replay, audit collisions, shared locking, bounded local input, partial failures/retries, latest-database preservation, and fresh-preview initialization. Desktop/mobile checks at 1440px and 390px used an intercepted browser fixture (never stored as a real giveaway) to verify the source label, claim instructions, 24-hour boundary and layout. No real review, catalogue record or running database record was published; the public source data remains unchanged.
+
+**Limit:** This is a local editorial workflow, not an additional automatic source or remote D1 publishing endpoint. The source assertions still require actual official evidence; format validation cannot establish their truth. Production import remains separate from a future owner-authorized deployment.
+
+**Commit message:** `Add audited local reviews for off-feed Epic giveaways`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.
-2. Evaluate an explicit, auditable manual verification workflow for real Epic offers outside its featured feed, without silently refreshing manual evidence or accepting third-party deadlines.
+2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

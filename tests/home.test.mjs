@@ -204,3 +204,21 @@ test('game details show supplied editorial guidance without repeating the store 
   const noNote = {...event,recommendation:undefined};
   assert.doesNotMatch(renderGame(catalog([noNote]),now,origin,'editorial'),/<h2>Why play it<\/h2>/);
 });
+
+test('independently reviewed Epic offers show their source check and lose claim instructions when evidence expires', () => {
+  const reviewed = offer('reviewed-game', 'epic', {verificationMethod:'editorial',verificationOwner:'editorial',
+    editorialCampaignId:'reviewed-game-campaign',reviewId:'dd83bf20-6103-4f0a-80ea-4f2c18d84192'});
+  const data = catalog([reviewed]);
+  const live = renderGame(data,now,origin,'reviewed-game');
+  assert.match(live,/Official offer checked/);
+  assert.match(live,/data-offer-action="claim"/);
+  assert.match(live,/data-claim-guide="reviewed-game"/);
+  assert.doesNotMatch(live,/US store verified|dd83bf20/);
+  const stale = renderGame(data,new Date(+now+86_400_000),origin,'reviewed-game');
+  assert.match(stale,/Awaiting store confirmation/);
+  assert.doesNotMatch(stale,/data-offer-action="claim"|data-claim-guide=/);
+  assert.match(stale,/Official source/);
+  const automated = renderGame(catalog([{...reviewed,verificationMethod:'epic-feed',verificationOwner:'feed'}]),now,origin,'reviewed-game');
+  assert.match(automated,/US store verified/);
+  assert.doesNotMatch(automated,/Official offer checked/);
+});

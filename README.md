@@ -48,6 +48,38 @@ The audit checks at most 20 candidates by default (`--limit 1-50`), with three c
 
 To save a report, use `npm run audit:coverage -- --output .sites-runtime/coverage/NEW-NAME.json`. The destination must be a new JSON file outside `data/` and `public/`; existing files are never overwritten. Exit codes are 0 for a complete audit, 1 for partial results or an operational error, and 2 for invalid arguments. This is an operator tool, not an additional publishing source or a scheduled notification.
 
+## Reviewing Epic offers outside the featured feed
+
+The local review workflow accepts evidence from an actual review of an official US Epic offer. It validates that evidence's format and eligibility assertions; it does not visit the store or prove that an operator's assertions are true. Third-party leads remain candidates until the official price, license, region and deadline have been checked. An English `en-US` page alone does not establish US pricing or availability.
+
+A version 1 `verify` input contains `campaignId`, `title`, `storeUrl`, `sourceUrl`, `observedAt`, `end`, `reviewer`, `evidence` and `deadlineEvidence`. It also explicitly records `region: "US"`, `currency: "USD"`, integer-cent `originalPrice` greater than zero, `currentPrice: 0`, `baseGame: true`, `fullGame: true`, `platforms` containing `"windows"` and/or `"macos"`, `freeToKeep: true`, and false `couponRequired`, `subscriptionRequired` and `keyRequired`. Use a truthful reviewer/tool label and a short description of what the official evidence showed. The deadline evidence must include the source's timezone basis; do not convert a third-party date of unknown timezone into an official deadline. Optional metadata includes an official product namespace, an independently verified start, artwork, synopsis and a short original recommendation.
+
+Observations must be in the past and less than 24 hours old. Exact dates require an explicit timezone, and a verified offer's deadline must still be in the future. If the publisher did not announce a start, the first actual observation is labelled “First verified.” Rechecking a continuing campaign preserves its ID and page URL. A new non-overlapping promotion uses a new campaign ID. A `withdraw` input identifies an existing campaign and records its actual observation time, official source, reviewer and reason; it never renews the earlier free-price evidence.
+
+Preview the proposed local change first:
+
+```sh
+npm run review:epic -- --input /absolute/path/review.json
+```
+
+Apply the reviewed input to the local catalogue:
+
+```sh
+npm run review:epic -- --input /absolute/path/review.json --apply
+```
+
+The command shares the refresh script's catalogue lock, saves a write-once audit record under `data/editorial-reviews/`, then atomically updates `data/catalog.json`. It does not change the Steam candidate queue or pretend that all sources were just refreshed. Detailed review evidence stays in the audit file; the public offer keeps only its review association and necessary display fields. `--data-dir DIR` isolates the catalogue, audit files and lock for testing.
+
+Replaying the saved audit preserves the original observation and audit identity. To apply that same review to an existing local preview database, pass its SQLite file explicitly:
+
+```sh
+npm run review:epic -- --audit data/editorial-reviews/REVIEW-UUID.json --apply --sync-local-db .sites-runtime/dev.sqlite
+```
+
+The database file and app schema must already exist. For a fresh preview with no stored row, the command initializes from the original file catalogue, preserves its source timestamps, and starts with an empty candidate queue; that first synchronization still requires fresh evidence. For an existing row, it reads the latest snapshot inside a transaction, merges this review, and preserves other offers, source checks, candidate queues and activity counts. It does not replace the database with the entire file catalogue. File publication and SQLite synchronization are separate transactions: a database error is reported as a partial result and can be retried using the saved audit. This command does not provision a database or contact Cloudflare D1. Building or deploying the bundle does not import reviews into an existing production D1.
+
+A manually reviewed offer remains independent of the featured feed and its verification time never advances just because a cron runs. Claim eligibility expires after 24 hours without a new review. If an unambiguous current featured-feed promotion later covers the same product and campaign, automatic checks can take over while preserving the stable campaign ID, game URL and review association. Subsequent missing-feed and source-failure handling follows the normal automated rules.
+
 ## Hosted Sites verification
 
 The owner-linked Sites task uses the current Site origin and its service credential from get_site, then runs the shipped scripts/site-ops.mjs helper through hidden standard input. The file contains no credentials. Obtain the source revision from the Site's source repository if the current checkout is unavailable. Send one JSON line with token, origin and action (refresh, status, or approve). Optional input for refresh is {"discoverAppIds":[123]}. Approve takes {"appid":123,"category":"keep"} or trial.

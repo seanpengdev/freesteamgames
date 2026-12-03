@@ -188,7 +188,8 @@ function storeNav(store) {
 
 function checkedTime(event) {
   if (!asDate(event.verifiedAt)) return '';
-  const label = event.verificationMethod === 'publisher' ? 'Publisher announcement checked' : 'US store verified';
+  const label = event.verificationMethod === 'publisher' ? 'Publisher announcement checked' :
+    event.verificationMethod === 'editorial' ? 'Official offer checked' : 'US store verified';
   return `<span class="checked">${icon('check')}${label} ${localTime(event.verifiedAt)}</span>`;
 }
 
@@ -463,7 +464,7 @@ export function renderVerification(origin = '') {
       <p>Our current giveaway list is for complete base games. Permanently free-to-play games, demos, DLC and reward packs are excluded. <a href="/archive/?type=trial">Free trials</a> are labelled separately: their play access ends with the trial.</p></section>
     <section><h2>Where offers come from</h2><ul class="verification-list">
       <li><strong>Steam:</strong> <a href="https://www.gamerpower.com/api-read">GamerPower</a> and Steam’s featured promotions help us discover offers. Steam’s own game and license information is used to verify them.</li>
-      <li><strong>Epic:</strong> we check the official featured free-games feed for PC base games with a matching giveaway window and a free current price.</li>
+      <li><strong>Epic:</strong> we check the official featured free-games feed for PC base games with a matching giveaway window and a free current price. Offers outside that feed can be added after a separate review of the official US offer, including its price, license and deadline. These reviews need a new check to stay current.</li>
       <li><strong>GOG:</strong> we check homepage giveaway banners against product information. Some offers must be claimed from a banner even when the product page still shows a price.</li></ul>
       <p>These sources do not cover every promotion. An empty list means we have no confirmed matching offers to show.</p></section>
     <section><h2>When we check</h2><p>Checks are scheduled hourly. An active claim link requires verification within the last 24 hours. Expired offers lose their claim button; announced offers need a fresh check once they open. If a source cannot be checked, earlier records are retained and uncertain availability is labelled.</p></section>

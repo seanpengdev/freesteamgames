@@ -4,6 +4,7 @@ import { refreshAllStores } from '../src/catalog.mjs';
 import { claimUrl, gamePath, persistGameSlugs } from '../src/games.mjs';
 import { statusOf } from '../src/events.mjs';
 import { renderHome } from '../src/render.mjs';
+import { applyEpicReview } from '../src/epic-review.mjs';
 
 test('game URLs survive a rename, regrouping by store, and another giveaway of the same product', () => {
   const first = { store:'gog', productId:'12', id:'first', title:'Bread & Fred' };
@@ -169,4 +170,56 @@ test('missing Epic prices preserve previous evidence while an explicit paid pric
   assert.equal(resumed.catalog.events[0].id,offer.id);
   assert.equal(resumed.catalog.events[0].verifiedAt,resumedAt.toISOString());
   assert.equal(resumed.catalog.events[0].unconfirmedAt,undefined);
+});
+
+test('editorial Epic merge conflicts fail only Epic while omissions and feed failure retain the individual evidence', async () => {
+  const observedAt = '2026-12-03T12:30:00.000Z';
+  const now = new Date('2026-12-03T13:00:00Z');
+  const sourceUrl = 'https://store.epicgames.com/en-US/p/editorial-example';
+  const initial = applyEpicReview({ catalog: { events: [] }, now,
+    reviewId: '00000000-0000-4000-8000-000000000001', input: {
+      version: 1, action: 'verify', campaignId: 'editorial-example-december', title: 'Editorial Example', storeUrl: sourceUrl,
+      sourceUrl, observedAt, end: '2026-12-06T16:00:00Z', region: 'US', currency: 'USD', originalPrice: 1499,
+      currentPrice: 0, baseGame: true, fullGame: true, platforms: ['windows'], freeToKeep: true,
+      couponRequired: false, subscriptionRequired: false, keyRequired: false, reviewer: 'Test fixture',
+      evidence: 'The US product page shows a free permanent base game.', deadlineEvidence: 'Ends December 6 at 16:00 UTC.'
+    } });
+  let mode = 'empty';
+  const fetcher = async url => {
+    if (url.includes('gamerpower.com')) return new Response(null, { status: 201 });
+    if (url.includes('featuredcategories')) return Response.json({ specials: { items: [] } });
+    if (url.includes('sections.gog.com')) return Response.json({ config: { pageUrl: '/' }, sections: [{ sectionType: 'HERO' }] });
+    if (url.includes('epicgames.com')) {
+      if (mode === 'failure') return new Response(null, { status: 503 });
+      const entries = mode === 'empty' ? [] : ['offer1', 'offer2'].map(id => ({
+        id, namespace: 'sameproduct', title: 'Editorial Example', offerType: 'BASE_GAME', status: 'ACTIVE', isCodeRedemptionOnly: false,
+        categories: [{ path: 'games/edition/base' }], tags: [{ id: '9547' }], offerMappings: [{ pageType: 'productHome', pageSlug: 'editorial-example' }],
+        price: { totalPrice: { originalPrice: 1499, discountPrice: 0, currencyCode: 'USD' } },
+        promotions: { promotionalOffers: [{ promotionalOffers: [{ startDate: '2026-12-02T16:00:00Z', endDate: '2026-12-06T16:00:00Z',
+          discountSetting: { discountType: 'PERCENTAGE', discountPercentage: 0 } }] }] }
+      }));
+      return Response.json({ data: { Catalog: { searchStore: { elements: entries } } } });
+    }
+    throw new Error('Unexpected source');
+  };
+  const omitted = await refreshAllStores({ catalog: initial.catalog, now, fetcher });
+  assert.equal(omitted.ok, true);
+  assert.deepEqual(omitted.catalog.events, initial.catalog.events);
+  mode = 'failure';
+  const failed = await refreshAllStores({ catalog: omitted.catalog, now: new Date(+now + 60_000), fetcher });
+  assert.equal(failed.ok, false);
+  assert.deepEqual(failed.catalog.events, initial.catalog.events);
+  mode = 'conflict';
+  const nextAt = new Date(+now + 120_000);
+  const conflicted = await refreshAllStores({ catalog: failed.catalog, now: nextAt, fetcher });
+  assert.equal(conflicted.ok, false);
+  assert.equal(conflicted.catalog.stores.epic.ok, false);
+  assert.equal(conflicted.catalog.stores.epic.checkedAt, now.toISOString());
+  assert.equal(conflicted.catalog.stores.epic.consecutiveFailures, 2);
+  assert.match(conflicted.catalog.stores.epic.lastErrors[0], /merge conflict/);
+  assert.equal(conflicted.catalog.stores.steam.ok, true);
+  assert.equal(conflicted.catalog.stores.steam.checkedAt, nextAt.toISOString());
+  assert.equal(conflicted.catalog.stores.gog.ok, true);
+  assert.equal(conflicted.catalog.stores.gog.checkedAt, nextAt.toISOString());
+  assert.deepEqual(conflicted.catalog.events, initial.catalog.events);
 });
