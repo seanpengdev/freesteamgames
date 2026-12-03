@@ -55,6 +55,17 @@ test('editorial reviews keep observed evidence time and put detailed attestation
   }
 });
 
+test('Epic feed updates preserve independent requirements until explicitly replaced or cleared',()=>{
+  const requirements={minimum:[{platform:'windows',memory:'8 GB RAM'}],sourceUrl:url,observedAt};
+  for(const previous of [requirements,null]){
+    const old=automated({requirements:previous});
+    const [updated]=mergeEpicPromotions([old],[automated()],now);
+    assert.deepEqual(updated.requirements,previous);
+    const [cleared]=mergeEpicPromotions([old],[automated({requirements:null})],now);
+    assert.equal(cleared.requirements,null);
+  }
+});
+
 test('reviews require explicit complete US free-to-keep evidence and reject incomplete, stale, future or ambiguous inputs', () => {
   for (const field of ['version', 'reviewer', 'deadlineEvidence', 'evidence', 'sourceUrl', 'observedAt', 'end', 'baseGame',
     'fullGame', 'freeToKeep', 'couponRequired', 'subscriptionRequired', 'keyRequired']) {

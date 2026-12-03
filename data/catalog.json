@@ -1,5 +1,43 @@
 {
   "checkedAt": "2026-12-03T16:09:52.629Z",
+  "playerReviews": {
+    "339850": {
+      "appid": 339850,
+      "scope": "steam-purchases-all-languages",
+      "positive": 80,
+      "negative": 27,
+      "total": 107,
+      "observedAt": "2026-12-03T17:34:08.947Z",
+      "attemptedAt": "2026-12-03T17:34:08.947Z"
+    },
+    "1151340": {
+      "appid": 1151340,
+      "scope": "steam-purchases-all-languages",
+      "positive": 59230,
+      "negative": 20258,
+      "total": 79488,
+      "observedAt": "2026-12-03T17:34:08.947Z",
+      "attemptedAt": "2026-12-03T17:34:08.947Z"
+    },
+    "2885870": {
+      "appid": 2885870,
+      "scope": "steam-purchases-all-languages",
+      "positive": 3262,
+      "negative": 172,
+      "total": 3434,
+      "observedAt": "2026-12-03T17:24:02.681Z",
+      "attemptedAt": "2026-12-03T17:24:02.681Z"
+    },
+    "3333850": {
+      "appid": 3333850,
+      "scope": "steam-purchases-all-languages",
+      "positive": 220,
+      "negative": 44,
+      "total": 264,
+      "observedAt": "2026-12-03T17:34:08.947Z",
+      "attemptedAt": "2026-12-03T17:34:08.947Z"
+    }
+  },
   "events": [
     {
       "id": "fallout-76-2026-12",

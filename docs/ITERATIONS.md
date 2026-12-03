@@ -380,9 +380,31 @@ The [Steam appdetails response for Fallout 76](https://store.steampowered.com/ap
 
 **Commit message:** `Add sourced minimum memory and storage to game details`
 
+## 2026-12-04 · 23 · Add independently refreshed Steam player review summaries
+
+**Decision and sources:** Follow the source-attributed player-feedback pattern identified on GG.deals and IsThereAnyDeal in round 21. Use Steam's [current IUserReviewsService documentation](https://partner.steamgames.com/doc/webapi/IUserReviewsService?l=english), rather than its deprecated appreviews endpoint. Fix the request scope to Steam purchases, all languages, all review types, with off-topic activity excluded; save aggregate counts only. These are Steam reviews even when the giveaway is on another store.
+
+**Identity review:** Cross-store mappings were reviewed at **2026-12-03 17:26 UTC**. The [Strange Antiquities publisher announcement](https://iceberg-interactive.prezly.com/one-week-until-strange-antiquities-comes-out-save-the-date-17th-of-september) and [Bread & Fred developer page](https://www.sandcastlesst.com/games/bread-fred/) link their corresponding Steam and Epic products. [GOG Overclocked](https://www.gog.com/en/game/overclocked_a_history_of_violence) and its [Steam listing](https://store.steampowered.com/app/339850/Overclocked_A_History_of_Violence/) identify the same House of Tales base game. Exact product IDs and supplied official URLs must agree; title similarity is insufficient. These mappings do not imply identical builds, features or requirements. Conflicting Steam identities within one game page suppress the section.
+
+**Actual observations:** An official request at **2026-12-03 17:24:02.681 UTC** returned Strange Antiquities' 3,262 positive and 172 negative reviews: 3,434 total, displayed as 95% positive. A bounded metadata pass at **17:34:08.947 UTC** retained that observation and recorded Overclocked 80/27 (107 total, 75%), Fallout 76 59,230/20,258 (79,488 total, 75%), and Arkheron 220/44 (264 total, 83%). Bread & Fred's campaign had ended, so it received an official review link without a new API request.
+
+**Changes:**
+
+- Show Steam player reviews below the existing game description/recommendation, with the percentage, count, statistical scope, independently dated check and official review link. Keep reviews off homepage cards and omit aggregate-rating schema. Missing, invalid or stale numbers leave the source link; zero reviews never means a 0% score.
+- Refresh review metadata independently during catalogue checks. Prioritize verified active/upcoming keeps, deduplicate app IDs, reuse successful observations for 12 hours, wait one hour after failures, cap each pass at four sequential eight-second requests, and stop the batch on HTTP 429. Failures never renew giveaway evidence or fail otherwise healthy store checks. No review text, reviewer identity or browser-side review request is retained or introduced.
+- Hide numbers after 24 hours and include that expiry in the game's server refresh boundary. Independent review reproduced stale numbers surviving a device-sleep clock gap while reloading; clear them in that path too, retaining the official link. The existing claim eligibility remains independent.
+- Preserve separately observed requirements, including explicit clearing, when Epic/GOG promotion-only updates do not supply new requirements. This closes a metadata durability gap found during the integration review.
+- Keep the existing visual style; give the review link a 44px minimum target and enough spacing for its keyboard focus outline.
+
+**Validation:** All **198 tests**, the build and diff checks passed. Regression coverage includes identity mismatches, count validation, zero reviews, freshness boundaries, throttling, failed requests, source-health independence, pending refreshes and requirements preservation. Actual Chrome checks passed for four game details at 1440px, 768px, 390px and 320px, plus a browser-only expiry transition: **17 cases**, no page errors or client review-API calls. At every width, the ended Bread & Fred page retained only its source link and the homepage retained two current claim actions. Two initial browser-harness assertions were corrected for the existing uppercase heading style and intentional omission of structured URLs on HTTP localhost; no product behavior was altered for those checks. Desktop/mobile screenshots were inspected, and the final link spacing and target size were checked again. Analytics were blocked and no fixture was persisted.
+
+**Data audit and limitations:** Removing only the new `playerReviews` field yields a catalogue identical to the previous commit. No campaign deadline, verification time, store-health observation or local database content changed. Unknown cross-store identities remain unmapped; ended games do not receive continuing review refreshes. No push or deployment occurred.
+
+**Commit message:** `Add independently refreshed Steam player review summaries`
+
 ## Next iteration candidates
 
-1. Evaluate source-linked player feedback using verified game identities and the current official Steam interface. Keep any language/purchase filters and observation dates explicit; prefer useful decision information over adding interface controls.
+1. Audit the complete browse-to-claim journey for accessibility, misleading empty/stale states and unnecessary work. Prioritize reproduced user-facing defects over adding more page sections.
 2. Continue looking for complete official US evidence for uncovered Epic offers, and use the audited review workflow only when that evidence is available. MAFIA HOTEL remains unverified for the US market.
 3. Once deployment is authorized, confirm the production domain, Search Console coverage, and an external check of the private health endpoint; none is implied by local verification.
 4. Use actual page/store/game engagement and search queries after launch to decide which content deserves expansion. Keep source-based notes useful and avoid near-duplicate keyword pages.

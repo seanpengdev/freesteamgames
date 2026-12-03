@@ -4,6 +4,7 @@ import { refreshCatalog as refreshSteam } from './refresh-core.mjs';
 import { persistGameSlugs, STORE_NAMES, storeOf } from './games.mjs';
 import { boundedErrors } from './health.mjs';
 import { mergeEpicPromotions } from './epic-review.mjs';
+import { refreshPlayerReviews } from './player-reviews.mjs';
 
 function mergePromotions(previous, current, now) {
   const remaining = new Map(current.map(offer => [offer.id, offer]));
@@ -15,6 +16,8 @@ function mergePromotions(previous, current, now) {
     }
     remaining.delete(offer.id);
     const updated = { ...offer };
+    // The GOG promotion inputs do not reread independently reviewed requirements.
+    if (!Object.hasOwn(offer,'requirements') && Object.hasOwn(old,'requirements')) updated.requirements = old.requirements;
     if (old.gameSlug) updated.gameSlug = old.gameSlug;
     if (old.recommendation) updated.recommendation = old.recommendation;
     if (old.startEvidence === 'first-verified' && offer.startEvidence === 'first-verified' &&
@@ -67,5 +70,5 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
   const ok = errors.length === 0;
   const next = persistGameSlugs({ ...catalog, stores, checkedAt: ok ? checkedAt : catalog.checkedAt,
     events: Object.values(offers).flat() });
-  return { catalog: next, candidates, ok, errors };
+  return { catalog: await refreshPlayerReviews(next,{now,fetcher}), candidates, ok, errors };
 }

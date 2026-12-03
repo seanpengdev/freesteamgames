@@ -181,6 +181,11 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .version-facts dt{color:var(--muted);font-size:.78rem;margin-bottom:.2rem}
 .version-facts dd{margin:0;color:#dce0e6;font-size:.91rem;line-height:1.55}
 .version-facts .evidence-link{font-size:.8rem}
+.review-score{display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem .9rem}
+.review-score strong{color:var(--text);font-size:1.3rem;font-weight:700}
+.review-score span{color:var(--muted);font-size:.9rem}
+.player-reviews .review-scope{font-size:.8rem;line-height:1.6;color:var(--muted)}
+.player-reviews .evidence-link{margin-top:.4rem;min-height:2.75rem}
 .history-note{margin-top:.6rem;color:var(--muted);font-size:.85rem;max-width:50rem}
 .history-note a{text-decoration:underline;text-underline-offset:.15em}
 .history-note a:hover{color:var(--accent)}

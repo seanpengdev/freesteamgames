@@ -8,6 +8,8 @@ import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
 import { fallbackState, getScheduledState, getState, saveState } from './state.mjs';
 import { publicCatalog, refreshHealth } from './health.mjs';
 import { manualReviewReport } from './manual-reviews.mjs';
+import { steamReviewSourceForGame } from './review-sources.mjs';
+import { playerReviewFor } from './player-reviews.mjs';
 import { parseSignal, readSignalBody, resolveSignal, recordSignal, recordTotal, readAnalytics, trackingDisabled } from './analytics.mjs';
 
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -29,7 +31,7 @@ function isPagePath(path) {
     !path.split('/').some(segment => segment.includes('.'));
 }
 
-function nextChange(catalog, now, visibleStores) {
+function nextChange(catalog, now, visibleStores, reviewSource) {
   const nextWeek = new Date(now);
   nextWeek.setUTCDate(nextWeek.getUTCDate() + 7 - (nextWeek.getUTCDay() + 6) % 7);
   nextWeek.setUTCHours(0,0,0,0);
@@ -61,6 +63,8 @@ function nextChange(catalog, now, visibleStores) {
     const expires = Date.parse(verificationExpiresAt({ verifiedAt: record.checkedAt }, now));
     if (expires > now && expires < next) next = expires;
   }
+  const review = reviewSource && playerReviewFor(catalog,reviewSource.appid,now);
+  if (review) next = Math.min(next,Date.parse(review.expiresAt));
   return new Date(next).toISOString();
 }
 
@@ -207,8 +211,10 @@ async function handle(request, env, ctx) {
   else page = renderHome(catalog, now, url.origin, store);
   if (!page) return missingPage(request, url.origin, 'game');
   const visibleStores = detail || path === '/archive/' ? [] : store ? [store] : Object.keys(STORE_NAMES);
+  const reviewSource = detail ? steamReviewSourceForGame(catalog.events.filter(event => storeOf(event) &&
+    ['keep','trial'].includes(event.category) && gamePath(event,catalog) === path),now) : null;
   const markup = page.replace('</head>', '<meta name="server-time" content="'+now.toISOString()+'">'+
-    '<meta name="next-change" content="'+nextChange(catalog,now,visibleStores)+'"></head>');
+    '<meta name="next-change" content="'+nextChange(catalog,now,visibleStores,reviewSource)+'"></head>');
   return new Response(body(markup), {headers:{...noCache,'Content-Type':'text/html; charset=utf-8',
     'Referrer-Policy':'strict-origin-when-cross-origin'}});
 }

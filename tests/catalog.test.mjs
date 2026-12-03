@@ -40,6 +40,7 @@ test('an official GOG banner can be withdrawn and reverified without losing its 
   const first = await refreshAllStores({catalog:{events:[]}, now:start, fetcher});
   assert.ok(first.ok);
   const initial = first.catalog.events[0];
+  initial.requirements={minimum:[{platform:'windows',memory:'4 GB RAM'}],sourceUrl:initial.storeUrl,observedAt:start};
   assert.equal(initial.start, start);
   assert.equal(initial.gameSlug, 'demo-city');
   unavailable = true;
@@ -71,6 +72,41 @@ test('an official GOG banner can be withdrawn and reverified without losing its 
   assert.equal(restored.catalog.events[0].start,start);
   assert.equal(restored.catalog.events[0].gameSlug,initial.gameSlug);
   assert.equal(statusOf(restored.catalog.events[0], '2026-12-03T05:00:00Z'),'active');
+  assert.deepEqual(restored.catalog.events[0].requirements,initial.requirements);
+  restored.catalog.events[0].requirements=null;
+  const cleared=await refreshAllStores({catalog:restored.catalog,now:'2026-12-03T05:00:00Z',fetcher});
+  assert.equal(cleared.catalog.events[0].requirements,null);
+});
+
+test('optional review failures preserve their own snapshot while all giveaway sources remain healthy',async()=>{
+  const now=new Date('2026-12-04T12:00:00Z');
+  const previous='2026-12-04T11:00:00Z',end='2026-12-05T12:00:00Z';
+  const event={id:'keep-123',store:'steam',appid:123,productId:'123',title:'Example',category:'keep',start:previous,end,
+    verifiedAt:previous,storeUrl:'https://store.steampowered.com/app/123/'};
+  const snapshot={appid:123,scope:'steam-purchases-all-languages',positive:4,negative:1,total:5,
+    observedAt:'2026-12-03T23:00:00Z',attemptedAt:'2026-12-03T23:00:00Z'};
+  let reviewCalls=0;
+  const fetcher=async url=>{
+    if(url.includes('IUserReviewsService')){reviewCalls++;return new Response(null,{status:503});}
+    if(url.includes('gamerpower.com'))return new Response(null,{status:201});
+    if(url.includes('featuredcategories'))return Response.json({specials:{items:[]}});
+    if(url.includes('epicgames.com'))return Response.json({data:{Catalog:{searchStore:{elements:[]}}}});
+    if(url.includes('sections.gog.com'))return Response.json({config:{pageUrl:'/'},sections:[{sectionType:'HERO'}]});
+    if(url.includes('appdetails'))return Response.json({123:{success:true,data:{steam_appid:123,type:'game',name:'Example',is_free:false}}});
+    const item={item_type:0,success:1,visible:1,appid:123,id:123,name:'Example',
+      best_purchase_option:{is_free_to_keep:1,final_price_in_cents:0,free_to_keep_ends:Date.parse(end)/1000}};
+    const props=JSON.stringify({rgPayloads:[{rgStoreItems:[item]}]}).replaceAll('"','&quot;');
+    return new Response('<div data-featuretarget="apppage-store-browse-cache" data-props="'+props+'"></div>');
+  };
+  const result=await refreshAllStores({catalog:{events:[event],checkedAt:previous,playerReviews:{123:snapshot}},now,fetcher});
+  assert.equal(reviewCalls,1);assert.equal(result.ok,true);assert.deepEqual(result.errors,[]);
+  assert.ok(Object.values(result.catalog.stores).every(source=>source.ok&&source.checkedAt===now.toISOString()));
+  assert.equal(result.catalog.events[0].verifiedAt,now.toISOString());
+  assert.equal(Date.parse(result.catalog.events[0].end),Date.parse(end));
+  assert.equal(Date.parse(result.catalog.playerReviews['123'].observedAt),Date.parse(snapshot.observedAt));
+  assert.equal(result.catalog.playerReviews['123'].attemptedAt,now.toISOString());
+  assert.equal(result.catalog.playerReviews['123'].positive,4);
+  assert.match(renderHome(result.catalog,now),/Claim on Steam/);
 });
 
 test('partial Steam refreshes persist successful app checks and withdrawals while failed app evidence stays unchanged',async()=>{

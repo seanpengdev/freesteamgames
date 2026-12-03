@@ -34,6 +34,9 @@
   }
 
   function updateClocks(now) {
+    for (const summary of all('[data-review-expires]')) {
+      if (now >= Date.parse(summary.dataset.reviewExpires)) summary.remove();
+    }
     for (const timer of all('[data-countdown]')) {
       const remaining = Date.parse(timer.dataset.countdown) - now;
       if (!Number.isFinite(remaining)) continue;
@@ -69,6 +72,8 @@
       refreshing = true;
       // The old classifications cannot authorize a claim while reloading.
       all('[data-offer-action], [data-steam], [download], [data-claim-guide]').forEach(element => element.remove());
+      // A paused monotonic clock cannot establish whether the ratings are fresh.
+      if (clockChanged) all('[data-review-expires]').forEach(element => element.remove());
       const guides = document.querySelector('[data-claim-guides]');
       if (guides) guides.hidden = true;
       location.reload();

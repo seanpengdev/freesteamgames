@@ -220,6 +220,7 @@ export function mergeEpicPromotions(previous, current, now = new Date()) {
     // The featured promotions feed does not reread the editorial platform
     // evidence. Preserve its original date unless new metadata is supplied.
     if (offer.facts === undefined && old.facts !== undefined) updated.facts = old.facts;
+    if (!Object.hasOwn(offer,'requirements') && Object.hasOwn(old,'requirements')) updated.requirements = old.requirements;
     if (old.gameSlug) updated.gameSlug = old.gameSlug;
     if (old.recommendation) updated.recommendation = old.recommendation;
     if (old.editorialCampaignId) {

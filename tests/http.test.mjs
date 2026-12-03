@@ -366,6 +366,29 @@ test('server time and event refresh boundaries match exact deadlines, strict evi
   }
 });
 
+test('only the matching game page refreshes when an independent player-review snapshot expires',async t=>{
+  const now=Date.parse('2026-12-04T12:00:00Z');
+  t.mock.timers.enable({apis:['Date'],now});
+  const {call,sql}=setup();
+  const event={id:'reviewed',store:'steam',appid:123,productId:'123',gameSlug:'reviewed',title:'Reviewed',category:'keep',
+    start:'2026-12-03T12:00:00Z',end:'2026-12-05T12:00:00Z',verifiedAt:new Date(now).toISOString(),storeUrl:'https://store.steampowered.com/app/123/'};
+  const reviews={123:{appid:123,scope:'steam-purchases-all-languages',positive:100,negative:23,total:123,
+    observedAt:'2026-12-03T12:05:00Z',attemptedAt:'2026-12-03T12:05:00Z'}};
+  const ignored={...event,id:'not-a-game-offer',category:'unknown',appid:456,productId:'456',storeUrl:'https://store.steampowered.com/app/456/'};
+  sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify({events:[event,ignored],playerReviews:reviews,stores:{}}),new Date(now).toISOString());
+  const page=await(await call('/game/reviewed/')).text();
+  assert.match(page,/data-review-expires="2026-12-04T12:05:00.000Z"/);
+  assert.match(page,/name="next-change" content="2026-12-04T12:05:00.000Z"/);
+  assert.match(page,/81% positive/);assert.doesNotMatch(page,/AggregateRating/);
+  const home=await(await call('/')).text();
+  assert.match(home,/name="next-change" content="2026-12-04T13:00:00.000Z"/);
+  t.mock.timers.setTime(now+300_000);
+  const stale=await(await call('/game/reviewed/')).text();
+  assert.doesNotMatch(stale,/81% positive|data-review-expires/);
+  assert.match(stale,/Read player reviews on Steam/);assert.match(stale,/Claim on Steam/);
+});
+
 test('archive filters work in server-rendered HTML with a usable empty state', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-04T12:00:00Z') });
   const { call, sql } = setup();

@@ -2,6 +2,8 @@ import { recentlyVerified, statusOf } from './events.mjs';
 import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
 import { gameFactsFor, gameRequirementsFor, gameSummaryFor } from './game-info.mjs';
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
+import { steamReviewSourceForGame } from './review-sources.mjs';
+import { playerReviewFor } from './player-reviews.mjs';
 
 const icons = {
   archive: '<path d="M4 4h16v4H4zM6 8v11h12V8m-8 4h4"/>',
@@ -169,7 +171,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=minimum-requirements"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=server-clock" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=player-reviews"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=player-reviews" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -471,6 +473,16 @@ function versionFacts(events, now) {
     </div>`).join('')}</div>`;
 }
 
+function playerReviews(events, catalog, now) {
+  const source = steamReviewSourceForGame(events,now);
+  if (!source) return '';
+  const review = playerReviewFor(catalog,source.appid,now);
+  return `<section class="about-game player-reviews"><h2>Steam player reviews</h2>
+    ${review ? `<div data-review-expires="${escape(review.expiresAt)}"><p class="review-score">${review.total ? `<strong>${review.percent}% positive</strong><span>${review.total.toLocaleString('en-US')} reviews</span>` : '<span>No Steam purchase reviews recorded.</span>'}</p>
+    <p class="review-scope">Steam purchases, all languages. Off-topic activity excluded.<br>Checked ${localTime(review.observedAt,true)}</p></div>` : ''}
+    <a class="evidence-link" href="${escape(source.url)}">${icon('link')}Read player reviews on Steam</a></section>`;
+}
+
 export function renderGame(catalog, now = new Date(), origin = '', slug) {
   if (!slug) return null;
   const events = (catalog.events || []).filter(event => storeOf(event) && ['keep', 'trial'].includes(event.category) && gameSlug(event, catalog) === slug);
@@ -508,6 +520,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     ${live.some(event => event.category === 'keep') ? '' : currentAlternatives(catalog,now,slug,store)}
     ${summary || facts ? `<section class="about-game"><h2>About ${name}</h2>${summary ? `<p>${summary}</p>` : ''}${facts}</section>` : ''}
     ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
+    ${playerReviews(events,catalog,now)}
     <section class="offer-section timeline"><h2>Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);
   const canonical = siteURL(path, origin);
