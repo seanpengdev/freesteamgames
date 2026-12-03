@@ -316,6 +316,25 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Report manual evidence deadlines without renewing offers`
 
+## 2026-12-04 · 20 · Answer store-specific claiming questions below the offers
+
+**Content need:** Store pages already had separate titles and descriptions but little useful guidance specific to each storefront. Recent coverage reviews exposed practical distinctions: Steam trials do not grant permanent copies, Epic mobile offers do not establish PC eligibility, and a GOG giveaway can have a separate claim entry while its regular product page still shows a price.
+
+**Official evidence:** [Steamworks Free to Keep](https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english) and [Free Weekends](https://partner.steamgames.com/doc/marketing/discounts/freeweekends?language=english) distinguish the permanent license from temporary access. [Epic's FAQ](https://www.epicgames.com/site/epic-games-store-faq?lang=en-US) confirms that claimed games remain in the library and directs users to product-specific platform information. [GOG GALAXY](https://www.gog.com/galaxy) is optional; [GOG's download guide](https://support.gog.com/hc/en-us/articles/213148105-How-do-I-download-my-purchased-items) describes browser library downloads. The separate GOG entry explanation is deliberately conditional, based on the previously observed Overclocked promotion, rather than presented as a universal price rule.
+
+**Changes:**
+
+- Add two concise, distinct questions to each of `/steam/`, `/epic/` and `/gog/`, after Recently ended. Answers link to official documentation or the existing verification guide where useful.
+- Explain Steam ownership versus Free Weekend access and later installation; Epic ownership, PC scope and announcement checks; GOG claim entries and optional launcher use.
+- Use server-rendered native disclosure elements, closed initially, with keyboard focus and readable source links. The content remains available without JavaScript. Preserve the main list, shared H1 and introduction, and leave the all-store homepage without this section.
+- Keep existing metadata and structured data. This adds helpful page content in line with [Google's people-first guidance](https://developers.google.com/search/docs/fundamentals/creating-helpful-content); it does not claim a ranking gain or add FAQ rich-result markup.
+
+**Validation:** All 148 existing tests and the build passed. Independent copy review found no conflicts with the official sources or the actual announcement-to-claim transition. Chrome checks passed at 1440px, 768px, 390px and 320px on all three store pages: native Enter/Space and pointer toggles, visible keyboard focus, touch targets of at least 44px, unchanged H1/introduction, valid link schemes, and no horizontal overflow. Three further mobile checks passed with JavaScript disabled. Desktop, tablet and mobile screenshots were inspected. An initial browser run encountered a transient network interruption while loading remote artwork; a complete retry passed with no page or console errors. Analytics requests were blocked during checks.
+
+**Scope:** No catalogue observation, local database or remote resource changed. No push or deployment occurred.
+
+**Commit message:** `Add concise store-specific giveaway claiming guides`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.

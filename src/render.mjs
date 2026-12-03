@@ -120,8 +120,28 @@ const storeDescriptions = {
   epic: 'Track Epic Games Store giveaways for PC. See what you can claim in the US, when each offer ends and which free games Epic has announced next.',
   gog: 'Find limited-time GOG giveaways for normally paid PC games. Check US claim deadlines and instructions for adding each game to your GOG library.'
 };
+const storeGuides = {
+  steam: [
+    ['Is free-to-keep the same as a Free Weekend?', 'A <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">free-to-keep promotion</a> adds a permanent game license to your Steam account when you claim it in time. A <a href="https://partner.steamgames.com/doc/marketing/discounts/freeweekends?language=english">Free Weekend</a> gives temporary access; continuing to play after it ends requires a purchase.'],
+    ['Do I need to install before the giveaway ends?', 'Claim the free-to-keep offer before its deadline. Once the license is on your account, you can install the game later from your Steam library. Installing or playing a Free Weekend does not make its temporary license permanent.'],
+  ],
+  epic: [
+    ['Do I keep an Epic giveaway after it ends?', 'Yes. Claim the game during its free offer and it stays in your library after the promotion ends, as explained in <a href="https://www.epicgames.com/site/epic-games-store-faq?lang=en-US">Epic’s store FAQ</a>. Use the Epic account where you want to keep it.'],
+    ['Which Epic giveaways appear here?', 'This page covers PC giveaways. A mobile giveaway does not confirm a free PC copy, so check the platform on Epic’s offer page. Games under Coming soon are not yet ready to claim. We list them as claimable only after a fresh store check once the offer starts. <a href="/how-we-verify/">See how we verify offers.</a>'],
+  ],
+  gog: [
+    ['Why does the game page still show a price?', 'Some GOG giveaways use a separate promotion entry, while the regular product page may still show a purchase price. Use “Claim on GOG” for the offer, then follow GOG’s giveaway instructions and confirm the free claim.'],
+    ['Do I need GOG GALAXY?', '<a href="https://www.gog.com/galaxy">GOG GALAXY is optional</a>. You can claim website giveaways in your browser. After claiming, open your <a href="https://www.gog.com/account">GOG library</a>, select the game and choose “Download offline backup game installers” to get its setup files. <a href="https://support.gog.com/hc/en-us/articles/213148105-How-do-I-download-my-purchased-items">GOG’s download guide</a> explains the steps. Online features may have separate requirements.'],
+  ],
+};
 const storePath = store => store ? '/' + store + '/' : '/';
 const feedPath = store => '/giveaways.xml' + (store ? '?store=' + store : '');
+
+function storeGuide(store) {
+  if (!Object.hasOwn(storeGuides, store)) return '';
+  return `<section class="offer-section store-help" aria-labelledby="store-help-title"><h2 id="store-help-title">${shortStores[store]} giveaway guide</h2>
+    ${storeGuides[store].map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${answer}</p></details>`).join('')}</section>`;
+}
 
 function archivePath(type = 'all', store = null) {
   const query = new URLSearchParams();
@@ -149,7 +169,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=game-facts"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=store-guides"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -322,7 +342,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       ${stale.length ? `<p class="data-notice" role="status">Awaiting a fresh check from ${stale.map(s => STORE_NAMES[s]).join(', ')}.</p>` : ''}
       ${statusList(upcoming,catalog,'Coming soon','upcoming')}${statusList(unconfirmed,catalog,'Awaiting confirmation','unconfirmed')}
       <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>
-      ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section></div>`;
+      ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section>${storeGuide(store)}</div>`;
   return shell({body,page:'tracker',title,description,origin,path:storePath(store),store});
 }
 
