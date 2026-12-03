@@ -114,6 +114,35 @@ test('private operations, archive, sitemap, and calendar eligibility through HTT
     assert.ok(sitemap.includes('<loc>'+origin+path+'</loc>'));
 });
 
+test('game URLs in the sitemap match routable keep and trial details', async t => {
+  const stamp = '2026-12-04T12:00:00Z';
+  t.mock.timers.enable({apis:['Date'], now:Date.parse(stamp)});
+  const {call, sql} = setup();
+  function offer(gameSlug, category, overrides = {}) {
+    return {id:gameSlug, title:gameSlug, gameSlug, category, store:'epic', productId:gameSlug,
+      storeUrl:'https://store.epicgames.com/en-US/p/' + gameSlug, verifiedAt:stamp,
+      start:'2026-12-01T12:00:00Z', end:'2026-12-06T12:00:00Z', ...overrides};
+  }
+  const valid = ['keep', 'trial'].flatMap(category => [
+    offer('current-' + category, category),
+    offer('pending-' + category, category, {unconfirmedAt:stamp}),
+    offer('ended-' + category, category, {end:'2026-12-03T12:00:00Z'})
+  ]);
+  const unsupported = [offer('nonoffer', 'unknown'), offer('unknown-store', 'keep', {store:'unknown'})];
+  const shared = {...valid[0], id:'older-nonoffer-for-same-game', category:'unknown'};
+  const events = [shared, ...unsupported, ...valid];
+  sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
+    .run(JSON.stringify({events, stores:{}}), stamp);
+
+  for (const game of valid) assert.equal((await call('/game/' + game.gameSlug + '/')).status, 200, game.gameSlug);
+  for (const game of unsupported) assert.equal((await call('/game/' + game.gameSlug + '/')).status, 404, game.gameSlug);
+  const response = await call('/sitemap.xml');
+  assert.equal(response.status, 200);
+  const xml = await response.text();
+  const advertised = [...xml.matchAll(/<loc>([^<]+\/game\/[^<]+)<\/loc>/g)].map(match => match[1]);
+  assert.deepEqual(advertised.sort(), valid.map(game => origin + '/game/' + game.gameSlug + '/').sort());
+});
+
 test('the verification page has canonical links and remains available without a working database',async()=>{
   const db={prepare(){throw new Error('database unavailable');}};
   const call=(path,method='GET')=>worker.fetch(new Request(origin+path,{method}),{DB:db},{});

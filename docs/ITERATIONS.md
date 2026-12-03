@@ -995,6 +995,22 @@ Chrome checked both expired-evidence and date-only publisher fixtures at **1440p
 
 **Commit message:** `Clarify unconfirmed publisher offer status`
 
+## 2026-12-04 · 57 · Keep sitemap entries consistent with routable game details
+
+**Audit and defect:** The actual catalogue's **11 games and 17 sitemap URLs** all remained reachable from the homepage through server-rendered links, including archive filters. Independent traversal visited **28 page/filter URLs**. The 17 canonical pages returned 200, had distinct titles and correct self-canonicals, and were not marked noindex. A compatibility fixture nevertheless exposed a mismatch: the sitemap accepted any known store, while game details also require a `keep` or `trial` category. A saved non-offer record therefore generated a sitemap URL whose detail immediately returned 404/noindex. The current real catalogue contains no such record; this was reproduced with an in-memory saved catalogue through the actual Worker.
+
+**Change:** Apply the detail renderer's supported-category condition when adding game URLs to the sitemap. Retain current, pending and ended keep/trial pages, and deduplicate shared game identities as before. Do not alter game routing or delete source records.
+
+**Validation:** A new HTTP regression first failed with exactly one unexpected `/game/nonoffer/` sitemap URL. Its six supported current/pending/ended page controls already returned 200; unsupported category/store pages returned 404. After the fix, the exact sitemap comparison passes, including a valid game sharing its slug with an unsupported record and appearing only once. All **296 tests**, the build and diff checks passed. A second check used the newly built Worker with the existing local database opened read-only: all **17 real sitemap URLs** still returned 200, self-canonicals and distinct titles, with no noindex page. No visual layout changed, so another screenshot suite was unnecessary.
+
+**Update signals:** A separate read-only Worker audit passed four cases: independent store freshness after a targeted recovery; a publisher trial's exact manual-evidence expiry; a date-only deadline entering its uncertain end day; and an ended detail remaining without a claim action. Dynamic responses are `no-store`; page refresh boundaries do not renew source evidence. No cache change was justified. The sitemap still omits `lastmod`: the last store poll is not necessarily a significant page change. This is consistent with Google's [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap). Google's [crawlable-link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable) also informed the internal-link traversal; passing these checks does not establish production indexing or rankings.
+
+**Follow-up found:** A separate multi-store fixture showed a pending/upcoming Epic row opening a shared detail whose first screen represented an active Steam trial. Its Epic history entry remained available farther down the page. This is a navigation-context issue, not incorrect claim authorization; prepare a targeted history destination in the next iteration. The real catalogue does not currently have this overlap.
+
+**Scope:** One sitemap eligibility condition, one HTTP regression, maintenance notes and this log. Catalogue observations, database contents and page design remain unchanged. No push or deployment occurred.
+
+**Commit message:** `Exclude unsupported offers from the game sitemap`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

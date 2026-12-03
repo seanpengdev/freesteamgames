@@ -194,7 +194,7 @@ async function handle(request, env, ctx) {
   const now = new Date();
   if (path === '/sitemap.xml') {
     const paths = new Set(['/', '/archive/', '/how-we-verify/', ...Object.keys(STORE_NAMES).map(store => '/' + store + '/')]);
-    for (const event of catalog.events) if (storeOf(event)) paths.add(gamePath(event, catalog));
+    for (const event of catalog.events) if (storeOf(event) && ['keep','trial'].includes(event.category)) paths.add(gamePath(event, catalog));
     const base = url.origin.replaceAll('&', '&amp;');
     const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       [...paths].map(path => '<url><loc>'+base+path+'</loc></url>').join('') + '</urlset>';

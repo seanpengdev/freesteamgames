@@ -113,6 +113,8 @@ Explicitly reviewed Steam screenshot pairs in `src/artwork.mjs` can offer a smal
 
 Game titles and descriptions follow the selected offer's actual state: current, announced, awaiting verification or ended. Free-to-keep game breadcrumbs lead to the store's giveaway page; trial breadcrumbs lead to that store's filtered trial archive, where current and past trials are reachable. The visible trail and `BreadcrumbList` use the same labels and destinations. Game canonicals remain stable, filtered archives canonicalize to `/archive/`, and filter URLs are not added to the sitemap.
 
+Sitemap game URLs use the same supported-store and `keep`/`trial` membership as detail pages. Pending and ended campaigns remain discoverable; unrelated or unsupported legacy records do not create links to missing pages. Multiple qualifying records for the same game produce one URL.
+
 The HTTPS root homepage declares a minimal `WebSite` record with the existing Dropweek brand and canonical homepage URL. Store pages do not declare separate websites, and HTTP local previews omit this URL metadata. This expresses a site-name preference; it does not guarantee Google's displayed name, snippets, rich results or indexing. Public Search Console verification still requires the deployed property.
 
 ## Anonymous engagement counts
