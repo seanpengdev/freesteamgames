@@ -48,7 +48,7 @@ test('store pages with no offers provide cross-store navigation, store feeds and
   assert.match(html, /href="\/steam\/" aria-current="page"/);
   assert.match(html, /href="\/epic\/"/);
   assert.match(html, /href="\/giveaways.xml\?store=steam"/);
-  assert.match(html, /href="\/game\/old\/"/);
+  assert.match(html, /href="\/game\/old\/#offer-history"/);
   assert.match(html, /rel="canonical" href="https:\/\/dropweek.example\/steam\/"/);
   assert.doesNotMatch(html, /not-visible|data-offer-action/);
 });

@@ -297,7 +297,7 @@ function claimGuides(events) {
     ${giveaways.map(event => {
       const store = storeOf(event);
       return `<div class="claim-guide" data-claim-guide="${escape(event.id)}"><h3>${labelStore(event)}</h3><ol class="claim-steps">
-        <li>Open the official offer using <strong>Claim on ${shortStores[store]}</strong> above.${store === 'gog' ? ' Follow GOG’s link to the giveaway if shown.' : ''}</li>
+        <li>Open the official offer using <strong>Claim on ${shortStores[store]}</strong> above.${store === 'gog' ? ' The regular game page may still show a price; use the giveaway banner.' : ''}</li>
         <li>${escape(event.claimInstructions || instructions[store])}</li>
         <li>Confirm <strong>${escape(event.title)}</strong> appears in your ${confirmation[store]}. Once claimed, it’s yours to keep. You can install it later.</li>
       </ol></div>`;
@@ -320,7 +320,7 @@ function gameCard(events, catalog, now, featured) {
 
 function historyRow(event, catalog) {
   const image = mediaURL(event.image);
-  const path = escape(gamePath(event, catalog));
+  const path = escape(gamePath(event, catalog) + '#offer-history');
   const end = event.end || event.endDate;
   return `<article class="history-entry" id="offer-${escape(event.id)}" data-archive-row data-title="${escape(event.title)}"><a class="history-row" href="${path}" aria-label="View ${escape(event.title)} offer history">
     <div class="history-art">${image ? `<img ${artworkSource(image,true)} alt="" loading="lazy">` : icon('archive')}</div>

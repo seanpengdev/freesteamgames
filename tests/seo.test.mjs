@@ -126,7 +126,8 @@ test('trial breadcrumbs lead to the matching archive for active, announced and e
       assert.equal(parent.item,origin+'/archive/?type=trial&store='+store);
       const visible=html.match(/<nav class="breadcrumbs".*?<\/nav>/s)[0];
       assert.ok(visible.includes('href="/archive/?type=trial&amp;store='+store+'">'+labels[store]+'</a>'));
-      assert.ok(renderArchive(catalog,now,origin,'trial',store).includes('href="/game/seo-check/"'));
+      const destination = '/game/seo-check/' + (state.end ? '#offer-history' : '');
+      assert.ok(renderArchive(catalog,now,origin,'trial',store).includes('href="'+destination+'"'));
       assert.match(html,/rel="canonical" href="https:\/\/dropweek.example\/game\/seo-check\/"/);
       assert.match(renderArchive(catalog,now,origin,'trial',store),/rel="canonical" href="https:\/\/dropweek.example\/archive\/"/);
     }

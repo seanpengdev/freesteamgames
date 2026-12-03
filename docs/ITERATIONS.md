@@ -963,6 +963,22 @@ Two new behavioral regressions failed before implementation and passed afterward
 
 **Commit message:** `Add targeted local store refresh and recover GOG`
 
+## 2026-12-04 · 55 · Match historical links and GOG guidance to the visitor's intent
+
+**Historical navigation:** Recently ended and archive rows labelled their destination as offer history, but linked to the top of the game page. Independent Chrome checks with two campaigns for the same GOG game reproduced the consequence: choosing the old offer opened the newer current-claim hero, with no active-state shortcut to the history below. Change only these historical row destinations to the existing `#offer-history` heading. Keep current cards, current/upcoming status links and canonical URLs unchanged. The heading was already keyboard-focusable; native navigation now puts the visitor in the intended section without new script or styling.
+
+**GOG price explanation:** A visitor arriving directly on Overclocked's detail can follow an official-source link to the ordinary product page and encounter a price, even while the separate giveaway is valid. The saved [official giveaway-section response](https://sections.gog.com/v1/pages/2f/sections/5fc1d634-cb15-4288-a390-3d4da7d981b6?countryCode=US&locale=en-US&currencyCode=USD) at **2026-12-03 22:16:17.748 UTC** contains the current giveaway and both regular base/final prices of **USD 14.99**. The store-page FAQ already explains this distinction; the game detail did not. Replace the vague follow-a-link clause in the existing GOG claim step with an explicit explanation that the regular game page may still show a price and the visitor should use the giveaway banner. Preserve the current official CTA, sign-in/button instructions, email-consent qualification and library confirmation. This text only appears in active keep claim guides; it does not claim that any priced GOG product can be obtained free.
+
+**Automated validation:** A new historical-destination regression failed against the original links, while its current-card/canonical/focus-target control passed. Both pass after the change. Two older assertions were updated to expect the history fragment only for ended rows; live/upcoming archive links still open the game page normally. All **295 tests**, the build and diff checks passed. No persistent test was added merely to mirror the new explanatory sentence.
+
+**Browser validation:** Chrome completed **12 keyboard history journeys** through homepage recently-ended rows and a filtered GOG archive, with desktop/tablet/mobile widths **1440px, 768px, 390px and 320px** and additional JavaScript-disabled checks at 1440px/390px. Every destination had the correct hash, visible and focused history heading, both historical/current entries, and its independent current claim action intact. No page errors or horizontal overflow occurred. The two-campaign catalogue existed only in intercepted browser responses.
+
+The actual GOG detail also passed **four visits and eight normal/200% text layouts** for the three claim steps. The price explanation, retained consent instruction and library link were verified, and desktop/mobile guide screenshots were inspected. The saved catalogue remained byte-for-byte unchanged; no source observation was renewed for this content/navigation work.
+
+**Scope:** Historical link fragments, one GOG explanatory clause, regression expectations, maintenance notes and this log. Page design, routes, game identities, source collection and database remain unchanged. No push or deployment occurred.
+
+**Commit message:** `Improve history destinations and GOG claim guidance`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
