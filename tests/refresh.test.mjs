@@ -186,3 +186,45 @@ test('approval rejects invalid recommendations before looking up the game', asyn
     await assert.rejects(approveSteamOffer({...input, recommendation}), /plain text/);
   }
 });
+
+test('Steam facts use explicit platform booleans and play modes without inferring online play from general co-op or Remote Play', async () => {
+  const details = { ...meta, platforms: { windows: true, mac: false, linux: true }, categories: [
+    { description: 'Single-player' }, { description: 'Co-op' }, { description: 'Shared/Split Screen PvP' },
+    { description: 'Online PvP' }, { description: 'Online Co-op' }, { description: 'Shared/Split Screen Co-op' },
+    { description: 'Remote Play Together' }, { description: 'Multi-player' }, { description: 'Co-op' }
+  ] };
+  const first = await approveSteamOffer({ catalog: emptyCatalog, appid: 1151340, category: 'trial', now, fetcher: upstream({ details }) });
+  assert.deepEqual(first.event.facts, {
+    platforms: ['windows', 'linux'], playModes: ['single-player', 'co-op', 'local-multiplayer', 'online-multiplayer', 'online-co-op', 'local-co-op'],
+    sourceUrl: 'https://store.steampowered.com/app/1151340/?cc=US&l=english', observedAt: now.toISOString()
+  });
+  const partial = await approveSteamOffer({ catalog: emptyCatalog, appid: 1151340, category: 'trial', now,
+    fetcher: upstream({ details: { ...meta, platforms: { windows: 'true', mac: true, linux: 1 },
+      categories: [{ description: 'Co-op' }, { description: 'Remote Play Together' }, { description: 'Multi-player' }] } }) });
+  assert.deepEqual(partial.event.facts.platforms, ['macos']);
+  assert.deepEqual(partial.event.facts.playModes, ['co-op']);
+});
+
+test('metadata refresh updates or explicitly clears Steam facts while preserving authored copy and failed-request evidence', async () => {
+  const oldFacts = { platforms: ['windows'], playModes: ['single-player'], sourceUrl: 'https://store.steampowered.com/app/1151340/', observedAt: start };
+  const original = { ...trial, facts: oldFacts, summary: 'An original game synopsis.', recommendation: 'Explore at your own pace.' };
+  const initial = { ...catalog, events: [original] };
+  const details = { ...meta, platforms: { windows: true, mac: true, linux: false }, short_description: 'A replacement store description.' };
+  const fresh = await refreshCatalog({ catalog: initial, now, fetcher: upstream({ details }) });
+  assert.deepEqual(fresh.catalog.events[0].facts.platforms, ['windows', 'macos']);
+  assert.equal(fresh.catalog.events[0].facts.observedAt, now.toISOString());
+  assert.equal(fresh.catalog.events[0].summary, original.summary);
+  assert.equal(fresh.catalog.events[0].recommendation, original.recommendation);
+  const absent = await refreshCatalog({ catalog: fresh.catalog, now, fetcher: upstream() });
+  assert.equal(absent.ok, true);
+  assert.equal(absent.catalog.events[0].facts, null);
+  const negative = await refreshCatalog({ catalog: fresh.catalog, now,
+    fetcher: upstream({ details: { ...meta, platforms: { windows: false, mac: false, linux: false }, categories: [{ description: 'Remote Play Together' }] } }) });
+  assert.equal(negative.catalog.events[0].facts, null);
+  const read = upstream();
+  const failed = await refreshCatalog({ catalog: initial, now, fetcher: (url, options) =>
+    url.includes('appdetails') ? new Response(null, { status: 503 }) : read(url, options) });
+  assert.equal(failed.ok, false);
+  assert.deepEqual(failed.catalog.events[0].facts, oldFacts);
+  assert.equal(failed.catalog.events[0].verifiedAt, original.verifiedAt);
+});

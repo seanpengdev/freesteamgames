@@ -20,6 +20,19 @@ function summaryFrom(description) {
   return text.length <= 200 ? text : text.slice(0, 200).replace(/\s+\S*$/, '') + '…';
 }
 
+function factsFrom(product, info, sourceUrl, observedAt) {
+  const sectionOS = new Map([['windows', 'windows'], ['osx', 'macos'], ['mac', 'macos'], ['macos', 'macos'], ['linux', 'linux']]);
+  const declared = product.operatingSystems === undefined ? null : new Set(
+    Array.isArray(product.operatingSystems) ? product.operatingSystems.map(value => sectionOS.get(value)).filter(Boolean) : []);
+  const platforms = [['windows', 'windows'], ['osx', 'macos'], ['linux', 'linux']]
+    .filter(([key, platform]) => info.content_system_compatibility?.[key] === true && (!declared || declared.has(platform)))
+    .map(([, platform]) => platform);
+  // Only this feature slug has been verified against the official section data.
+  const playModes = Array.isArray(product.features) && product.features.some(feature => feature?.slug === 'single')
+    ? ['single-player'] : [];
+  return platforms.length || playModes.length ? { platforms, playModes, sourceUrl, observedAt } : null;
+}
+
 async function readSection(section, now, fetcher) {
   if (typeof section.sectionId !== 'string' || !/^[a-z0-9-]{1,64}$/.test(section.sectionId)) {
     throw new Error('GOG giveaway section has no valid ID');
@@ -54,6 +67,7 @@ async function readSection(section, now, fetcher) {
     id: 'gog-' + product.id + '-' + section.sectionId, store: 'gog', productId: String(product.id), category: 'keep',
     title: product.title, region: 'US', start: verifiedAt, startEvidence: 'first-verified', end: new Date(endTime).toISOString(),
     verifiedAt, storeUrl, sourceUrl: storeUrl, originalPrice: '$' + Number(price.amount).toFixed(2),
+    facts: factsFrom(product, info, storeUrl, verifiedAt),
     genre: product.tags?.[0]?.name || 'PC game', summary: summaryFrom(info.description),
     image: /^https:\/\/images\.gog-statics\.com\/[a-z0-9_./-]+$/i.test(product.coverHorizontal || '') ? product.coverHorizontal : '',
     claimInstructions: 'Sign in to GOG and select Add to library on the giveaway banner. Review GOG’s marketing email consent at the button.'

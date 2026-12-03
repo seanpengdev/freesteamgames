@@ -254,12 +254,14 @@ test('the RSS feed lists only currently verified giveaways and keeps the same ID
   assert.match(await (await call('/')).text(), /rel="alternate" type="application\/rss\+xml"/);
 });
 
-test('archive filters work in server-rendered HTML with a usable empty state', async () => {
+test('archive filters work in server-rendered HTML with a usable empty state', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-04T12:00:00Z') });
   const { call, sql } = setup();
   const offer = { id: 'kept', title: 'Archive giveaway', category: 'keep', end: '2020-01-01' };
   const trial = { ...offer, id: 'trial', title: 'Archive trial', category: 'trial' };
   sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
-    .run(JSON.stringify({ events: [offer, trial] }), new Date().toISOString());
+    // This is an already migrated test catalogue; do not import live seed offers.
+    .run(JSON.stringify({ events: [offer, trial], stores: {} }), new Date().toISOString());
   const kept = await (await call('/archive/?type=keep')).text();
   assert.equal((await call('/archive?type=keep')).headers.get('Location'), origin + '/archive/?type=keep');
   assert.match(kept, /Archive giveaway/);
@@ -271,7 +273,7 @@ test('archive filters work in server-rendered HTML with a usable empty state', a
   const all = await (await call('/archive/?type=unknown')).text();
   assert.match(all, /Archive giveaway/);
   assert.match(all, /Archive trial/);
-  sql.prepare('UPDATE tracker_state SET snapshot=? WHERE id=1').run(JSON.stringify({ events: [trial] }));
+  sql.prepare('UPDATE tracker_state SET snapshot=? WHERE id=1').run(JSON.stringify({ events: [trial], stores: {} }));
   assert.match(await (await call('/archive/?type=keep')).text(), /No past free-to-keep giveaways/);
 });
 

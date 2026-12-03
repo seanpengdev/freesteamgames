@@ -214,6 +214,27 @@ This log records the reason, scope, and validation for local development iterati
 
 **Commit message:** `Keep narrow-screen giveaway focus order consistent`
 
+## 2026-12-04 · 14 · Add useful game facts for each store version
+
+**Research:** FreeToKeep's [Bread and Fred](https://freetokeep.gg/game/bread-and-fred) and [Overclocked](https://freetokeep.gg/game/overclocked-a-history-of-violence) pages present game modes alongside the giveaway. Search-index copies were used as structural references, not current eligibility evidence. The [GamerPower Bread and Fred page](https://www.gamerpower.com/bread-and-fred-epic-games-giveaway) emphasizes cooperative play. These references suggested a useful detail-page improvement without expanding the homepage controls.
+
+**Official evidence:** The [Epic Bread and Fred](https://store.epicgames.com/en-US/p/bread-and-fred-1db362), [Epic Strange Antiquities](https://store.epicgames.com/en-US/p/strange-antiquities-e37660), and [GOG Overclocked](https://www.gog.com/en/game/overclocked_a_history_of_violence) pages support the reviewed Windows and game-mode facts. Steam editions of Bread and Fred and Strange Antiquities also list macOS, which must not be copied to the Epic editions. [Steam Remote Play](https://partner.steamgames.com/doc/features/remoteplay) is not evidence of another store version's native online support. Arkheron's [Steam page](https://store.steampowered.com/app/3333850/) and [publisher site](https://www.arkheron.com/en_US/) support its three-person squads, item abilities and Tower setting.
+
+**Changes:**
+
+- Add compact operating-system and play-mode information within About, grouped by store version and linked to its official product page. Omit unknown fields rather than inferring support.
+- Capture explicit Steam and GOG metadata during their existing source checks. Epic editorial reviews capture the platforms actually reviewed. Game-fact observation dates remain separate from free-offer verification dates.
+- Provide reviewed profiles for three legacy products without a facts field. Explicit empty or invalid captures suppress those profiles; successful checks can clear unavailable facts, while request failures preserve earlier evidence.
+- Merge stable product IDs and official URL aliases across historical campaigns. Renamed URLs and URL-to-namespace migrations no longer duplicate a version or resurrect cleared facts. A new promotion that did not read game metadata can retain earlier descriptive facts without renewing their observation date or affecting claim eligibility.
+- Replace Arkheron's promotional Friend Pass synopsis with evergreen gameplay copy in the visible page, recommendation fallback and structured description. Active publisher trials expose their existing official instructions beside Play; expiry removes both actions while retaining the historical source.
+- Isolate the archive empty-state HTTP fixture from live seed migration and use a fixed test clock. The real Epic cutoff exposed this test dependence; production archive behavior was already correct.
+
+**Validation:** Full suite: 132 tests passed; build and diff checks passed. Real local pages were checked in Chrome at 1440px, 390px and 320px for the three reviewed games and Arkheron: official links, one facts block per version, correct Windows information, no page errors and no horizontal overflow. Desktop/mobile screenshots were inspected. A browser-only trial fixture confirmed that both Play and Trial instructions disappear after the precise deadline while the history source remains. A 320px keyboard pass confirmed the previous iteration's forward image → title → Claim → details order in the rebuilt bundle. Browser checks blocked analytics and stored no fixture offers.
+
+**Boundary:** Game facts describe a specific store edition; they do not verify current giveaway availability or promise controller, network or cross-play support. No catalogue or database source observations were renewed in this commit. No search-ranking outcome is claimed.
+
+**Commit message:** `Add store-specific game facts and evergreen descriptions`
+
 ## Next iteration candidates
 
 1. Continue checking source evidence and useful game-page content against official pages; prefer reproducible coverage or accuracy improvements over adding interface features.

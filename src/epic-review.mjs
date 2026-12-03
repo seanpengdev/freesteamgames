@@ -175,7 +175,8 @@ export function applyEpicReview({ catalog, input, now = new Date(), reviewId }) 
       end: normalized.end, region: 'US', verifiedAt: observedAt, storeUrl: normalized.storeUrl, sourceUrl: normalized.sourceUrl,
       originalPrice: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(normalized.originalPrice / 100),
       verificationMethod: 'editorial', verificationOwner: 'editorial', editorialCampaignId: campaignId,
-      editorialFirstObservedAt: old?.editorialFirstObservedAt || observedAt, reviewedAt: observedAt, reviewId };
+      editorialFirstObservedAt: old?.editorialFirstObservedAt || observedAt, reviewedAt: observedAt, reviewId,
+      facts: { platforms: [...normalized.platforms], playModes: [], sourceUrl: normalized.storeUrl, observedAt } };
     if (!normalized.start && !old?.start) event.startEvidence = 'first-verified';
     else if (normalized.start) delete event.startEvidence;
     if (old && old.verificationOwner !== 'editorial') event.feedEventId = old.feedEventId || old.id;
@@ -216,6 +217,9 @@ export function mergeEpicPromotions(previous, current, now = new Date()) {
       return { ...old, unconfirmedAt: new Date(time).toISOString() };
     }
     const updated = { ...offer };
+    // The featured promotions feed does not reread the editorial platform
+    // evidence. Preserve its original date unless new metadata is supplied.
+    if (offer.facts === undefined && old.facts !== undefined) updated.facts = old.facts;
     if (old.gameSlug) updated.gameSlug = old.gameSlug;
     if (old.recommendation) updated.recommendation = old.recommendation;
     if (old.editorialCampaignId) {

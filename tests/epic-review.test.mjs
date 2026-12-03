@@ -40,6 +40,7 @@ test('editorial reviews keep observed evidence time and put detailed attestation
   assert.equal(result.event.reviewId, reviewId);
   assert.equal(result.event.verificationOwner, 'editorial');
   assert.equal(result.event.verificationMethod, 'editorial');
+  assert.deepEqual(result.event.facts, { platforms: ['windows'], playModes: [], sourceUrl: url, observedAt });
   assert.equal(result.auditEntry.recordedAt, now.toISOString());
   assert.equal(result.auditEntry.eventId, result.event.id);
   assert.equal(result.auditEntry.input.observedAt, observedAt);
@@ -79,6 +80,8 @@ test('reviews require explicit complete US free-to-keep evidence and reject inco
     start: '2026-12-02T12:00:00Z', image: 'https://cdn1.epicgames.com/image.jpg' }));
   assert.deepEqual(valid.auditEntry.input.platforms, ['macos', 'windows']);
   assert.equal(valid.event.startEvidence, undefined);
+  assert.deepEqual(valid.event.facts.platforms, ['macos', 'windows']);
+  assert.equal(valid.event.facts.sourceUrl, url);
 });
 
 test('replaying an immutable review never renews the evidence, including a safe retry after expiry', () => {
@@ -87,6 +90,7 @@ test('replaying an immutable review never renews the evidence, including a safe 
   assert.equal(replay.changed, false);
   assert.equal(replay.catalog, first.catalog);
   assert.equal(replay.event.verifiedAt, observedAt);
+  assert.equal(replay.event.facts.observedAt, observedAt);
   const expiredRetry = apply(review(), { catalog: first.catalog, now: new Date('2026-12-07T13:00:00Z') });
   assert.equal(expiredRetry.changed, false);
   assert.equal(expiredRetry.event.verifiedAt, observedAt);
@@ -109,6 +113,7 @@ test('withdrawals retain the prior verification and deadline; a new current obse
   assert.equal(removed.event.unconfirmedAt, now.toISOString());
   assert.equal(removed.event.verifiedAt, observedAt);
   assert.equal(removed.event.end, end);
+  assert.deepEqual(removed.event.facts, first.event.facts);
   assert.equal(removed.event.reason, undefined);
   assert.equal(removed.auditEntry.input.reason, input.reason);
   assert.doesNotMatch(renderHome(removed.catalog, now, 'https://example.test'), /data-offer-action="claim"/);
@@ -144,6 +149,8 @@ test('official takeover preserves public identity and audit reference, then foll
   assert.equal(adopted.verifiedAt, now.toISOString());
   assert.equal(adopted.productId, 'namespace01');
   assert.equal(adopted.recommendation, first.event.recommendation);
+  assert.deepEqual(adopted.facts, first.event.facts);
+  assert.equal(adopted.facts.observedAt, observedAt);
   const later = new Date(+now + 60_000);
   const missing = mergeEpicPromotions([adopted], [], later);
   assert.equal(missing[0].unconfirmedAt, later.toISOString());
@@ -153,6 +160,10 @@ test('official takeover preserves public identity and audit reference, then foll
   assert.equal(recovered[0].id, first.event.id);
   assert.equal(recovered[0].unconfirmedAt, undefined);
   assert.equal(recovered[0].verifiedAt, later.toISOString());
+  assert.equal(recovered[0].facts.observedAt, observedAt);
+  const freshFacts = { platforms: ['windows', 'macos'], playModes: ['single-player'], sourceUrl: url, observedAt: later.toISOString() };
+  assert.deepEqual(mergeEpicPromotions(recovered, [automated({ facts: freshFacts })], later)[0].facts, freshFacts);
+  assert.equal(mergeEpicPromotions(recovered, [automated({ facts: null })], later)[0].facts, null);
   assert.throws(() => mergeEpicPromotions(recovered, [automated(), automated({ id: 'ambiguous-second-offer' })], later), /merge conflict/);
 });
 
@@ -164,6 +175,7 @@ test('later promotions use their own identity and evidence instead of inheriting
   assert.deepEqual(mixed[0], first.event);
   assert.equal(mixed[1].reviewId, undefined);
   assert.equal(mixed[1].editorialCampaignId, undefined);
+  assert.equal(mixed[1].facts, undefined);
   assert.equal(mixed[1].gameSlug, first.event.gameSlug);
   const nextAt = new Date('2026-12-07T13:00:00Z');
   const opened = mergeEpicPromotions(first.catalog.events, [{ ...future, announcedOnly: false, verifiedAt: nextAt.toISOString() }], nextAt);

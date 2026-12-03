@@ -1,3 +1,5 @@
+import { gameSummaryFor } from './game-info.mjs';
+
 // These notes also serve saved offers that predate the recommendation field.
 // Key by promotion so the terms of one trial never carry into a later giveaway.
 const launchNotes = new Map([
@@ -25,7 +27,7 @@ export function recommendationFor(event) {
   const editorial = curatedRecommendationFor(event);
   if (editorial) return editorial;
 
-  const summary = typeof event.summary === 'string' ? event.summary.trim() : '';
+  const summary = gameSummaryFor(event).trim();
   const categories = Array.isArray(event.categories) ? event.categories : [];
   const modes = new Set(categories.map(category => typeof category === 'string' ? category : category?.description));
   let audience = '';

@@ -1,0 +1,116 @@
+import { storeOf } from './games.mjs';
+
+const platforms = ['windows', 'macos', 'linux'];
+const playModes = ['single-player', 'co-op', 'local-multiplayer', 'online-multiplayer', 'online-co-op', 'local-co-op'];
+
+// Store-specific facts checked on the official pages below on 2026-12-03.
+// This is the recorded review time, not an offer verification or renewal.
+const observedAt = '2026-12-03T15:49:30.000Z';
+const profiles = new Map([
+  ['epic:7e95faaa77054b80828dd7d64bbeb4ff', {
+    platforms: ['windows'], playModes: ['single-player', 'co-op', 'local-multiplayer', 'online-multiplayer'],
+    sourceUrl: 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362', observedAt
+  }],
+  ['epic:ca2e8ee2cacc4b69abd275a50422b010', {
+    platforms: ['windows'], playModes: ['single-player'],
+    sourceUrl: 'https://store.epicgames.com/en-US/p/strange-antiquities-e37660', observedAt
+  }],
+  ['gog:1438770870', {
+    platforms: ['windows'], playModes: ['single-player'],
+    sourceUrl: 'https://www.gog.com/en/game/overclocked_a_history_of_violence', observedAt
+  }]
+]);
+
+function productId(event) {
+  const value = event.productId ?? (storeOf(event) === 'steam' ? event.appid : undefined);
+  if (typeof value !== 'string' && !Number.isSafeInteger(value)) return '';
+  const id = String(value);
+  if (storeOf(event) === 'steam' && event.appid !== undefined && String(event.appid) !== id) return '';
+  return id;
+}
+
+function officialURL(value) {
+  if (typeof value !== 'string' || value.length > 1200) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port ? url : null;
+  } catch { return null; }
+}
+
+function productPath(url, store) {
+  if (!url) return '';
+  if (store === 'steam' && url.hostname === 'store.steampowered.com') {
+    return url.pathname.match(/^\/app\/(\d+)(?:\/[^/]*)?\/?$/)?.[1] || '';
+  }
+  if (store === 'epic' && url.hostname === 'store.epicgames.com') {
+    return url.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?p\/([a-z\d]+(?:-[a-z\d]+)*)\/?$/i)?.[1].toLowerCase() || '';
+  }
+  if (store === 'gog' && ['gog.com', 'www.gog.com'].includes(url.hostname)) {
+    return url.pathname.match(/^\/(?:[a-z]{2}\/)?game\/([a-z\d][a-z\d_-]*)\/?$/i)?.[1].toLowerCase() || '';
+  }
+  return '';
+}
+
+function sourceFor(event, value) {
+  const url = officialURL(value);
+  if (!url) return '';
+  const store = storeOf(event);
+  const id = productId(event);
+  if (store === 'steam' && url.hostname === 'store.steampowered.com' && url.pathname === '/api/appdetails') {
+    return /^\d+$/.test(id) && url.searchParams.get('appids') === id ? 'https://store.steampowered.com/app/' + id + '/' : '';
+  }
+  if (store === 'gog' && url.hostname === 'api.gog.com') {
+    if (!/^\d+$/.test(id) || url.pathname !== '/products/' + id) return '';
+    const product = productPath(officialURL(event.storeUrl || profiles.get(store + ':' + id)?.sourceUrl), store);
+    return product ? 'https://www.gog.com/en/game/' + product : 'https://api.gog.com/products/' + id;
+  }
+  const sourceProduct = productPath(url, store);
+  if (!sourceProduct) return '';
+  if (store === 'steam') return sourceProduct === id ? 'https://store.steampowered.com/app/' + id + '/' : '';
+  const expectedProduct = productPath(officialURL(event.storeUrl || profiles.get(store + ':' + id)?.sourceUrl), store);
+  if (!expectedProduct || sourceProduct !== expectedProduct) return '';
+  return store === 'epic' ? 'https://store.epicgames.com/en-US/p/' + sourceProduct : 'https://www.gog.com/en/game/' + sourceProduct;
+}
+
+function observation(value, now) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return '';
+  const parsed = Date.parse(value);
+  const date = Date.parse(value.slice(0, 10) + 'T00:00:00Z');
+  if (!Number.isFinite(parsed) || !Number.isFinite(date) || parsed > now ||
+      new Date(date).toISOString().slice(0, 10) !== value.slice(0, 10) ||
+      +value.slice(11, 13) > 23 || +value.slice(14, 16) > 59 || +value.slice(17, 19) > 59) return '';
+  return new Date(parsed).toISOString();
+}
+
+function normalizedFacts(event, facts, now) {
+  if (!facts || typeof facts !== 'object' || Array.isArray(facts)) return null;
+  const supportedPlatforms = platforms.filter(value => Array.isArray(facts.platforms) && facts.platforms.includes(value));
+  const supportedModes = playModes.filter(value => Array.isArray(facts.playModes) && facts.playModes.includes(value));
+  if (!supportedPlatforms.length && !supportedModes.length) return null;
+  const sourceUrl = sourceFor(event, facts.sourceUrl);
+  const observedAt = observation(facts.observedAt, now);
+  return sourceUrl && observedAt ? { platforms: supportedPlatforms, playModes: supportedModes, sourceUrl, observedAt } : null;
+}
+
+export function gameFactsFor(event, now = new Date()) {
+  if (!event || typeof event !== 'object') return null;
+  const time = new Date(now).getTime();
+  if (!Number.isFinite(time)) return null;
+  // An explicit empty or invalid capture must not resurrect older profile data.
+  // Only legacy events with no facts field use the reviewed fallback profiles.
+  if (Object.hasOwn(event, 'facts')) return normalizedFacts(event, event.facts, time);
+  const profile = profiles.get(storeOf(event) + ':' + productId(event));
+  return normalizedFacts(event, profile, time);
+}
+
+// Evergreen synopsis checked against the official Steam description and
+// Ascension mode details on 2026-12-03, not a claim of hands-on experience:
+// https://store.steampowered.com/app/3333850/
+// https://www.arkheron.com/en_US/
+export function gameSummaryFor(event) {
+  if (!event || typeof event !== 'object') return '';
+  if (storeOf(event) === 'steam' && productId(event) === '3333850') {
+    return 'A team-based PvP game where squads of three build their abilities from items and battle rival teams while climbing the Tower.';
+  }
+  return typeof event.summary === 'string' ? event.summary : '';
+}

@@ -1,5 +1,6 @@
 import { recentlyVerified, statusOf } from './events.mjs';
 import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
+import { gameFactsFor, gameSummaryFor } from './game-info.mjs';
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
 
 const icons = {
@@ -137,7 +138,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=keyboard-order"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=game-facts"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=analytics" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -206,11 +207,12 @@ function activeOffer(event, now, detail = false) {
   const store = storeOf(event);
   const url = safeLink(claimUrl(event));
   const label = (keep ? 'Claim on ' : 'Play on ') + shortStores[store];
+  const instructions = detail && !keep && event.verificationMethod === 'publisher' && safeLink(event.sourceUrl);
   return `<div class="offer-terms" id="offer-${escape(event.id)}" data-event-id="${escape(event.id)}" data-category="${event.category}">
     <div class="offer-meta">${storeTag(event)}<span class="price">${event.originalPrice ? `<s>${escape(event.originalPrice)}</s> ` : ''}${keep ? 'Free to keep' : 'Free trial'}</span></div>
     ${detail ? `<p class="entitlement">${keep ? 'Adds the base game to your ' + labelStore(event) + ' library. A free store account is required.' : 'Access lasts through the trial period.'}</p>` : ''}
     <div class="deadline">${icon('clock')}${deadline(event, now)}</div>
-    <div class="actions">${url ? `<a class="claim-button" href="${url}" data-offer-action="${keep ? 'claim' : 'play'}" aria-label="${escape(label + ' for ' + event.title)}">${label}${icon('arrow')}</a>` : ''}</div>
+    <div class="actions">${url ? `<a class="claim-button" href="${url}" data-offer-action="${keep ? 'claim' : 'play'}" aria-label="${escape(label + ' for ' + event.title)}">${label}${icon('arrow')}</a>` : ''}${instructions ? `<a class="detail-link" href="${instructions}" data-offer-action="instructions">Trial instructions ${icon('arrow')}</a>` : ''}</div>
     ${detail ? checkedTime(event) : ''}</div>`;
 }
 
@@ -368,6 +370,67 @@ function gameMetadata(event, now) {
   return { title: title + ' | Dropweek', description };
 }
 
+function versionFacts(events, now) {
+  const platformLabels = {windows:'Windows',macos:'macOS',linux:'Linux'};
+  const modeLabels = {'single-player':'Single-player','co-op':'Co-op','local-multiplayer':'Local multiplayer',
+    'online-multiplayer':'Online multiplayer','online-co-op':'Online co-op','local-co-op':'Local co-op'};
+  const records = [];
+  const parents = [];
+  const aliases = new Map();
+  const root = index => parents[index] === index ? index : (parents[index] = root(parents[index]));
+  for (const event of events) {
+    const facts = gameFactsFor(event,now);
+    const store = storeOf(event);
+    const productId = event.productId ?? (store === 'steam' ? event.appid : undefined);
+    const id = typeof productId === 'string' || Number.isSafeInteger(productId) ? String(productId) : '';
+    const keys = id && !/^https?:/i.test(id) ? [store + ':id:' + id] : [];
+    for (const value of [facts?.sourceUrl, event.storeUrl, id]) {
+      try {
+        const url = new URL(value);
+        if (url.protocol !== 'https:' || url.username || url.password || url.port) continue;
+        let product;
+        if (store === 'steam' && url.hostname === 'store.steampowered.com') {
+          product = url.pathname.match(/^\/app\/(\d+)(?:\/[^/]*)?\/?$/)?.[1];
+        } else if (store === 'epic' && url.hostname === 'store.epicgames.com') {
+          product = url.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?p\/([a-z\d]+(?:-[a-z\d]+)*)\/?$/i)?.[1].toLowerCase();
+        } else if (store === 'gog' && ['gog.com','www.gog.com'].includes(url.hostname)) {
+          product = url.pathname.match(/^\/(?:[a-z]{2}\/)?game\/([a-z\d][a-z\d_-]*)\/?$/i)?.[1].toLowerCase();
+        }
+        if (product) keys.push(store + ':url:' + product);
+      } catch { /* A missing or invalid link establishes no product alias. */ }
+    }
+    if (!keys.length) keys.push(store + ':event:' + event.id);
+    // A newer explicit empty check must not resurrect older campaign facts.
+    const checked = Date.parse(facts?.observedAt || event.facts?.observedAt || event.verifiedAt) || 0;
+    const captured = Boolean(facts) || Object.hasOwn(event,'facts');
+    const index = records.push({event,facts,checked,captured}) - 1;
+    parents.push(index);
+    // A stable ID joins renamed product links; a shared official URL joins an
+    // older URL identity to its namespace. Resolve every alias before selecting
+    // evidence so that a later bridge cannot leave two versions on the page.
+    for (const key of keys) {
+      if (aliases.has(key)) parents[root(index)] = root(aliases.get(key));
+      else aliases.set(key,index);
+    }
+  }
+  const versions = new Map();
+  for (const [index, record] of records.entries()) {
+    // A promotion-only feed check can establish identity, but it did not reread
+    // descriptive metadata and cannot replace or redate earlier game facts.
+    if (!record.captured) continue;
+    const key = root(index);
+    if (!versions.has(key) || record.checked > versions.get(key).checked) versions.set(key,record);
+  }
+  const details = [...versions.values()].filter(({facts}) => facts);
+  if (!details.length) return '';
+  return `<div class="game-facts">${details.map(({event,facts}) => `<div class="version-facts">
+    <h3>${labelStore(event)} version</h3><dl>
+    ${facts.platforms.length ? `<div><dt>Operating systems</dt><dd>${facts.platforms.map(value => platformLabels[value]).join(' · ')}</dd></div>` : ''}
+    ${facts.playModes.length ? `<div><dt>Play modes</dt><dd>${facts.playModes.map(value => modeLabels[value]).join(' · ')}</dd></div>` : ''}
+    </dl><a class="evidence-link" href="${escape(facts.sourceUrl)}">${icon('link')}Official game details</a>
+    </div>`).join('')}</div>`;
+}
+
 export function renderGame(catalog, now = new Date(), origin = '', slug) {
   if (!slug) return null;
   const events = (catalog.events || []).filter(event => storeOf(event) && ['keep', 'trial'].includes(event.category) && gameSlug(event, catalog) === slug);
@@ -381,9 +444,11 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const record = live[0] || upcoming[0] || pending[0] || completed[0] || events[0];
   const artwork = mediaURL(record.hero) || mediaURL(record.image);
   const image = escape(artwork);
-  const summary = record.summary ? escape(record.summary) : '';
+  const synopsis = gameSummaryFor(record);
+  const summary = escape(synopsis);
+  const facts = versionFacts([record,...events],now);
   const recommendation = curatedRecommendationFor(record);
-  const editorial = recommendation && recommendation !== String(record.summary || '').trim() ? escape(recommendation) : '';
+  const editorial = recommendation && recommendation !== synopsis.trim() ? escape(recommendation) : '';
   const name = escape(record.title);
   const keep = record.category === 'keep';
   const store = storeOf(record);
@@ -401,7 +466,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
         `<div class="availability">${statusCopy}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div>`}</div></div>
     ${claimGuides(live)}
     ${live.some(event => event.category === 'keep') ? '' : currentAlternatives(catalog,now,slug,store)}
-    ${summary ? `<section class="about-game"><h2>About ${name}</h2><p>${summary}</p></section>` : ''}
+    ${summary || facts ? `<section class="about-game"><h2>About ${name}</h2>${summary ? `<p>${summary}</p>` : ''}${facts}</section>` : ''}
     ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
     <section class="offer-section timeline"><h2>Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);
@@ -409,7 +474,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   let structured = null;
   if (canonical) {
     const game = { '@type':'VideoGame', name:record.title, gamePlatform:'PC', url:canonical };
-    if (record.summary) game.description = record.summary;
+    if (synopsis) game.description = synopsis;
     const gameImage = absoluteMedia(artwork, origin);
     if (gameImage) game.image = gameImage;
     const breadcrumb = { '@type':'BreadcrumbList', itemListElement: [

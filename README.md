@@ -32,6 +32,14 @@ Epic uses the official US free-games promotions feed. A live giveaway requires a
 
 For local source curation run `node scripts/refresh.mjs`; add `--discover APPID` to inspect a publisher lead. Review data/candidates.json against the US Steam game and publisher page. Use `node scripts/refresh.mjs --approve APPID --category keep` (or `trial`) to recheck and add the eligible event to the local catalog. Use `--data-dir PATH` for an isolated snapshot. The deployed site's working catalogue and review queue are stored in D1, independently of this local file.
 
+## Game details and store versions
+
+Game detail pages can show operating systems and play modes with an official source link, separately for each store version. Steam reads explicit platform booleans and supported category labels from its existing product request; GOG cross-checks product compatibility against the giveaway section. Generic multiplayer, Remote Play, and a different store's system support do not imply native online play or compatibility for the displayed version. Missing game metadata does not invalidate otherwise verified giveaway evidence.
+
+Facts carry their own `observedAt` date, distinct from offer verification. An Epic editorial review records only the platform facts actually reviewed; a later promotions-feed update preserves that date instead of pretending to recheck game details. A few legacy games without a `facts` field use reviewed, product-specific profiles in `src/game-info.mjs`. An explicit empty or invalid facts field suppresses that fallback. A successful metadata check with no supported facts clears stale details, while a failed source request preserves the earlier dated record.
+
+Evergreen descriptions explain the game rather than repeat time-limited access instructions. Active publisher-verified trials link to their official instructions beside the play action; those actions disappear when the precise deadline passes. Historical source links remain available in offer history.
+
 ## Anonymous engagement counts
 
 The browser sends bounded first-party signals for tracker, archive, and game page views, and for official-store link clicks. Signals include only the known page path and, for a click, its offer ID. The server resolves store/game identity from the catalogue, including clicks from an expired game page to a different recommended game. Query strings, referrers, IP addresses, user agents, cookies, and visitor identifiers are not stored by this counter. DNT and Global Privacy Control are respected on both client and server.

@@ -3,6 +3,10 @@ const giveawayFeed = 'https://www.gamerpower.com/api/giveaways?platform=steam&ty
 const steamFeatured = store + '/api/featuredcategories/?cc=US&l=english';
 const day = 86_400_000;
 const supportedPlayModes = new Set(['Online Co-op', 'Shared/Split Screen Co-op', 'Single-player']);
+const factPlayModes = new Map([
+  ['Single-player', 'single-player'], ['Co-op', 'co-op'], ['Shared/Split Screen PvP', 'local-multiplayer'],
+  ['Online PvP', 'online-multiplayer'], ['Online Co-op', 'online-co-op'], ['Shared/Split Screen Co-op', 'local-co-op']
+]);
 
 function appNumber(value) {
   const id = Number(value);
@@ -87,6 +91,15 @@ function safeImage(url, appid) {
     ? url : 'https://cdn.akamai.steamstatic.com/steam/apps/' + appid + '/header.jpg';
 }
 
+function factsFrom(details, sourceUrl, observedAt) {
+  const platforms = [['windows', 'windows'], ['mac', 'macos'], ['linux', 'linux']]
+    .filter(([key]) => details.platforms?.[key] === true).map(([, platform]) => platform);
+  const labels = Array.isArray(details.categories) ? details.categories.map(category => category?.description) : [];
+  // Generic multiplayer and Remote Play support do not establish online play.
+  const playModes = [...factPlayModes].filter(([label]) => labels.includes(label)).map(([, mode]) => mode);
+  return platforms.length || playModes.length ? { platforms, playModes, sourceUrl, observedAt } : null;
+}
+
 async function inspect(appid, now, fetcher) {
   const url = storeURL(appid);
   const page = await request(url, fetcher, {
@@ -112,6 +125,7 @@ async function inspect(appid, now, fetcher) {
     genre: details.genres?.[0]?.description || 'PC game',
     summary: unescapeHTML(String(details.short_description || '').replace(/<[^>]*>/g, '').trim()),
     verifiedAt: now.toISOString(), sourceUrl: url, storeUrl: url,
+    facts: factsFrom(details, url, now.toISOString()),
     image: safeImage(details.header_image, appid)
   }));
   if (Array.isArray(details.categories)) {
@@ -136,6 +150,9 @@ function updateVerified(event, offer) {
   const updated = { ...event, end: offer.end, verifiedAt: offer.verifiedAt };
   if (offer.category === 'trial') updated.start = offer.start;
   if (offer.categories) updated.categories = offer.categories;
+  // A successful metadata read can explicitly clear unavailable facts. A failed
+  // request never reaches this update, so its previous evidence remains dated.
+  if (offer.facts !== undefined) updated.facts = offer.facts;
   delete updated.endDate;
   delete updated.unconfirmedAt;
   return updated;

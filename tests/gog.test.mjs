@@ -39,6 +39,7 @@ test('a US GOG giveaway banner grants the normally paid base game even when its 
   assert.equal(offer.storeUrl, 'https://www.gog.com/en/game/winter_game');
   assert.equal(offer.claimUrl, 'https://www.gog.com/en/#giveaway');
   assert.match(offer.claimInstructions, /marketing/);
+  assert.equal(offer.facts, null);
   const [next] = await check({ time: new Date('2026-12-04T09:00:00Z') });
   assert.equal(next.id, offer.id);
 });
@@ -60,4 +61,34 @@ test('missing or contradictory GOG evidence produces a failed check instead of c
   await assert.rejects(check({ endDate: '2026-12-05' }), /deadline/);
   await assert.rejects(check({ product: { price: {} } }), /base price/);
   await assert.rejects(check({ info: { id: 98 } }), /does not match/);
+});
+
+test('GOG facts use confirmed compatibility and the known single-player feature, omitting conflicting platforms and unknown modes', async () => {
+  const [offer] = await check({
+    product: { operatingSystems: ['windows'], features: [{ slug: 'single' }, { slug: 'co-op' }, { slug: 'multiplayer' }] },
+    info: { content_system_compatibility: { windows: true, osx: true, linux: 'true' } }
+  });
+  assert.deepEqual(offer.facts, { platforms: ['windows'], playModes: ['single-player'],
+    sourceUrl: 'https://www.gog.com/en/game/winter_game', observedAt: now.toISOString() });
+  const [withoutSectionOS] = await check({ info: { content_system_compatibility: { windows: true, osx: true, linux: false } } });
+  assert.deepEqual(withoutSectionOS.facts.platforms, ['windows', 'macos']);
+  assert.deepEqual(withoutSectionOS.facts.playModes, []);
+  const [onlyMode] = await check({ product: { features: [{ slug: 'single' }] } });
+  assert.deepEqual(onlyMode.facts.platforms, []);
+  assert.deepEqual(onlyMode.facts.playModes, ['single-player']);
+});
+
+test('missing, malformed or conflicting optional GOG facts never certify an OS or fail a valid giveaway', async () => {
+  for (const input of [
+    {},
+    { info: { content_system_compatibility: { windows: false, osx: false, linux: false } } },
+    { product: { operatingSystems: ['windows'], features: [{ slug: 'unknown' }] },
+      info: { content_system_compatibility: { windows: false, osx: true, linux: true } } },
+    { product: { operatingSystems: 'windows', features: 'single' }, info: { content_system_compatibility: { windows: true } } },
+    { info: { content_system_compatibility: { windows: 'true', osx: 1, linux: null } } }
+  ]) {
+    const [offer] = await check(input);
+    assert.equal(offer.category, 'keep');
+    assert.equal(offer.facts, null);
+  }
 });

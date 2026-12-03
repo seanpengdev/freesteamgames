@@ -161,6 +161,14 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .claim-steps strong{color:var(--text);font-weight:650}
 .about-game{margin-top:2rem;max-width:50rem}
 .about-game p{margin-top:.5rem;color:#cbd0d8}
+.game-facts{margin-top:1.15rem}
+.version-facts{border-top:1px solid var(--line);padding-top:1rem}
+.version-facts+.version-facts{margin-top:1rem}
+.version-facts h3{font-size:.9rem;font-weight:700;line-height:1.4}
+.version-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem 1.5rem;margin:.7rem 0 .4rem}
+.version-facts dt{color:var(--muted);font-size:.78rem;margin-bottom:.2rem}
+.version-facts dd{margin:0;color:#dce0e6;font-size:.91rem;line-height:1.55}
+.version-facts .evidence-link{font-size:.8rem}
 .history-note{margin-top:.6rem;color:var(--muted);font-size:.85rem;max-width:50rem}
 .history-note a{text-decoration:underline;text-underline-offset:.15em}
 .history-note a:hover{color:var(--accent)}
