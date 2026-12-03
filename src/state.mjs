@@ -1,4 +1,5 @@
 import seed from '../data/catalog.json' with { type: 'json' };
+import initialSchema from '../drizzle/0000_tracker.sql';
 
 export async function getState(db) {
   const saved = await db.prepare('SELECT * FROM tracker_state WHERE id = 1').first();
@@ -9,6 +10,19 @@ export async function getState(db) {
 
 export function fallbackState() {
   return { catalog: { ...seed, refreshFailed: true }, ok: false };
+}
+
+export async function getScheduledState(db) {
+  try {
+    return await getState(db);
+  } catch (error) {
+    if (!/no such table: (?:main\.)?tracker_state\b/i.test(error.message)) throw error;
+    // A dashboard deployment can provision an empty D1 without running migrations.
+    // Use the same idempotent initial migration as Wrangler, in one D1 transaction.
+    const statements = initialSchema.split('--> statement-breakpoint').map(sql => db.prepare(sql.trim()));
+    await db.batch(statements);
+    return getState(db);
+  }
 }
 
 export async function saveState(db, fromRevision, next) {

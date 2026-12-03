@@ -10,9 +10,9 @@ Use Node.js 24 or newer. Run `npm ci`, `npm run build`, and `npm run dev`. Open 
 
 Connect this repository to the `freesteamgames` Worker with `main` as its production branch. Use the repository root for the build. Leave the dashboard build command empty, and set the **production deploy command** to `npm run deploy`. Wrangler runs `npm run build` through the build command in wrangler.jsonc, then uploads the ES module at `dist/server/index.js`. The module serves its own CSS, images and other assets.
 
-The deploy script also applies pending SQL migrations from `drizzle/` to the `DB` binding. Wrangler provisions or reuses `freesteamgames-db` in your Cloudflare account. The build token needs permission to deploy Workers and edit D1. If the Worker was already deployed with the dashboard default `npx wrangler deploy`, run `npx wrangler d1 migrations apply DB --remote` once from an authenticated checkout, or set the production deploy command above and retry. Preview builds should retain the dashboard's preview command.
+The deploy script also applies pending SQL migrations from `drizzle/` to the `DB` binding. Wrangler provisions or reuses `freesteamgames-db` in your Cloudflare account. The build token needs permission to deploy Workers and edit D1. A Worker deployed with the dashboard default `npx wrangler deploy` can initialize empty D1 tables on its first scheduled check. Use `npm run deploy` in production so that future schema migrations are applied too. Preview builds should retain the dashboard's preview command.
 
-A standalone Cloudflare deployment has its own D1 database and secrets. The existing Sites verification task updates its linked Site. Direct a separate updater at the Cloudflare deployment if it should receive hourly updates.
+The Cloudflare Worker has its own D1 catalogue. Its Cron Trigger runs at seven minutes past each hour UTC, independently of page visits. Each successful check publishes newly confirmed US Steam base-game giveaways and free weekends with a verified end time. Leads without matching store evidence remain eligible for editorial review. A failed check retains the last published snapshot and records a failed run in Cloudflare. The scheduled check uses its D1 binding and requires no maintenance key.
 
 ## Keeping offers accurate
 
@@ -20,7 +20,7 @@ The candidate feed is GamerPower’s Steam game API plus featured promotions on 
 
 For local source curation run `node scripts/refresh.mjs`; add `--discover APPID` to inspect a publisher lead. Review data/candidates.json against the US Steam game and publisher page. Use `node scripts/refresh.mjs --approve APPID --category keep` (or `trial`) to recheck and add the eligible event to the local catalog. Use `--data-dir PATH` for an isolated snapshot. The deployed site's working catalogue and review queue are stored in D1, independently of this local file.
 
-## Hosted hourly verification
+## Hosted Sites verification
 
 The owner-linked Sites task uses the current Site origin and its service credential from get_site, then runs the shipped scripts/site-ops.mjs helper through hidden standard input. The file contains no credentials. Obtain the source revision from the Site's source repository if the current checkout is unavailable. Send one JSON line with token, origin and action (refresh, status, or approve). Optional input for refresh is {"discoverAppIds":[123]}. Approve takes {"appid":123,"category":"keep"} or trial.
 

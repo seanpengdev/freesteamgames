@@ -13,7 +13,9 @@
     const query = search.value.trim().toLocaleLowerCase();
     const rows = all('[data-archive-row]');
     for (const item of rows) item.hidden = !item.dataset.title.toLocaleLowerCase().includes(query);
-    document.querySelector('[data-no-results]').hidden = rows.some(item => !item.hidden);
+    const matches = rows.filter(item => !item.hidden).length;
+    document.querySelector('[data-no-results]').hidden = matches > 0;
+    document.querySelector('[data-archive-count]').textContent = matches;
   });
 
   function updateClocks() {
@@ -41,9 +43,11 @@
       location.reload();
     }
   }
-  tick();
-  setInterval(tick, 15000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  if (document.body.dataset.page === 'tracker') {
+    tick();
+    setInterval(() => { if (!document.hidden) tick(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  }
   function record(action) {
     if (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
     if (navigator.sendBeacon) navigator.sendBeacon('/signals', action);

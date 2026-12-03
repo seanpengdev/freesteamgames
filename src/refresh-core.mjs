@@ -64,9 +64,9 @@ function offerTimes(item, now) {
 
   const options = [item.best_purchase_option, ...(item.purchase_options || []), item.self_purchase_option];
   for (const option of options) {
-    if (!option?.is_free_to_keep || option.bundleid || option.free_with_master_sub_appid ||
-        Number(option.final_price_in_cents) !== 0 || option.final_price_in_cents == null ||
-        Number(option.included_game_count || 1) !== 1) continue;
+    if (Number(option?.is_free_to_keep) !== 1 || option.bundleid || option.free_with_master_sub_appid ||
+        option.is_commercial_license || option.recurrence_info || option.must_purchase_as_set ||
+        ![0, '0'].includes(option.final_price_in_cents) || Number(option.included_game_count ?? 1) !== 1) continue;
     // An ordinary sale can end after the free license expires. Only this promotion field is used.
     const claimEnd = instant(option.free_to_keep_ends);
     if (claimEnd && Date.parse(claimEnd) > now.getTime()) {
@@ -171,8 +171,27 @@ function giveawayLead(entry) {
   if (!url || !['www.gamerpower.com','gamerpower.com'].includes(url.hostname)) return null;
   const sources = [entry.open_giveaway_url, ...(text.match(/https:\/\/store\.steampowered\.com\/app\/\d+/gi) || [])];
   const appid = sources.map(appFromURL).find(Boolean) || null;
+  const openURL = giveawayRedirect(entry.open_giveaway_url);
   return { key: 'gp-' + entry.id, appid, title: String(entry.title), url: url.href,
+    ...(openURL && !appid ? { openURL } : {}),
     reason: 'Publisher or US Steam confirmation required.' };
+}
+
+function giveawayRedirect(value) {
+  const url = httpURL(value);
+  if (!url || !['https://www.gamerpower.com', 'https://gamerpower.com'].includes(url.origin) ||
+      url.username || url.password || !/^\/open\/[a-z\d-]+\/?$/i.test(url.pathname)) return null;
+  return url.origin + url.pathname;
+}
+
+async function redirectedAppID(value, fetcher) {
+  const url = giveawayRedirect(value);
+  if (!url) return null;
+  // Inspect GamerPower's redirect without fetching a retailer or key-redemption website.
+  const response = await fetcher(url, { method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(12_000) });
+  if (response.status >= 500 || response.status === 429) throw new Error(`GamerPower returned HTTP ${response.status}`);
+  if (response.status < 300 || response.status >= 400) return null;
+  return appFromURL(response.headers.get('Location'));
 }
 
 async function readGiveaways(fetcher) {
@@ -209,7 +228,8 @@ function requiresCheck(event, now) {
   return now.getTime() - Date.parse(event.verifiedAt) < 14 * day;
 }
 
-export async function refreshCatalog({ catalog, candidates = [], now = new Date(), fetcher = fetch, discoverAppIds = [] }) {
+export async function refreshCatalog({ catalog, candidates = [], now = new Date(), fetcher = fetch,
+  discoverAppIds = [], publishVerified = false }) {
   now = new Date(now);
   const timestamp = now.toISOString();
   const errors = [];
@@ -229,15 +249,26 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
     .map(entry => [entry.key, { ...entry }]));
   for (const lead of leads) {
     const previous = queue.get(lead.key);
-    queue.set(lead.key, { ...previous, ...lead, firstSeen: previous?.firstSeen || timestamp, lastSeen: timestamp });
+    queue.set(lead.key, { ...previous, ...lead, appid: lead.appid || previous?.appid || null,
+      firstSeen: previous?.firstSeen || timestamp, lastSeen: timestamp });
   }
   const events = [...catalog.events];
   const tracked = events.filter(event => requiresCheck(event, now));
   const activeIDs = tracked.map(event => appNumber(event.appid)).filter(Boolean);
-  const pending = [...queue.values()].filter(entry => entry.appid && !activeIDs.includes(entry.appid))
+  const pending = [...queue.values()].filter(entry => (entry.appid || entry.openURL) && !activeIDs.includes(entry.appid))
     .sort((a, b) => (a.lastChecked || '').localeCompare(b.lastChecked || ''));
   // Keep discovery bounded. The oldest pending checks run first on the next pass.
-  const appids = new Set([...activeIDs, ...pending.slice(0, 6).map(entry => entry.appid)]);
+  const appids = new Set(activeIDs);
+  for (const entry of pending.slice(0, 6)) {
+    entry.lastChecked = timestamp;
+    try {
+      entry.appid ||= await redirectedAppID(entry.openURL, fetcher);
+      if (entry.appid) appids.add(entry.appid);
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+  const newOffers = [];
   for (const appid of appids) {
     try {
       const { proposals, title } = await inspect(appid, now, fetcher);
@@ -248,6 +279,7 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
           { ...current, unconfirmedAt: current.unconfirmedAt || timestamp };
       }
       const pendingOffers = proposals.filter(entry => !nearestWindow(catalog, entry, now));
+      newOffers.push(...pendingOffers);
       const entries = [...queue.values()].filter(entry => Number(entry.appid) === appid);
       if (pendingOffers.length && !entries.length) {
         entries.push({ key: 'steam-' + appid, appid, title, url: storeURL(appid), firstSeen: timestamp, lastSeen: timestamp });
@@ -265,6 +297,13 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
     }
   }
   const ok = errors.length === 0;
+  if (ok && publishVerified) {
+    events.push(...newOffers);
+    const publishedApps = new Set(newOffers.map(offer => offer.appid));
+    for (const entry of queue.values()) {
+      if (publishedApps.has(entry.appid)) queue.delete(entry.key);
+    }
+  }
   // Preserve the published snapshot as a whole if any source/check failed.
   return { catalog: ok ? { ...catalog, events, checkedAt: timestamp } : catalog,
     candidates: [...queue.values()], ok, errors };

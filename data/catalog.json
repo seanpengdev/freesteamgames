@@ -1,21 +1,24 @@
 {
-  "checkedAt": "2026-12-03T08:27:11Z",
+  "checkedAt": "2026-12-03T10:09:42.665Z",
   "events": [
     {
       "id": "fallout-76-2026-12",
       "appid": 1151340,
       "title": "Fallout 76",
       "category": "trial",
-      "start": "2026-12-02T18:00:00Z",
-      "end": "2026-12-09T18:00:00Z",
+      "start": "2026-12-02T18:00:00.000Z",
+      "end": "2026-12-09T18:00:00.000Z",
       "genre": "Open-world RPG",
       "summary": "Leave Vault 76 and explore the Appalachian wasteland, alone or with other survivors.",
       "sourceUrl": "https://fallout.bethesda.net/en-US/freeplay",
       "storeUrl": "https://store.steampowered.com/app/1151340/?cc=us",
-      "verifiedAt": "2026-12-03T08:27:08Z",
+      "verifiedAt": "2026-12-03T10:09:42.665Z",
       "image": "/media/fallout-76.webp",
       "region": "US",
-      "hero": "/media/fallout-76-hero.webp"
+      "hero": "/media/fallout-76-hero.webp",
+      "categories": [
+        "Online Co-op"
+      ]
     },
     {
       "id": "arkheron-2026-12",

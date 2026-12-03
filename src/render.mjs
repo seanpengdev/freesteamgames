@@ -1,4 +1,4 @@
-import { statusOf } from './events.mjs';
+import { recentlyVerified, statusOf } from './events.mjs';
 import { recommendationFor } from './recommendations.mjs';
 
 const icons = {
@@ -12,6 +12,8 @@ const icons = {
   steam: '<path fill="currentColor" stroke="none" d="M11.98 2a10 10 0 0 0-9.88 8.46l5.31 2.18a2.8 2.8 0 0 1 1.58-.19l2.4-3.48v-.04a4 4 0 1 1 4 4l-.1.01-3.41 2.44a2.94 2.94 0 0 1-5.78 1l-3.47-1.43A10 10 0 1 0 11.98 2Zm-4.9 13.96 1.53.65a1.72 1.72 0 0 0 1.33-3.18l-1.6-.66a2.3 2.3 0 1 1-1.26 3.19Zm8.32-4.43a2.62 2.62 0 1 1 0-5.23 2.62 2.62 0 0 1 0 5.23Zm.02-.71a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z"/>',
   link: '<path d="m10 13.5 4.5-4.5m-6 2-2 2a3.7 3.7 0 1 0 5.2 5.2l2-2m-3.4-8.4 2-2a3.7 3.7 0 1 1 5.2 5.2l-2 2"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.4 4.4"/>',
+  rss: '<circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>',
+  arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
 };
 
 function icon(name) {
@@ -93,8 +95,9 @@ function shell({ body, page, title, description, origin, path }) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#111318">
-${canonical ? `<link rel="canonical" href="${canonical}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website">
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=giveaways"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=giveaways" defer></script></head>
+${canonical ? `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website">
+<link rel="alternate" type="application/rss+xml" title="Free Steam games to keep" href="/giveaways.xml">
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=drops2"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=drops2" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent tracker for Steam games.</span></div><a href="https://www.gamerpower.com/">Giveaway data from GamerPower</a></div></footer></body></html>`;
 }
@@ -110,7 +113,7 @@ function closingSoon(a, b) {
 }
 
 function checkedAt(value) {
-  const label = asDate(value) ? `US store checked <strong>${localTime(value)}</strong>` : 'US store verification pending';
+  const label = asDate(value) ? `Last US store check <strong>${localTime(value)}</strong>` : 'US store verification pending';
   return `<div class="checked">${icon('check')}<span>${label}</span></div>`;
 }
 
@@ -139,17 +142,18 @@ function gameCard(event, now, featured = false) {
   const precise = Boolean(event.end && !/^\d{4}-\d{2}-\d{2}$/.test(event.end));
   const image = (featured && safeMedia(event.hero)) || safeMedia(event.image);
   const recommendation = recommendationFor(event);
+  const summary = recommendation ? `<p class="game-summary">${escape(recommendation)}</p>` : '';
   const titleTag = featured ? 'h2' : 'h3';
-  return `<article class="game-card${featured ? ' featured-offer' : ''}" data-category="${keep ? 'keep' : 'trial'}" data-event-id="${escape(event.id)}"${verified ? ` data-verified-at="${verified.toISOString()}"` : ''}${precise ? ` data-expires="${escape(event.end)}"` : ''}>
+  return `<article id="offer-${escape(event.id)}" class="game-card${featured ? ' featured-offer' : ''}" data-category="${keep ? 'keep' : 'trial'}" data-event-id="${escape(event.id)}"${verified ? ` data-verified-at="${verified.toISOString()}"` : ''}${precise ? ` data-expires="${escape(event.end)}"` : ''}>
     ${image ? `<div class="game-art"><img src="${image}" alt="" ${featured ? 'fetchpriority="high"' : 'loading="lazy"'}></div>` : ''}
-    <div class="game-copy"><div class="game-meta">${categoryTag(event.category)}${event.genre ? `<span class="genre">${escape(event.genre)}</span>` : ''}</div>
-    <${titleTag}>${escape(event.title)}</${titleTag}>${recommendation ? `<p class="game-summary">${escape(recommendation)}</p>` : ''}
-    <div class="game-deadline"><span class="clock-icon">${icon('clock')}</span><span>${deadline ? (keep ? 'Claim by ' : 'Play until ') + localTime(deadline) : (keep ? 'Claim deadline unannounced' : 'Trial end time unannounced')}${!precise && deadline ? ' · Time unannounced' : ''}</span>
+    <div class="game-copy"><div class="game-info"><div class="game-meta">${categoryTag(event.category)}${event.genre ? `<span class="genre">${escape(event.genre)}</span>` : ''}</div>
+    <${titleTag}>${escape(event.title)}</${titleTag}>${keep ? '' : summary}</div>
+    <div class="game-terms"><div class="game-deadline"><span class="clock-icon">${icon('clock')}</span><span>${deadline ? (keep ? 'Claim by ' : 'Play until ') + localTime(deadline) : (keep ? 'Claim deadline unannounced' : 'Trial end time unannounced')}${!precise && deadline ? ' · Time unannounced' : ''}</span>
     ${precise ? `<span class="countdown" data-countdown="${escape(event.end)}">${countDown(event.end, now)}</span>` : ''}</div>
-    <div class="game-actions">${store ? `<a class="steam-action" href="${store}" data-steam="${keep ? 'claim' : 'play'}">${icon('steam')}${keep ? 'Claim on Steam' : 'Play on Steam'}</a>` : ''}
-    ${keep && (precise || (verified && /^\d{4}-\d{2}-\d{2}$/.test(deadline))) ? `<a class="subaction" href="/calendar/${encodeURIComponent(event.id)}.ics" download>${icon('calendar')}Add deadline to calendar</a>` : ''}
-    ${source ? `<a class="subaction" href="${source}">${icon('link')}Source</a>` : ''}
-    ${verified ? `<details class="verify-details"><summary>Verification</summary><p>US Steam store checked ${localTime(event.verifiedAt)}.</p></details>` : ''}</div></div></article>`;
+    <div class="game-actions">${store ? `<a class="steam-action" href="${store}" data-steam="${keep ? 'claim' : 'play'}" aria-label="${keep ? 'Claim' : 'Play'} ${escape(event.title)} on Steam">${icon('steam')}${keep ? 'Claim on Steam' : 'Play on Steam'}</a>` : ''}
+    ${keep && (precise || (verified && /^\d{4}-\d{2}-\d{2}$/.test(deadline))) ? `<a class="subaction" href="/calendar/${encodeURIComponent(event.id)}.ics" download>${icon('calendar')}Add to calendar</a>` : ''}</div>
+    ${keep ? summary : ''}
+    ${verified || source ? `<details class="verify-details"><summary>Verification</summary><p>${verified ? (event.verificationMethod === 'publisher' ? 'Publisher notice checked ' : 'US Steam store checked ') + localTime(event.verifiedAt) + '.' : ''} ${source ? `<a href="${source}">View source</a>` : ''}</p></details>` : ''}</div></div></article>`;
 }
 
 function historyRow(event) {
@@ -157,11 +161,33 @@ function historyRow(event) {
   const source = safeLink(event.sourceUrl || event.storeUrl);
   const end = asDate(event.end || event.endDate);
   const start = asDate(event.start);
-  return `<article class="history-row" data-archive-row data-title="${escape(event.title)}"><div class="history-art">${media ? `<img src="${media}" alt="" loading="lazy">` : icon('archive')}</div>
+  return `<article class="history-row" id="offer-${escape(event.id)}" data-archive-row data-title="${escape(event.title)}"><div class="history-art">${media ? `<img src="${media}" alt="" loading="lazy">` : icon('archive')}</div>
     <div class="history-game"><h3>${escape(event.title)}</h3><span>${categoryLabel(event.category)}</span></div>
     <div class="history-dates">${start ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Started'} <time datetime="${escape(event.start)}">${fullDate.format(start)}</time></span>` : ''}${end ? `<span>Ended <time datetime="${escape(event.end || event.endDate)}">${fullDate.format(end)}</time></span>` : ''}</div>
     ${source ? `<a class="history-source" href="${source}" aria-label="Source for ${escape(event.title)}">${icon('link')}<span>Source</span></a>` : ''}
     </article>`;
+}
+
+function lastGiveaway(event) {
+  const image = safeMedia(event.image);
+  const end = asDate(event.end || event.endDate);
+  return `<a class="last-giveaway" href="/archive/#offer-${encodeURIComponent(event.id)}">
+    ${image ? `<img src="${image}" alt="" width="230" height="108">` : ''}
+    <span class="last-info"><span class="last-label">Last tracked giveaway</span><strong>${escape(event.title)}</strong>
+    ${end ? `<span class="last-end">Ended ${fullDate.format(end)}</span>` : ''}</span>${icon('arrow')}</a>`;
+}
+
+function pendingOffers(events) {
+  if (!events.length) return '';
+  return `<section class="pending-offers" aria-labelledby="pending-title"><h2 id="pending-title">Awaiting confirmation</h2>
+    <ul>${events.map(event => {
+      const store = safeLink(event.storeUrl);
+      const publisher = event.category === 'trial' && event.verificationMethod === 'publisher' && safeLink(event.sourceUrl);
+      const announcedEnd = publisher && (event.end || event.endDate);
+      return `<li id="offer-${escape(event.id)}"><span><strong>${escape(event.title)}</strong><small>${categoryLabel(event.category)}${asDate(event.verifiedAt) ? ' · Last checked ' + localTime(event.verifiedAt) : ''}</small>${announcedEnd ? `<small>Publisher listed this trial through ${localTime(announcedEnd)}.</small>` : ''}</span>
+      ${publisher ? `<a class="subaction" href="${publisher}">Publisher’s trial instructions ${icon('arrow')}</a>` :
+        store ? `<a class="subaction" href="${store}" aria-label="Check ${escape(event.title)} on Steam">Check on Steam ${icon('arrow')}</a>` : ''}</li>`;
+    }).join('')}</ul></section>`;
 }
 
 export function renderHome(catalog, now = new Date(), origin = '') {
@@ -172,9 +198,9 @@ export function renderHome(catalog, now = new Date(), origin = '') {
   for (const event of catalog.events || []) {
     if (event.category !== 'keep' && event.category !== 'trial') continue;
     const status = statusOf(event, now);
-    if (status === 'active') (event.category === 'keep' ? keeps : trials).push(event);
-    if (status === 'ended') ended.push(event);
-    if (status === 'unconfirmed') unconfirmed.push(event);
+    if (status === 'active' && recentlyVerified(event, now)) (event.category === 'keep' ? keeps : trials).push(event);
+    else if (status === 'ended') ended.push(event);
+    else if (status === 'unconfirmed' || status === 'active') unconfirmed.push(event);
   }
   keeps.sort(closingSoon);
   trials.sort(closingSoon);
@@ -182,37 +208,38 @@ export function renderHome(catalog, now = new Date(), origin = '') {
   const checked = asDate(catalog.checkedAt);
   const stale = catalog.refreshFailed || catalog.sourceStatus === 'error' || !checked || new Date(now) - checked > 86_400_000;
   const uncertain = stale || unconfirmed.some(event => event.category === 'keep');
+  const lastKeep = ended.find(event => event.category === 'keep');
   const latest = ended.slice(0, 3);
-  const nextSection = trials.length ? '#trials' : '#recently-ended';
-  const jumpLabel = trials.length ? `See ${trials.length} free trial${trials.length === 1 ? '' : 's'}` : 'See recently ended offers';
+  const follow = `<a href="/giveaways.xml" class="follow-link" aria-label="Follow giveaways via RSS">${icon('rss')}${keeps.length ? 'Giveaway RSS' : 'Follow giveaways via RSS'}</a>`;
 
   const mast = `<header class="giveaway-mast"><div class="wrap">
     <p class="hero-kicker mast-meta"><span class="signal" aria-hidden="true"></span>${weekLabel(now)}</p>
     <h1><span>Free Steam game</span> <em>giveaways.</em></h1>
-    <p class="mast-intro">Normally paid games you can claim on Steam and keep after the offer ends.</p>
+    <p class="mast-intro">Claim normally paid games while they’re free. Keep them in your Steam library.</p>
   </div></header>`;
 
   const first = keeps.length ? gameCard(keeps[0], now, true) : `<div class="giveaway-status">
-    <span class="status-icon">${icon('gift')}</span><div class="status-copy"><h2>${uncertain
-      ? 'Free-to-keep availability is awaiting a fresh check.' : 'No free-to-keep Steam games right now.'}</h2>
-    ${checkedAt(catalog.checkedAt)}</div>
-    ${(trials.length || latest.length) ? `<a class="jump-link" href="${nextSection}">${jumpLabel}</a>` : ''}
+    <div class="status-copy"><h2>${uncertain
+      ? 'Free-to-keep availability is awaiting a fresh check.' : 'No verified Steam giveaways to claim right now.'}</h2>
+    ${checkedAt(catalog.checkedAt)}${follow}</div>
+    ${lastKeep ? lastGiveaway(lastKeep) : ''}
   </div>`;
   const notice = stale && (keeps.length || trials.length)
     ? '<p class="data-notice" role="status">Activity data is awaiting a fresh check. Offers reflect the last successful verification.</p>' : '';
-  const pending = unconfirmed.length ? `<p class="data-notice">${unconfirmed.map(event => escape(event.title)).join(', ')} · Awaiting store confirmation.</p>` : '';
 
   const body = `<section id="giveaways" aria-label="Free-to-keep Steam giveaways">${mast}
     <div class="wrap giveaway-content">
-      ${keeps.length ? `<div class="section-heading giveaway-heading"><div class="eyebrow">${icon('gift')}Featured giveaway</div>${checkedAt(catalog.checkedAt)}</div>` : ''}
+      ${keeps.length ? `<div class="section-heading giveaway-heading"><span class="eyebrow">${icon('gift')}${keeps.length} giveaway${keeps.length === 1 ? '' : 's'} to claim</span>${follow}</div>` : ''}
       ${first}
+      ${keeps.length ? checkedAt(catalog.checkedAt) : ''}
       ${keeps.length > 1 ? `<section class="more-keeps"><h2>More games to keep</h2><div class="offer-list">${keeps.slice(1).map(event => gameCard(event, now)).join('')}</div></section>` : ''}
-      ${notice}${pending}
+      ${notice}
     </div></section>
     <div class="wrap content-wrap">
       ${trials.length ? `<section id="trials" class="trial-section" aria-labelledby="trials-title"><div class="section-heading"><div>
-        <h2 id="trials-title">Limited-time free trials</h2><p class="section-intro">Play for free during the event. Each game has its own end date.</p>
+        <h2 id="trials-title">Limited-time free trials</h2><p class="section-intro">Free access ends when each trial closes.</p>
         </div></div><div class="offer-list trial-list">${trials.map(event => gameCard(event, now)).join('')}</div></section>` : ''}
+      ${pendingOffers(unconfirmed)}
       <section id="recently-ended" class="recent-section" aria-labelledby="recent-title"><div class="section-heading">
         <h2 id="recent-title">Recently ended</h2><a class="archive-link" href="/archive/">View archive</a></div>
         ${latest.length ? `<div class="history-list">${latest.map(historyRow).join('')}</div>` : '<p class="type-empty">No ended offers have been verified yet.</p>'}
@@ -224,10 +251,20 @@ export function renderHome(catalog, now = new Date(), origin = '') {
     description: 'Find a free Steam game to keep before the giveaway ends. See verified US Steam claim deadlines, limited-time free trials, and recently ended offers.' });
 }
 
-export function renderArchive(catalog, now = new Date(), origin = '') {
-  const ended = (catalog.events || []).filter(event => statusOf(event, now) === 'ended').sort(newestEnd);
+export function renderArchive(catalog, now = new Date(), origin = '', type = null) {
+  const selected = type === 'keep' || type === 'trial' ? type : 'all';
+  const ended = (catalog.events || []).filter(event =>
+    (event.category === 'keep' || event.category === 'trial') && statusOf(event, now) === 'ended').sort(newestEnd);
+  const visible = selected === 'all' ? ended : ended.filter(event => event.category === selected);
+  const filters = [['all', 'All offers'], ['keep', 'Free to keep'], ['trial', 'Free trials']].map(([id, label]) => {
+    const href = id === 'all' ? '/archive/' : '/archive/?type=' + id;
+    return `<a href="${href}"${selected === id ? ' aria-current="page"' : ''}>${label}</a>`;
+  }).join('');
+  const empty = selected === 'all' ? 'No ended offers have been verified yet.' :
+    selected === 'keep' ? 'No past free-to-keep giveaways recorded yet.' : 'No past free trials recorded yet.';
   const body = `<div class="wrap archive-wrap"><div class="archive-header"><div class="hero-kicker"><span class="signal"></span>Offer history</div><h1>Offer <em>archive.</em></h1><p>Past free-to-keep games and free trials on the US Steam store.</p></div>
-  <section aria-labelledby="history-title"><div class="archive-toolbar"><h2 id="history-title">Ended offers <span class="archive-count">${ended.length}</span></h2>${ended.length ? `<label class="search-field">${icon('search')}<input type="search" data-archive-search placeholder="Search games" aria-label="Search archived games"></label>` : ''}</div>
-  <div class="history-list" data-archive-list>${ended.map(historyRow).join('') || '<p class="type-empty">No ended offers have been verified yet.</p>'}</div><p hidden data-no-results class="type-empty" role="status">No archived games match your search.</p></section></div>`;
+  <section aria-labelledby="history-title"><div class="archive-toolbar"><h2 id="history-title">Ended offers <span class="archive-count" data-archive-count aria-live="polite">${visible.length}</span></h2>${visible.length ? `<label class="search-field">${icon('search')}<input type="search" data-archive-search placeholder="Search games" aria-label="Search archived games"></label>` : ''}</div>
+  <nav class="archive-filters" aria-label="Filter by offer type">${filters}</nav>
+  <div class="history-list" data-archive-list>${visible.map(historyRow).join('') || `<p class="type-empty">${empty}</p>`}</div><p hidden data-no-results class="type-empty" role="status">No archived games match your search.</p></section></div>`;
   return shell({ body, page: 'archive', path: '/archive/', origin, title: 'Steam Giveaway & Free Weekend Archive | Dropweek', description: 'Explore verified Steam games that were free to keep or play, with past promotion dates and official sources.', });
 }

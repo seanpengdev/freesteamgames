@@ -57,6 +57,53 @@ test('new verified offers enter review; approving twice preserves the promotion 
   assert.equal(second.event.startEvidence, 'first-verified');
 });
 
+test('GamerPower redirect identifies the game; automatic publication uses Steam license evidence', async () => {
+  const openURL = 'https://www.gamerpower.com/open/example-steam-giveaway';
+  const gp = [{ id: 12, type: 'Game', platforms: 'Steam', title: 'Example (Steam) Giveaway',
+    gamerpower_url: 'https://www.gamerpower.com/example-steam-giveaway', open_giveaway_url: openURL }];
+  const item = { ...storeItem, free_weekend: null, best_purchase_option: {
+    is_free_to_keep: 1, final_price_in_cents: '0', free_to_keep_ends: epoch(end) } };
+  const upstreamFetch = upstream({ gp, item });
+  const fetcher = (url, options) => {
+    if (url !== openURL) return upstreamFetch(url);
+    assert.equal(options.method, 'HEAD');
+    assert.equal(options.redirect, 'manual');
+    return Response.redirect('https://store.steampowered.com/app/1151340/Fallout_76/', 301);
+  };
+  const result = await refreshCatalog({ catalog: emptyCatalog, now, fetcher, publishVerified: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.candidates.length, 0);
+  const [event] = result.catalog.events;
+  assert.equal(event.category, 'keep');
+  assert.equal(event.end, end);
+  assert.equal(new URL(event.storeUrl).hostname, 'store.steampowered.com');
+  const again = await refreshCatalog({ catalog: result.catalog, now, fetcher, publishVerified: true });
+  assert.deepEqual(again.catalog.events, [event]);
+
+  const thirdParty = (url) => url === openURL ? Response.redirect('https://example.com/keys', 302) : upstreamFetch(url);
+  const unverified = await refreshCatalog({ catalog: emptyCatalog, now, fetcher: thirdParty, publishVerified: true });
+  assert.deepEqual(unverified.catalog.events, []);
+  assert.equal(unverified.candidates[0].appid, null);
+});
+
+test('automatic publication ignores saved proposals, conditional licenses and partially failed passes', async () => {
+  const option = { is_free_to_keep: 1, final_price_in_cents: '0', free_to_keep_ends: epoch(end) };
+  const input = { catalog: emptyCatalog, now, publishVerified: true, discoverAppIds: [1151340],
+    candidates: [{ key: 'steam-1151340', appid: 1151340, proposal: trial }] };
+  for (const eligibility of [{ recurrence_info: { billing_period: 1 } }, { is_commercial_license: 1 },
+    { must_purchase_as_set: 1 }, { free_with_master_sub_appid: 1 }, { included_game_count: 0 },
+    { is_free_to_keep: '0' }, { final_price_in_cents: '' }, { free_to_keep_ends: epoch(start) }]) {
+    const item = { ...storeItem, free_weekend: null, best_purchase_option: { ...option, ...eligibility } };
+    const refresh = await refreshCatalog({ ...input, fetcher: upstream({ item }) });
+    assert.deepEqual(refresh.catalog.events, []);
+    assert.equal(refresh.candidates.length, 0);
+  }
+  const item = { ...storeItem, free_weekend: null, best_purchase_option: option };
+  const failed = await refreshCatalog({ ...input, fetcher: upstream({ item, fail: true }) });
+  assert.equal(failed.catalog, emptyCatalog);
+  assert.equal(failed.candidates[0].proposal.category, 'keep');
+});
+
 test('third-party keys, DLC and permanently free games are excluded', async () => {
   const gp = [{id:1, type:'Game', platforms:'Steam', title:'Steam Key Giveaway', gamerpower_url:'https://www.gamerpower.com/sample'}];
   const result = await refreshCatalog({catalog:emptyCatalog,now,fetcher:upstream({gp})});

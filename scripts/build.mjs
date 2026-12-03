@@ -19,7 +19,7 @@ await mkdir('dist/.openai', { recursive: true });
 await cp('.openai/hosting.json', 'dist/.openai/hosting.json');
 await build({
   entryPoints: ['src/worker.mjs'], outfile: 'dist/server/index.js', bundle: true, format: 'esm',
-  platform: 'browser', target: 'es2022', legalComments: 'none', plugins: [{
+  platform: 'browser', target: 'es2022', legalComments: 'none', loader: { '.sql': 'text' }, plugins: [{
     name: 'local-assets', setup(builder) {
       builder.onResolve({ filter: /^dropweek:assets$/ }, () => ({ path: 'assets', namespace: 'dropweek' }));
       builder.onLoad({ filter: /.*/, namespace: 'dropweek' }, () => ({ contents: JSON.stringify(assets), loader: 'json' }));

@@ -6,6 +6,9 @@
   "build": {
     "command": "npm run build"
   },
+  "triggers": {
+    "crons": ["7 * * * *"]
+  },
   "d1_databases": [
     {
       "binding": "DB",

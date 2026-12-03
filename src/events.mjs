@@ -17,6 +17,11 @@ function instant(value) {
   return Date.parse(value);
 }
 
+export function recentlyVerified(event, now = new Date()) {
+  const age = new Date(now).getTime() - instant(event.verifiedAt);
+  return age >= 0 && age < dayLength;
+}
+
 export function statusOf(event, now = new Date()) {
   const time = new Date(now).getTime();
   if (!Number.isFinite(time)) return 'unconfirmed';
@@ -42,8 +47,7 @@ export function statusOf(event, now = new Date()) {
   if (event.unconfirmedAt) return 'unconfirmed';
   if (Number.isFinite(endsAt) || endDay) return 'active';
 
-  const age = time - instant(event.verifiedAt);
-  return age >= 0 && age < dayLength ? 'active' : 'unconfirmed';
+  return recentlyVerified(event, now) ? 'active' : 'unconfirmed';
 }
 
 function calendarText(value) {
