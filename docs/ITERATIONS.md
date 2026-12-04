@@ -1123,6 +1123,26 @@ The independent saved-response replay confirms the normal ten-request refresh st
 
 **Commit message:** `Report unsaved scheduled refreshes on revision conflicts`
 
+## 2026-12-04 · 65 · Right-size a measured oversized history thumbnail
+
+**Measured problem:** Cold Chrome homepage visits at desktop and phone widths fetched Bread & Fred's historical artwork before scrolling. Its 960 × 540 source transferred **118,534 bytes** despite a visible history frame of about **61 × 45 CSS pixels** on mobile or **96 × 48** on desktop. Current keep details each loaded one cover and showed only small measured layout shifts (0–0.0014); they did not justify another image-loading change.
+
+**Source evidence:** Decoded the original [official Epic artwork](https://cdn1.epicgames.com/spt-assets/545b4dd8bb364c12b719268198a93ef3/bread-and-fred-3jnwn.jpg?resize=1&w=960) and its actual 192/288 width responses at **2026-12-03 23:53:44.574–.793 UTC**. All returned 200 and measured **960 × 540**, **192 × 108** and **288 × 162**. That pass received a 118,534-byte AVIF original and 12,332/25,230-byte JPEG thumbnails. Later actual page visits received 7,160-byte WebP and 15,776-byte AVIF thumbnails at the same URLs. Record the response format and time with byte measurements; the CDN does not guarantee one encoded size for a given width.
+
+**Change:** Add an exact-source profile for those three inspected URLs, applied only to history rows. Keep the original as `src` and high-resolution candidate. Use native lazy `sizes="auto, 960px"`, explicit verified dimensions and a centered image that covers the existing cropped frame. This lets the browser use the actual rendered image width, including the pixels needed to cover the frame's height, while preserving its visible crop. Browsers unable to use auto-sizing fall back to the original width. Current cards, detail heroes, sharing images and unknown/changed source URLs keep their previous behavior. Update the stylesheet URL version; no client script is added.
+
+**Sizing experiment:** Initial fixed/`rem` size hints selected a smaller image after author root text was enlarged to 200%, because that source-size evaluation did not track the resulting container layout. A bare `auto` hint accounted for the element's width but not the extra image area needed by the mobile crop. The final narrow CSS rule makes that actual coverage width explicit without changing the outer frame. Eight isolated before/after cases had identical frame position and dimensions; the largest measured crop discrepancy was about **0.008 CSS pixels**, from subpixel rounding. [MDN's image sizing documentation](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img#sizes) explains lazy auto-sizing, intrinsic dimensions and fallback source sizes.
+
+**Validation:** All **360 tests**, the build and diff checks passed. Fixed-time comparisons of **28 rendered pages** changed only the stylesheet version and the intended image attributes on six home/store/archive variants; all other markup, game details and structured data matched. Actual rebuilt Chrome checks covered **12 cases** across **320px, 390px, 768px and 1440px**, DPR 1–4, doubled root text, home and archive. The **11 JavaScript-enabled cases** made one thumbnail request each. At 390px/DPR 2 the measured thumbnail body fell from **118,534 to 7,160 bytes** (about **94%**); normal DPR 3 selected 288px, while high-density/enlarged cases used the original where needed. Screenshots at mobile, desktop and 200% text were inspected; no horizontal overflow or material crop change appeared. This is an asset-byte improvement, not a measured production LCP claim. No persistent test was added merely to mirror the reviewed profile.
+
+**No-JavaScript observation:** The archive still rendered correctly. Chrome initially requested 960px and then selected 192px. Three native CDP repetitions without image interception showed the original request cancelled before any recorded response headers/body and only the 7,160-byte thumbnail completing. Do not describe that case as a single request or promise the same cancellation timing in every browser; no JavaScript workaround was added.
+
+**Separate cache audit:** All 16 bundled assets matched their source bytes and expected GET/HEAD behavior without a database read. In an isolated actual Chrome run, the first static-page visit transferred 91,897 bytes of local assets; ordinary navigation and normal reload then reused them with zero resource-body transfer. No present caching defect was established, so no validator/preload/cache-policy change was made. One-hour-expired-cache behavior was not measured in that check.
+
+**Scope:** One verified history-art profile, native responsive markup, one narrowly applied CSS rule, maintenance notes and this log. Catalogue/candidate files, offer evidence and database contents remain unchanged; image inspections did not renew giveaway verification. No push or deployment occurred.
+
+**Commit message:** `Serve verified small artwork for history thumbnails`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

@@ -1,7 +1,7 @@
 import { recentlyVerified, statusOf, preferSteamKeepOffers } from './events.mjs';
 import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
 import { gameFactsFor, gameRequirementsFor, gameSummaryFor, gameTrailerFor } from './game-info.mjs';
-import { screenshotVariantsFor } from './artwork.mjs';
+import { historyThumbnailsFor, screenshotVariantsFor } from './artwork.mjs';
 import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs';
 import { steamReviewSourceForGame } from './review-sources.mjs';
 import { playerReviewFor } from './player-reviews.mjs';
@@ -52,6 +52,14 @@ function mediaURL(value) {
 
 function artworkSource(value, thumbnail = false) {
   const url = mediaURL(value);
+  const variants = thumbnail && historyThumbnailsFor(url);
+  if (variants) {
+    const original = variants.at(-1);
+    const srcset = variants.map(image => escape(image.url) + ' ' + image.width + 'w').join(', ');
+    // Lazy auto-sizing uses the full rendered crop width, including text zoom.
+    // Browsers without auto-sizing keep the original full-image fallback.
+    return `class="responsive-thumbnail" src="${escape(original.url)}" width="${original.width}" height="${original.height}" srcset="${srcset}" sizes="auto, ${original.width}px"`;
+  }
   // These size variants are published in GOG's official product-page picture.
   // Limit rewriting to original content-hash covers on that exact CDN host.
   const cover = /^https:\/\/images\.gog-statics\.com\/([a-f0-9]{64})\.(?:png|jpg)$/.exec(url);
@@ -200,7 +208,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=artwork-alt"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=history-thumbnails"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }

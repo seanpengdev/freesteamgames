@@ -18,3 +18,12 @@ const screenshots = new Map([
 export function screenshotVariantsFor(url) {
   return screenshots.get(url) || null;
 }
+
+// These two smaller responses and the original were decoded from the same
+// official Epic artwork on 2026-12-03. All three have the verified 16:9 ratio.
+const breadAndFredCover = 'https://cdn1.epicgames.com/spt-assets/545b4dd8bb364c12b719268198a93ef3/bread-and-fred-3jnwn.jpg?resize=1&w=';
+
+export function historyThumbnailsFor(url) {
+  if (url !== breadAndFredCover + '960') return null;
+  return [192, 288, 960].map(width => ({ url: breadAndFredCover + width, width, height: width * 9 / 16 }));
+}
