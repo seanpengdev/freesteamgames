@@ -1229,6 +1229,18 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Open historical game links at the top of detail pages`
 
+## 2026-12-04 · User-requested style update · Clarify breadcrumb hierarchy
+
+**Change:** Replace the plain slash-separated breadcrumb with a shared ordered trail on game details and How we verify. Use smaller muted parent links, fine decorative chevrons and a brighter semibold current-page label. Keep each separator with its following item when wrapping, allow long names to wrap fully, and retain visible keyboard focus and hover underlines. Names, link destinations, current-page semantics and the existing structured breadcrumb data remain unchanged. The stylesheet URL version is now `breadcrumb-trail`.
+
+**Validation:** All **360 tests**, build and diff checks passed. Actual rebuilt Chrome checks covered Bread and Fred, the longer Overclocked title, a Steam trial and How we verify at **320/390/768/1440px**, with normal and 200% root text: **32 layouts**. Parent destinations, current labels and ordered item counts were correct; every breadcrumb link could receive visible keyboard focus. Decorative chevrons are hidden from assistive technology. No clipped current label, horizontal overflow or script error occurred. Mobile, desktop and enlarged long-title screenshots were inspected. Existing SEO tests continued to verify visible/structured breadcrumb agreement; no implementation-mirroring test was added for the styling.
+
+**Separately requested brand review:** Checked the current homepage title, approved H1, visible Dropweek name, `WebSite.name` and `og:site_name` against Google's [SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) and [site-name guidance](https://developers.google.com/search/docs/appearance/site-names). The page title already expresses free PC game giveaways and the three stores; brand fields consistently use Dropweek. Google's guidance does not justify renaming solely to insert keywords. The judgment that “Dropweek” does not immediately explain free-to-keep games, and suggests a weekly cadence, is a branding inference rather than measured search-performance evidence. No brand/domain/title change was made.
+
+**Scope:** Breadcrumb markup, styling, asset version and this record only. Catalogue, source evidence, application behavior and operational storage were not changed. Autonomous iteration remains paused; no push or deployment occurred.
+
+**Commit message:** `Refine breadcrumb hierarchy and responsive styling`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

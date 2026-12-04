@@ -18,6 +18,7 @@ const icons = {
   search: '<circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.4 4.4"/>',
   rss: '<circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
 };
 
 function icon(name) {
@@ -208,13 +209,20 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=section-wrap"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=breadcrumb-trail"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
 
 function labelStore(event) {
   return STORE_NAMES[storeOf(event)];
+}
+
+function breadcrumbTrail(items) {
+  return `<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>${items.map((item,index) =>
+    `<li>${index ? icon('chevron') : ''}${index === items.length - 1
+      ? `<span aria-current="page">${escape(item.name)}</span>`
+      : `<a href="${escape(item.path)}">${escape(item.name)}</a>`}</li>`).join('')}</ol></nav>`;
 }
 
 function displayState(event, now) {
@@ -583,7 +591,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
       ? '<strong>Awaiting confirmation</strong><p>We can’t currently confirm access from the publisher’s announcement and instructions.</p>'
       : `<strong>Awaiting store confirmation</strong><p>We can’t currently confirm this offer’s availability on ${labelStore(record)}.</p>`;
   const { title, description } = gameMetadata(record, now);
-  const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${escape(parent.path)}">${parent.name}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
+  const body = `<div class="wrap detail-wrap">${breadcrumbTrail([{name:'Giveaways',path:'/'},parent,{name:record.title}])}
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art">${gameArtwork(image,true)}</div>` : ''}
       <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
@@ -648,7 +656,7 @@ export function renderArchive(catalog, now = new Date(), origin = '', type = nul
 }
 
 export function renderVerification(origin = '') {
-  const body = `<div class="wrap verification-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span>/</span><span aria-current="page">How we verify</span></nav>
+  const body = `<div class="wrap verification-wrap">${breadcrumbTrail([{name:'Giveaways',path:'/'},{name:'How we verify'}])}
     <article class="verification-page"><header class="verification-header"><p class="hero-kicker">Our approach</p><h1>How we verify <em>giveaways</em></h1>
       <p>Dropweek helps you find normally paid PC games you can claim free and keep on Steam, the Epic Games Store, and GOG. Here is what we check before listing an offer.</p></header>
     <section><h2>What qualifies</h2><p>A free-to-keep offer gives you a game license that remains after the promotion ends. Claiming before the deadline matters; installing before it does not. <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">Steam’s free-to-keep documentation</a> and the <a href="https://www.epicgames.com/site/epic-games-store-faq">Epic Games Store FAQ</a> explain this distinction.</p>
