@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { refreshAllStores } from '../src/catalog.mjs';
 import { claimUrl, gamePath, persistGameSlugs } from '../src/games.mjs';
 import { statusOf } from '../src/events.mjs';
-import { renderHome } from '../src/render.mjs';
+import { renderHome, renderGame } from '../src/render.mjs';
 import { applyEpicReview } from '../src/epic-review.mjs';
 
 test('Epic reveal schedules update with their feed and retain their original observation during failure',async()=>{
@@ -94,6 +94,15 @@ test('an official GOG banner can be withdrawn and reverified without losing its 
   assert.equal(removed.catalog.stores.gog.failedSince,null);
   assert.deepEqual(removed.catalog.stores.gog.lastErrors,[]);
   assert.equal(statusOf(removed.catalog.events[0], '2026-12-03T03:00:00Z'), 'unconfirmed');
+  const checked=new Date('2026-12-03T03:00:00Z');
+  const empty=renderHome(removed.catalog,checked,'https://dropweek.example','gog');
+  assert.match(empty,/No verified GOG giveaways to claim right now/);
+  assert.doesNotMatch(empty,/awaiting a fresh check|data-offer-action="claim"/i);
+  assert.match(empty,/Awaiting confirmation/);
+  const detail=renderGame(removed.catalog,checked,'https://dropweek.example',initial.gameSlug);
+  assert.match(detail,/Giveaway Status &amp; History/);
+  assert.doesNotMatch(detail,/fresh store check|availability needs a fresh check|Giveaway ended|data-offer-action="claim"|data-claim-guide=/);
+  assert.match(detail,/Official source/);
   visible = true;
   const restored = await refreshAllStores({catalog:removed.catalog, now:'2026-12-03T04:00:00Z', fetcher});
   assert.equal(restored.catalog.events.length,1);

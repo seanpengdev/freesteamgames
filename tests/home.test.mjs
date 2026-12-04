@@ -172,8 +172,8 @@ test('game search metadata distinguishes available, announced, unconfirmed, ende
   const cases = [
     [{}, /Free to Keep on Epic/, /Claim Status Check free to keep/],
     [{start:'2026-12-05T12:00:00Z',announcedOnly:true}, /Upcoming Free Giveaway/, /announced free-to-keep offer/],
-    [{verifiedAt:'2026-12-01T12:00:00Z'}, /Giveaway Status &amp; History/, /awaiting a fresh store check/],
-    [{end:null,verifiedAt:'2026-12-01T12:00:00Z'}, /Giveaway Status &amp; History/, /awaiting a fresh store check/],
+    [{verifiedAt:'2026-12-01T12:00:00Z'}, /Giveaway Status &amp; History/, /can’t currently confirm/],
+    [{end:null,verifiedAt:'2026-12-01T12:00:00Z'}, /Giveaway Status &amp; History/, /can’t currently confirm/],
     [{end:'2026-12-01T12:00:00Z'}, /Giveaway Ended/, /giveaway for Status Check has ended/],
     [{end:'2026-12-01T12:00:00Z',announcedOnly:true}, /Announced Giveaway Window Ended/, /Availability was not verified/],
     [{category:'trial'}, /Free Trial on Epic/, /does not grant a permanent copy/],

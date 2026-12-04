@@ -384,7 +384,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
   const description = storeDescriptions[store] ??
     'Track limited-time PC game giveaways on Steam, the Epic Games Store and GOG. Find games you can keep, with US claim deadlines and official store links.';
   const follow = feedFollow(store,origin);
-  const emptyTitle = stale.length || unconfirmed.length ? 'Giveaway availability is awaiting a fresh check.' :
+  const emptyTitle = stale.length ? 'Giveaway availability is awaiting a fresh check.' :
     `No verified ${storeName ? storeName + ' ' : ''}giveaways to claim right now.`;
   const sectionTitle = groups.length === 1 ? '1 game to claim' : groups.length + ' games to claim';
   const body = `<header class="giveaway-mast"><div class="wrap"><p class="hero-kicker"><span class="signal"></span>${weekLabel(now)}</p>
@@ -448,7 +448,7 @@ function gameMetadata(event, now) {
     title = `${name} ${keep ? 'Giveaway' : 'Free Trial'} Status & History`;
     description = event.verificationMethod === 'publisher'
       ? `We can’t currently confirm ${name}’s ${kind} on ${store} from the publisher’s announcement. Check the recorded dates and official instructions.`
-      : `${name}’s ${kind} on ${store} is awaiting a fresh store check. Review the recorded dates, official source and past promotions.`;
+      : `We can’t currently confirm ${name}’s ${kind} on ${store}. Review the recorded dates, official source and past promotions.`;
   } else if (state === 'announcement-ended') {
     title = `${name} Announced ${keep ? 'Giveaway' : 'Trial'} Window Ended`;
     description = `The announced ${kind} window for ${name} has ended. Availability was not verified during this window. Review the recorded dates and official source.`;
@@ -581,7 +581,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
       <p>${keep ? 'If you claimed the game during this giveaway, it stays in your library. You can install it later.' : 'This trial provided temporary access and did not grant a permanent copy of the game.'}</p>` :
     record.verificationMethod === 'publisher'
       ? '<strong>Awaiting confirmation</strong><p>We can’t currently confirm access from the publisher’s announcement and instructions.</p>'
-      : '<strong>Awaiting store confirmation</strong><p>This offer’s availability needs a fresh check.</p>';
+      : `<strong>Awaiting store confirmation</strong><p>We can’t currently confirm this offer’s availability on ${labelStore(record)}.</p>`;
   const { title, description } = gameMetadata(record, now);
   const body = `<div class="wrap detail-wrap"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Giveaways</a><span aria-hidden="true">/</span><a href="${escape(parent.path)}">${parent.name}</a><span aria-hidden="true">/</span><span aria-current="page">${name}</span></nav>
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art">${gameArtwork(image,true)}</div>` : ''}

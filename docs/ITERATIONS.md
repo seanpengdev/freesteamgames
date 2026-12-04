@@ -1159,6 +1159,22 @@ The independent saved-response replay confirms the normal ten-request refresh st
 
 **Commit message:** `Refresh verified store observations and confirm feed consistency`
 
+## 2026-12-04 · 67 · Describe unconfirmed offers without implying a check never ran
+
+**Reproduced mismatch:** A successful Epic featured-feed check or GOG homepage check can stop confirming a previously tracked offer. The real refresh logic then retains its record with `unconfirmedAt` while the store check itself is healthy. In isolated copies of the current two keep records, valid empty promotion inputs reproduced that state. Detail text and search descriptions still said the offer needed or awaited a fresh check, and an otherwise empty store page said the same thing. This could describe a just-completed check as pending. Steam's successful non-free observation and independently withdrawn Epic evidence can also lead to this state, so neither “ended” nor a newly invented check time is a safe replacement. These were fixtures, not a report that either current live giveaway was withdrawn.
+
+**Change:** Ordinary unconfirmed details and metadata now say the offer's availability cannot currently be confirmed. Retain the existing state heading, recorded dates, official history source and current-giveaway navigation. On empty boards, use the fresh-check heading only when their displayed store observations are actually missing, stale or unsuccessful; otherwise use the existing “No verified … giveaways to claim right now” heading and keep pending offers listed below. Publisher-specific explanations stay intact. No eligibility, deadline, freshness or source-acquisition rule changed.
+
+**Validation:** Expanded the existing GOG withdrawal/recovery integration test to check the healthy-source empty board, pending detail metadata, preserved official source and absence of claim actions/guides. It failed against the earlier heading and now passes. Existing state/identity assertions were updated for the revised wording. All **360 tests**, the build and diff checks passed. Fixed-time renders of **28 actual pages** remained byte-identical because none of the real catalogue's current entries needs this revised unconfirmed branch.
+
+Chrome checked both real-game fixture identities across active, freshly unconfirmed and 25-hour-stale states, on store/detail pages at **320px, 390px, 768px and 1440px**: **48 page visits and 96 normal/200% text layouts**. Active details kept their claim action and guide. Both unconfirmed states had neither, retained focusable official sources and accurate metadata/Open Graph descriptions, and offered navigation to current giveaways. Only stale store pages displayed a source-check warning. No page errors or horizontal overflow occurred; mobile/desktop and enlarged-text screenshots were inspected. All upstream inputs stayed in memory and external browser requests were blocked.
+
+**Separate navigation audit:** Twelve Chrome journeys from six real ended details through their current recommendations, game details and store pages retained the correct campaign and claim destinations. A multi-store fixture also confirmed that an earlier-ending Epic offer does not erase a still-active Steam entrance or change the whole page's metadata to ended. The existing same-store recommendation preference and contextual history links therefore needed no change.
+
+**Scope:** Unconfirmed-state wording and empty-board condition, existing regression assertions, maintenance notes and this log. Real catalogue/candidate files, observation dates, operational storage, page design and current public content are unchanged. No push or deployment occurred.
+
+**Commit message:** `Clarify unconfirmed offers after successful store checks`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

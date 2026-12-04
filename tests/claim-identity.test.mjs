@@ -108,7 +108,7 @@ test('a successful official recheck cannot publish a saved link to another game 
   for (const html of [renderHome(refreshed.catalog, now, 'https://dropweek.example', 'steam'),
     renderGame(refreshed.catalog, now, 'https://dropweek.example', 'fixture-a')]) {
     assert.doesNotMatch(html, /data-offer-action="claim"|data-claim-guide=/);
-    assert.match(html, /Awaiting verification|awaiting a fresh store check|awaiting confirmation/i);
+    assert.match(html, /Awaiting verification|can’t currently confirm|awaiting confirmation/i);
   }
   assert.doesNotMatch(giveawayFeed(refreshed.catalog, now, 'https://dropweek.example'), /<item>/);
   const matched = { ...refreshed.catalog, events: [{ ...refreshed.catalog.events[0], claimUrl: steamURL }] };
