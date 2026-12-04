@@ -1,3 +1,4 @@
+import { HISTORICAL_OFFERS } from '../src/history.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,7 +34,7 @@ test('only pages displaying mystery reveals refresh at their expiry and no place
     assert.doesNotMatch(page,/Mystery game reveal/);
     assert.match(page,/name="next-change" content="2026-12-04T13:00:00.000Z"/);
   }
-  assert.doesNotMatch(await(await call('/sitemap.xml')).text(),/mystery|epic-reveal|\/game\//);
+  assert.doesNotMatch(await(await call('/sitemap.xml')).text(),/mystery|epic-reveal/);
   assert.doesNotMatch(await(await call('/giveaways.xml')).text(),/<item>/);
   assert.equal((await call('/game/mystery-game/')).status,404);
   reveal.revealAt=iso(7*86_400_000);reveal.id='epic-reveal-abc123-'+Date.parse(reveal.revealAt);
@@ -140,7 +141,7 @@ test('game URLs in the sitemap match routable keep and trial details', async t =
   assert.equal(response.status, 200);
   const xml = await response.text();
   const advertised = [...xml.matchAll(/<loc>([^<]+\/game\/[^<]+)<\/loc>/g)].map(match => match[1]);
-  assert.deepEqual(advertised.sort(), valid.map(game => origin + '/game/' + game.gameSlug + '/').sort());
+  assert.deepEqual(advertised.sort(), [...valid,...HISTORICAL_OFFERS].map(game => origin + '/game/' + game.gameSlug + '/').sort());
 });
 
 test('the verification page has canonical links and remains available without a working database',async()=>{
@@ -315,12 +316,12 @@ test('existing Steam-only databases gain the new stores without replacing their 
     .run(JSON.stringify(snapshot),checkedAt);
   set({ events:[old], checkedAt });
   let catalog = await (await call('/api/catalog')).json();
-  assert.deepEqual(catalog.events.filter(event => event.store === 'steam').map(e => e.id), [old.id]);
+  assert.deepEqual(catalog.events.filter(event => event.store === 'steam' && !event.historical).map(e => e.id), [old.id]);
   assert.equal(catalog.events.find(event => event.id === old.id).gameSlug,'previously-published');
   assert.ok(catalog.stores.epic.checkedAt && catalog.stores.gog.checkedAt);
   set({ events:[old], checkedAt, stores:catalog.stores });
   catalog = await (await call('/api/catalog')).json();
-  assert.equal(catalog.events.length, 1);
+  assert.equal(catalog.events.filter(event => !event.historical).length, 1);
 });
 
 test('the RSS feed lists only currently verified giveaways and keeps the same ID across checks', async () => {
@@ -470,7 +471,10 @@ test('archive filters work in server-rendered HTML with a usable empty state', a
   assert.match(all, /Archive giveaway/);
   assert.match(all, /Archive trial/);
   sql.prepare('UPDATE tracker_state SET snapshot=? WHERE id=1').run(JSON.stringify({ events: [trial], stores: {} }));
-  assert.match(await (await call('/archive/?type=keep')).text(), /No past free-to-keep giveaways/);
+  const historicalOnly = await (await call('/archive/?type=keep')).text();
+  assert.doesNotMatch(historicalOnly,/Archive giveaway|Archive trial/);
+  for(const event of HISTORICAL_OFFERS) assert.ok(historicalOnly.includes('offer-'+event.id));
+  assert.match(await (await call('/archive/?type=trial&store=gog')).text(), /No past GOG free trials recorded yet/);
 });
 
 test('a scheduled save conflict is observable, preserves a concurrent approval and can retry from the new revision', async t=>{

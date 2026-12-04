@@ -1,5 +1,7 @@
 import assets from 'dropweek:assets';
-import { renderArchive, renderGame, renderHome, renderVerification, renderNotFound, renderUnavailable } from './render.mjs';
+import { renderArchive, renderGame, renderHome, renderVerification, renderNotFound, renderUnavailable, renderGuides, renderGuide } from './render.mjs';
+import { GUIDES } from './guides.mjs';
+import { withHistoricalOffers } from './history.mjs';
 import { calendarFor, recentlyVerified, statusOf, verificationExpiresAt } from './events.mjs';
 import { giveawayFeed } from './feed.mjs';
 import { approveSteamOffer } from './refresh-core.mjs';
@@ -155,7 +157,7 @@ async function handle(request, env, ctx) {
     if (env.DB) {
       let catalog;
       if (!input.legacy) {
-        try { catalog = (await getState(env.DB)).catalog; }
+        try { catalog = withHistoricalOffers((await getState(env.DB)).catalog); }
         catch { return new Response(null,{status:503,headers:noCache}); }
       }
       const signal = resolveSignal(input,catalog || {});
@@ -171,10 +173,16 @@ async function handle(request, env, ctx) {
     const data = request.method === 'HEAD' ? null : Uint8Array.from(atob(asset.bytes), c => c.charCodeAt(0));
     return new Response(data, {headers:{'Content-Type':asset.type, 'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}});
   }
-  if (/^\/(?:archive|steam|epic|gog|how-we-verify|game\/[a-z0-9-]{1,180})$/.test(path)) return Response.redirect(url.origin+path+'/'+url.search,308);
+  if (/^\/(?:archive|steam|epic|gog|how-we-verify|guides(?:\/[a-z0-9-]{1,180})?|game\/[a-z0-9-]{1,180})$/.test(path)) return Response.redirect(url.origin+path+'/'+url.search,308);
   if (path === '/robots.txt') return new Response(body('User-agent: *\nDisallow: /ops/\nDisallow: /signals\nSitemap: '+url.origin+'/sitemap.xml\n'),{headers:{'Content-Type':'text/plain'}});
   if (path === '/how-we-verify/') return new Response(body(renderVerification(url.origin)),{headers:{...noCache,
     'Content-Type':'text/html; charset=utf-8', 'Referrer-Policy':'strict-origin-when-cross-origin'}});
+  if (path === '/guides/' || path.startsWith('/guides/')) {
+    const slug = /^\/guides\/([a-z0-9-]+)\/$/.exec(path)?.[1];
+    const markup = path === '/guides/' ? renderGuides(url.origin) : slug ? renderGuide(slug,url.origin) : null;
+    return markup ? new Response(body(markup),{headers:{...noCache,'Content-Type':'text/html; charset=utf-8',
+      'Referrer-Policy':'strict-origin-when-cross-origin'}}) : missingPage(request,url.origin);
+  }
   const calendar = /^\/calendar\/([a-z0-9-]{1,120})\.ics$/.exec(path);
   const detail = /^\/game\/([a-z0-9-]{1,180})\/$/.exec(path);
   const store = /^\/(steam|epic|gog)\/$/.exec(path)?.[1];
@@ -194,10 +202,10 @@ async function handle(request, env, ctx) {
     return new Response(body(api ? JSON.stringify({error:message}) : message), {status:503,
       headers:{...noCache,...retry,'Content-Type':api ? 'application/json' : 'text/plain; charset=utf-8'}});
   }
-  const catalog = {...state.catalog, refreshFailed:!state.ok};
+  const catalog = {...withHistoricalOffers(state.catalog), refreshFailed:!state.ok};
   const now = new Date();
   if (path === '/sitemap.xml') {
-    const paths = new Set(['/', '/archive/', '/how-we-verify/', ...Object.keys(STORE_NAMES).map(store => '/' + store + '/')]);
+    const paths = new Set(['/', '/archive/', '/how-we-verify/', '/guides/', ...GUIDES.map(guide => '/guides/' + guide.slug + '/'), ...Object.keys(STORE_NAMES).map(store => '/' + store + '/')]);
     for (const event of catalog.events) if (storeOf(event) && ['keep','trial'].includes(event.category)) paths.add(gamePath(event, catalog));
     const base = url.origin.replaceAll('&', '&amp;');
     const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +

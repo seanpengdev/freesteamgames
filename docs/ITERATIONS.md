@@ -1261,6 +1261,24 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Rename public brand to Games ToKeep`
 
+## 2026-12-04 · User-requested expansion · Historical giveaways and claiming guides
+
+**Request:** Add reliably sourced historical free-to-keep games and useful claiming guides, locally only. This is a finite owner-requested task; the autonomous iteration loop remains paused.
+
+**Historical content:** Add **10 game detail pages** from official store/publisher announcements: Steam's Left 4 Dead 2, Half-Life 2 and Warhammer: Vermintide 2; Epic's Subnautica, Among Us, Frostpunk and DEATH STRANDING standard edition; GOG's Syberia, Syberia II and Metro: Last Light Redux. The two Syberia games belong to one paired promotion. Each record links its announcement and product evidence, supplies an original game synopsis, preserves date-only boundaries when no hour was published, and labels the retrospective source-review date separately. Keep the unusual L4D2 installation requirement and distinguish game editions and wider-sale deadlines. Nine games have actually observed official artwork URLs; the remaining page uses the existing text layout.
+
+**Evidence limits:** Four Epic historical announcements were reviewed through the official pages' search-index text; direct requests to three announcement pages returned 403 and were not bypassed or retried. This is explicitly noted in those detail pages and `docs/history-epic-sources.md`. Steam/GOG research, source dates, staff authorship and product identities are documented in `docs/history-steam-gog-sources.md`. No past offer was given a fabricated `verifiedAt`, price or regional guarantee. Modern artwork does not claim to be a capture of the original promotion. Contradictory Control dates and unresolved GTA V edition mapping were excluded.
+
+**Integration:** Separate bundled historical JSON augments public catalogue reads, including existing databases, without writing or renewing live catalogue state. Saved campaigns win over duplicates. Match campaigns using the product URL, offer type and normalized precise cutoff; GOG homepage claim banners and equivalent UTC/millisecond spellings do not create duplicate rows, while date-only evidence and distinct types remain separate. Historical records stay ended, outside current claim actions, RSS and Recently ended; their page views can be counted but claim/play signals are rejected. New historical details put the game description and evidence before current-game recommendations. Update the verification explanation and archive empty-state expectations accordingly.
+
+**Guides:** Add `/guides/` and four sourced articles covering Steam, Epic and GOG claiming plus free-to-keep/free-to-play/trial distinctions. Readers can check the included edition, complete a zero-price claim, verify library ownership and troubleshoot an expired or paid listing. Add a primary navigation entry, contextual store-page links, accessible section contents, related guides, official references, canonical/share metadata, breadcrumb data and sitemap URLs. These static pages work without catalogue storage or browser JavaScript. Their design reuses the site's orange rules and existing typography. Guide evidence is recorded in `docs/guide-sources.md`.
+
+**Validation:** All **366 tests**, build and diff checks passed. New regression coverage exercises retrospective eligibility, additive/non-mutating integration, deduplication across deadline spellings and GOG claim destinations, analytics separation, real public routes, guide metadata, HEAD/redirect/404 semantics and unavailable-storage behavior. Actual Chrome verification covered **32 sitemap pages**, **48 layouts** across 320/390/768/1440px and normal/200% root text, six navigation journeys including no-JavaScript use, and successful decoding of all nine new artwork URLs. No horizontal overflow, clipped tested content or page error occurred. Archive search opened L4D2 at the top; the explicit history link and guide contents focused their headings. Desktop/mobile guide and historical-page screenshots were inspected. The final rebuilt/restarted preview reports **21 games** (14 keep / 7 trial), **32 content URLs**, and passes the route smoke check. Local test/browser artifacts are under ignored `.sites-runtime/history-guides-*` paths.
+
+**Scope:** No live-source refresh, source timestamp change, operational database write, Cloudflare configuration change, Git push or deployment. The catalogue seed and candidate queue remain unchanged. The local preview serves the updated build.
+
+**Commit message:** `Add sourced giveaway history and claiming guides`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

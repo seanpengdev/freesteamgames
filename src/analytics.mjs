@@ -66,7 +66,7 @@ export function resolveSignal(input, catalog) {
       store:scopedStore || (stores.size === 1 ? [...stores][0] : ''), gameSlug:slug || ''};
   }
   const offer = events.find(event => event.id === input.offerId);
-  if (!offer || !claimUrl(offer) || (input.action === 'claim' ? offer.category !== 'keep' : offer.category !== 'trial') ||
+  if (!offer || offer.historical || !claimUrl(offer) || (input.action === 'claim' ? offer.category !== 'keep' : offer.category !== 'trial') ||
       (scopedStore && storeOf(offer) !== scopedStore) || view === 'archive_view' ||
       (view === 'tracker_view' && input.action !== 'claim')) return null;
   // Related cards on a game page can lead to a different game's official store.

@@ -322,3 +322,56 @@ footer{border-top:1px solid var(--line);background:#101217}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media(prefers-contrast:more){:root{--dim:#c7ccd4;--muted:#dde1e6;--line:#747b87}}
+
+/* Claiming guides share the site's editorial type and restrained orange rules. */
+.guides-wrap{padding-block:clamp(1.5rem,3vw,3rem) 4rem;max-width:68rem}
+.guide-header{padding-bottom:1.7rem;border-bottom:2px solid var(--accent)}
+.guide-header h1{max-width:58rem;font-size:clamp(2.75rem,5.4vw,4.8rem)}
+.guide-header>p:not(.hero-kicker){max-width:47rem;margin-top:1rem;color:#cbd0d8;font-size:1.05rem;line-height:1.7}
+.guide-header>.detail-link{margin-top:1rem}
+.guide-row{display:flex;align-items:center;gap:1.5rem;padding:1.5rem 0;border-bottom:1px solid var(--line)}
+.guide-row>div{min-width:0;flex:1}
+.guide-label{font:650 .75rem/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.guide-row h2{margin-top:.35rem;font-size:clamp(1.65rem,2.7vw,2.15rem)}
+.guide-row p{margin-top:.5rem;max-width:48rem;color:var(--muted);line-height:1.6}
+.guide-row>.icon{width:1.35rem;height:1.35rem;color:var(--accent)}
+.guide-row:hover h2{color:var(--accent)}
+.guide-bottom{margin-top:1.7rem;color:var(--muted)}
+.guide-bottom a,.guide-sources a{color:#ffb69b;text-decoration:underline;text-underline-offset:.18em}
+.guide-bottom .icon,.guide-sources .icon{vertical-align:middle}
+.guide-layout{display:grid;grid-template-columns:minmax(0,1fr) 15rem;gap:clamp(2rem,5vw,4rem);margin-top:2rem;align-items:start}
+.guide-contents{grid-column:2;grid-row:1;position:sticky;top:1.5rem;border-left:2px solid var(--line);padding-left:1.1rem}
+.guide-contents h2{font:650 .85rem/1.5 var(--body);text-transform:uppercase;letter-spacing:.06em}
+.guide-contents ol{padding-left:1.25rem;margin:.8rem 0 0;color:var(--muted);font-size:.9rem;line-height:1.6}
+.guide-contents li+li{margin-top:.65rem}
+.guide-contents a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:.2em}
+.guide-prose{grid-column:1;grid-row:1;min-width:0;color:#cbd0d8;line-height:1.75}
+.guide-prose section+section{margin-top:2.5rem}
+.guide-prose h2{color:var(--text);font-size:clamp(1.7rem,3vw,2.2rem);line-height:1.15}
+.guide-prose p{margin-top:.85rem}
+.guide-prose ol,.guide-prose ul{padding-left:1.5rem;margin:1rem 0 0}
+.guide-prose li+li{margin-top:.8rem}
+.guide-prose .claim-steps{font-size:1rem}
+.guide-sources a{overflow-wrap:anywhere}
+.guide-next{margin-top:2.5rem;padding-top:1.5rem;border-top:2px solid var(--accent)}
+.guide-next .actions{flex-wrap:wrap;gap:.7rem 1.4rem;margin-top:1rem}
+.related-guides{margin-top:3rem;padding-top:2rem;border-top:1px solid var(--line)}
+.related-guides .guide-row h2{font-family:var(--body);font-size:1.05rem;line-height:1.45;letter-spacing:0}
+.related-guides .guide-row{padding-block:1.1rem}
+.related-guides .guide-row p{font-size:.9rem}
+.historical-evidence{margin-top:1rem;color:var(--muted);font-size:.9rem;line-height:1.65;max-width:52rem}
+.historical-evidence p+p{margin-top:.45rem}
+.timeline .historical-evidence ul{list-style:none;padding:0;margin:.65rem 0}
+.timeline .historical-evidence li{border:0;padding:0;margin:.45rem 0}
+.historical-evidence .source-review{font-size:.8rem;color:var(--dim)}
+.store-help>.detail-link{margin-top:1rem}
+@media(max-width:920px){
+  .guide-layout{grid-template-columns:minmax(0,1fr);gap:2rem}
+  .guide-contents{grid-column:1;grid-row:1;position:static}
+  .guide-prose{grid-column:1;grid-row:2}
+}
+@media(max-width:680px){
+  .guide-row{gap:.8rem}
+  .guide-header h1{font-size:2.8rem}
+  .guide-header>p:not(.hero-kicker){font-size:1rem}
+}

@@ -20,6 +20,7 @@ function instant(value) {
 }
 
 export function recentlyVerified(event, now = new Date()) {
+  if (event.historical) return false;
   const age = new Date(now).getTime() - instant(event.verifiedAt);
   return age >= 0 && age < dayLength;
 }
@@ -37,6 +38,8 @@ export function verificationExpiresAt(event, now = new Date()) {
 export function statusOf(event, now = new Date()) {
   const time = new Date(now).getTime();
   if (!Number.isFinite(time)) return 'unconfirmed';
+  // Retrospective records document ended offers; they are never live evidence.
+  if (event.historical) return 'ended';
   const endsAt = instant(event.end);
   const endDay = dateOnly(event.endDate) || dateOnly(event.end);
   const parts = Object.fromEntries(pacificDate.formatToParts(time).map(({ type, value }) => [type, value]));

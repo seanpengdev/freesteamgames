@@ -14,6 +14,14 @@ The RSS control on home/store pages opens a native disclosure with a brief reade
 
 Use Node.js 24 LTS, selected by `.nvmrc`. Run `npm ci`, `npm run build`, and `npm run dev`. Open the printed localhost address. Rebuild and restart after editing the source. Run `npm test` for classification, calendar, refresh, and HTTP regression coverage. The local SQLite database lives in the ignored .sites-runtime directory and remains separate from hosted D1.
 
+## Historical giveaways and claiming guides
+
+`data/history-epic.json` and `data/history-steam-gog.json` hold retrospective free-to-keep campaigns documented by official store or publisher announcements. Each entry has an original claim window, a product link, a short original synopsis and `historyReview` sources with the actual research date. A source that only establishes a calendar date uses a date-only field; no exact hour is inferred. Research does not create a `verifiedAt` timestamp or renew a store check. Detailed evidence notes live in the matching `docs/history-*-sources.md` files.
+
+Public requests combine these bundled records with the live catalogue through `withHistoricalOffers`. Existing saved campaigns take precedence by ID or matching store/product/end window; repeated combinations do not duplicate entries. This requires no database mutation or migration, works for existing D1 catalogues, and leaves refresh inputs, source health and observation dates alone. Historical records appear in the archive and detail pages, not the homepage’s Recently ended list. They always describe ended offers and cannot pass current claim or RSS eligibility, even if a verification timestamp is accidentally supplied later. Their detail pages identify the retrospective source review and link to the original announcements. A future giveaway for the same game remains a separate live campaign on the shared game page.
+
+`/guides/` links to four static, sourced articles: claiming on Steam, Epic or GOG, and understanding free-to-keep, free-to-play and trial offers. Guide content lives in `src/guides.mjs`; sources are recorded in `docs/guide-sources.md`. The primary navigation, store guides and related-article links make these pages discoverable. They have canonical URLs, breadcrumb data, share metadata, sitemap entries and meaningful 404s for unknown articles. Guide pages remain readable if catalogue storage is unavailable. No account, payment flow or automatic claiming is added.
+
 ## Automated verification
 
 The `Verify` GitHub Actions workflow runs on pull requests, pushes to `main`, and manual dispatch after the workflow is pushed. Its `verify` job uses the Node version in `.nvmrc`, installs the lockfile with `npm ci --no-audit --no-fund`, runs `npm test`, then builds the Worker with `npm run build`. The job has a ten-minute limit and read-only repository permissions; official checkout/setup actions are pinned to reviewed commit SHAs.

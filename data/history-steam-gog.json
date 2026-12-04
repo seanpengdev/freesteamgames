@@ -1,0 +1,178 @@
+[
+  {
+    "id": "steam-history-left-4-dead-2-2013-12-25",
+    "store": "steam",
+    "productId": "550",
+    "appid": 550,
+    "gameSlug": "left-4-dead-2",
+    "title": "Left 4 Dead 2",
+    "category": "keep",
+    "start": "2013-12-25",
+    "end": "2013-12-26T18:00:00Z",
+    "storeUrl": "https://store.steampowered.com/app/550/",
+    "sourceUrl": "https://www.l4d.com/blog/post.php?id=12152",
+    "summary": "Work together as four survivors fighting through an infected American South. This cooperative first-person shooter mixes firearms and melee weapons with campaigns that run through cities, swamps and cemeteries.",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:13:15.244Z",
+      "sources": [
+        {
+          "url": "https://www.l4d.com/blog/post.php?id=12152",
+          "title": "Holiday Gift Giving Time! — Left 4 Dead Blog"
+        },
+        {
+          "url": "https://store.steampowered.com/app/550",
+          "title": "Left 4 Dead 2 — Steam"
+        }
+      ],
+      "note": "Valve offered a permanent copy on December 25, 2013, on the condition that the game was installed before December 26 at 10 AM PST. This installation requirement was specific to that giveaway. The announcement does not specify an opening hour."
+    }
+  },
+  {
+    "id": "steam-history-half-life-2-2024-11-15",
+    "store": "steam",
+    "productId": "220",
+    "appid": 220,
+    "gameSlug": "half-life-2",
+    "title": "Half-Life 2",
+    "category": "keep",
+    "start": "2024-11-15",
+    "end": "2024-11-18T18:00:00Z",
+    "storeUrl": "https://store.steampowered.com/app/220/",
+    "sourceUrl": "https://store.steampowered.com/news/posts/?appids=620,550,240,220&enddate=1731778634",
+    "summary": "Join Gordon Freeman and Alyx Vance in the resistance against an alien occupation. Explore City 17 and its surroundings in a first-person shooter that combines combat with physics-driven environmental challenges.",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/220/bf3e952145c2c17c239c87e69acdc6d9625138a7/capsule_616x353.jpg?t=1745368545",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:13:15.244Z",
+      "sources": [
+        {
+          "url": "https://store.steampowered.com/news/posts/?appids=620,550,240,220&enddate=1731778634",
+          "title": "Half-Life 2 20th Anniversary Update — Steam News"
+        },
+        {
+          "url": "https://store.steampowered.com/app/220/",
+          "title": "Half-Life 2 — Steam"
+        }
+      ],
+      "note": "Valve's 20th-anniversary giveaway offered the game free to keep from November 15 until November 18, 2024, at 10 AM Pacific. The exact opening hour was not stated."
+    }
+  },
+  {
+    "id": "steam-history-warhammer-vermintide-2-2022-11-03",
+    "store": "steam",
+    "productId": "552500",
+    "appid": 552500,
+    "gameSlug": "warhammer-vermintide-2",
+    "title": "Warhammer: Vermintide 2",
+    "category": "keep",
+    "start": "2022-11-03",
+    "endDate": "2022-11-07",
+    "storeUrl": "https://store.steampowered.com/app/552500/",
+    "sourceUrl": "https://www.vermintide.com/news/7-years-of-tide-celebration",
+    "summary": "Choose a hero and fight alongside up to three friends against Skaven hordes and Chaos forces. This first-person action game centers on close combat, teamwork and missions set in the Warhammer Fantasy world.",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/552500/capsule_616x353.jpg?t=1764008361",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:13:15.244Z",
+      "sources": [
+        {
+          "url": "https://www.vermintide.com/news/7-years-of-tide-celebration",
+          "title": "7 Years of Tide Celebration — Fatshark"
+        },
+        {
+          "url": "https://store.steampowered.com/app/552500/",
+          "title": "Warhammer: Vermintide 2 — Steam"
+        }
+      ],
+      "note": "Fatshark offered the Steam base game free to keep from November 3 through November 7, 2022. The announcement does not give a cutoff hour or timezone. Paid expansions are not included in this record."
+    }
+  },
+  {
+    "id": "gog-history-syberia-2021-07-14",
+    "store": "gog",
+    "productId": "1207658848",
+    "gameSlug": "syberia",
+    "title": "Syberia",
+    "category": "keep",
+    "start": "2021-07-14",
+    "end": "2021-07-17T13:00:00Z",
+    "storeUrl": "https://www.gog.com/en/game/syberia",
+    "sourceUrl": "https://www.gog.com/forum/general/giveaway_syberia_i_ii_pack_c2e48/page1",
+    "summary": "A routine factory sale sends lawyer Kate Walker across Europe in search of an elusive inventor. Explore mechanical landscapes, meet unusual characters and solve point-and-click puzzles as her assignment becomes a personal journey.",
+    "image": "https://images.gog-statics.com/562431b824d67e15a3b04930a4534292f7b60ac31cdd10f64a38f809d09e7aed.jpg",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:13:15.244Z",
+      "sources": [
+        {
+          "url": "https://www.gog.com/forum/general/giveaway_syberia_i_ii_pack_c2e48/page1",
+          "title": "Giveaway: Syberia I & II pack — GOG.com Editor announcement"
+        },
+        {
+          "url": "https://www.gog.com/en/game/syberia",
+          "title": "Syberia — GOG"
+        }
+      ],
+      "note": "GOG gave away Syberia and Syberia II together from July 14 until July 17, 2021, at 13:00 UTC. This page records the original first game from that paired giveaway. The announcement does not specify an opening hour."
+    }
+  },
+  {
+    "id": "gog-history-syberia-ii-2021-07-14",
+    "store": "gog",
+    "productId": "1207658849",
+    "gameSlug": "syberia-ii",
+    "title": "Syberia II",
+    "category": "keep",
+    "start": "2021-07-14",
+    "end": "2021-07-17T13:00:00Z",
+    "storeUrl": "https://www.gog.com/en/game/syberia_2",
+    "sourceUrl": "https://www.gog.com/forum/general/giveaway_syberia_i_ii_pack_c2e48/page1",
+    "summary": "Continue Kate Walker's journey with inventor Hans Voralberg as they search for the last Syberian mammoths. Explore unfamiliar places and solve point-and-click puzzles while their expedition pushes farther from the life Kate left behind.",
+    "image": "https://images.gog-statics.com/0cdfa04271c7b1c5bea9e0b4d6cccb2111a5aa601337697ce9bd0c4f96a01e64.jpg",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:13:15.244Z",
+      "sources": [
+        {
+          "url": "https://www.gog.com/forum/general/giveaway_syberia_i_ii_pack_c2e48/page1",
+          "title": "Giveaway: Syberia I & II pack — GOG.com Editor announcement"
+        },
+        {
+          "url": "https://www.gog.com/en/game/syberia_2",
+          "title": "Syberia II — GOG"
+        }
+      ],
+      "note": "GOG gave away Syberia and Syberia II together from July 14 until July 17, 2021, at 13:00 UTC. This page records the original second game from that paired giveaway. The announcement does not specify an opening hour."
+    }
+  },
+  {
+    "id": "gog-history-metro-last-light-redux-2020-12-30",
+    "store": "gog",
+    "productId": "1430740172",
+    "gameSlug": "metro-last-light-redux",
+    "title": "Metro: Last Light Redux",
+    "category": "keep",
+    "start": "2020-12-30",
+    "end": "2021-01-01T14:00:00Z",
+    "storeUrl": "https://www.gog.com/en/game/metro_last_light_redux",
+    "sourceUrl": "https://www.gog.com/forum/general/winter_sale_finale_starts_with_metro_last_light_redux_giveaway_839a8/page1",
+    "summary": "Follow Artyom through the tunnels and ruined surface of post-apocalyptic Moscow. This first-person shooter combines firefights and stealth with a journey through rival human factions and mutant-infested ruins.",
+    "image": "https://images.gog-statics.com/278c4ae8d21c5a975fedabcfadc739ed46ca308d6dfb7ea56484d2b82aa22612.jpg",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:13:15.244Z",
+      "sources": [
+        {
+          "url": "https://www.gog.com/forum/general/winter_sale_finale_starts_with_metro_last_light_redux_giveaway_839a8/page1",
+          "title": "Winter Sale Finale Starts with Metro: Last Light Redux Giveaway! — GOG.com Editor announcement"
+        },
+        {
+          "url": "https://www.gog.com/en/game/metro_last_light_redux",
+          "title": "Metro: Last Light Redux — GOG"
+        }
+      ],
+      "note": "GOG's giveaway began on December 30, 2020, and ended on January 1, 2021, at 14:00 UTC. The January 4 date in the announcement was the deadline for the wider sale, not for claiming this game. The exact opening hour is not recorded."
+    }
+  }
+]

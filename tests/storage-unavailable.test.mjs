@@ -1,3 +1,4 @@
+import { HISTORICAL_OFFERS } from '../src/history.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
@@ -164,7 +165,7 @@ test('a readable catalogue with a failed source refresh remains a normal 200 res
   }
 });
 
-test('a readable empty catalogue and a database with no saved row keep their existing meanings', async () => {
+test('a readable empty live catalogue can serve bundled history without being a database failure', async () => {
   const empty = setup({ catalog: { events: [], stores: {}, checkedAt: now } });
   for (const path of ['/', '/sitemap.xml', '/api/catalog']) {
     const response = await empty.call(path);
@@ -172,8 +173,8 @@ test('a readable empty catalogue and a database with no saved row keep their exi
     assert.equal(response.headers.get('Retry-After'), null);
     const body = await response.text();
     assert.equal(body.includes(savedCopyNotice), false);
-    if (path === '/api/catalog') assert.deepEqual(JSON.parse(body).events, []);
-    if (path === '/sitemap.xml') assert.equal(body.includes('/game/'), false);
+    if (path === '/api/catalog') assert.deepEqual(JSON.parse(body).events, HISTORICAL_OFFERS);
+    if (path === '/sitemap.xml') assert.ok(HISTORICAL_OFFERS.every(event => body.includes('/game/'+event.gameSlug+'/')));
   }
   assert.equal((await empty.call(detailPath)).status, 404);
   const uninitialized = setup();
@@ -184,7 +185,7 @@ test('a readable empty catalogue and a database with no saved row keep their exi
     assert.equal(response.headers.get('Retry-After'), null);
     const body = await response.text();
     assert.equal(body.includes(savedCopyNotice), false, 'a successful empty-row read is not a storage fallback');
-    if (path === '/api/catalog') assert.deepEqual(JSON.parse(body).events, seed.events);
+    if (path === '/api/catalog') assert.deepEqual(JSON.parse(body).events, [...seed.events,...HISTORICAL_OFFERS]);
   }
 });
 

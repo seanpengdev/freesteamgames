@@ -1,0 +1,130 @@
+[
+  {
+    "id": "epic-history-subnautica-2018-12-14",
+    "store": "epic",
+    "productId": "subnautica",
+    "gameSlug": "subnautica",
+    "title": "Subnautica",
+    "category": "keep",
+    "start": "2018-12-14",
+    "end": "2018-12-28T04:59:00Z",
+    "storeUrl": "https://store.epicgames.com/p/subnautica/",
+    "sourceUrl": "https://store.epicgames.com/news/get-the-gift-of-subnautica-now-available-free-for-a-limited-time/?lang=en-US",
+    "summary": "Explore an alien ocean after a crash landing. Gather supplies, build underwater shelters and craft diving equipment while managing oxygen and avoiding dangerous wildlife.",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/264710/header.jpg?t=1777456112",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:11:14Z",
+      "sources": [
+        {
+          "url": "https://store.epicgames.com/news/the-epic-games-store-is-now-live?lang=no",
+          "title": "The Epic Games store is now live"
+        },
+        {
+          "url": "https://store.epicgames.com/news/get-the-gift-of-subnautica-now-available-free-for-a-limited-time/?lang=en-US",
+          "title": "Get the Gift of Subnautica, Now Available Free for a Limited Time!"
+        },
+        {
+          "url": "https://store.epicgames.com/p/subnautica/?lang=en-US",
+          "title": "Subnautica — Epic Games Store"
+        }
+      ],
+      "note": "This giveaway ran December 14–27, 2018, with a claim cutoff of 11:59 PM EST on December 27. Claimed copies remained in the library. The opening hour was not published. The original announcement was reviewed through its indexed copy."
+    }
+  },
+  {
+    "id": "epic-history-among-us-2021-05-27",
+    "store": "epic",
+    "productId": "among-us",
+    "gameSlug": "among-us",
+    "title": "Among Us",
+    "category": "keep",
+    "start": "2021-05-27",
+    "end": "2021-06-03T15:00:00Z",
+    "storeUrl": "https://store.epicgames.com/p/among-us",
+    "sourceUrl": "https://store.epicgames.com/news/week-2-of-epic-mega-sale-brings-new-deals-and-a-new-free-game?lang=no",
+    "summary": "Complete shipboard tasks and discuss suspicious behavior with the crew, or secretly sabotage their work as an impostor. Meetings let players vote on whom they suspect.",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/945360/d611f3f87743b5121532023b1d3ee2dd0e96e772/header.jpg?t=1793821899",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:11:14Z",
+      "sources": [
+        {
+          "url": "https://store.epicgames.com/news/grab-your-crew-get-among-us-for-free-this-week?lang=uk",
+          "title": "Grab your crew – get Among Us for free this week!"
+        },
+        {
+          "url": "https://store.epicgames.com/news/week-2-of-epic-mega-sale-brings-new-deals-and-a-new-free-game?lang=no",
+          "title": "Week 2 of Epic Mega Sale Brings New Deals and a New Free Game!"
+        },
+        {
+          "url": "https://store.epicgames.com/p/among-us",
+          "title": "Among Us — Epic Games Store"
+        }
+      ],
+      "note": "The PC base game was free to claim and keep from May 27 until June 3, 2021, at 11 AM Eastern. The opening hour was not published. This record excludes the free mobile edition and cosmetic bundles. The original announcement was reviewed through its indexed copy."
+    }
+  },
+  {
+    "id": "epic-history-frostpunk-2021-06-03",
+    "store": "epic",
+    "productId": "frostpunk",
+    "gameSlug": "frostpunk",
+    "title": "Frostpunk",
+    "category": "keep",
+    "start": "2021-06-03",
+    "end": "2021-06-10T15:00:00Z",
+    "storeUrl": "https://store.epicgames.com/p/frostpunk",
+    "sourceUrl": "https://store.epicgames.com/news/week-3-of-epic-mega-sale-brings-even-more-new-deals-and-frostpunk-for-free?lang=no",
+    "summary": "Lead a city struggling to survive a frozen world. Balance heat, food and construction with decisions about work and public order as you keep the population alive.",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/323190/abcd2bf3c275092d637d7dd98e0061dbdd2fd2da/header.jpg?t=1795519075",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:11:14Z",
+      "sources": [
+        {
+          "url": "https://store.epicgames.com/news/week-3-of-epic-mega-sale-brings-even-more-new-deals-and-frostpunk-for-free?lang=no",
+          "title": "Week 3 of Epic Mega Sale Brings Even More New Deals and Frostpunk For Free!!"
+        },
+        {
+          "url": "https://store.epicgames.com/p/frostpunk?lang=en-US",
+          "title": "Frostpunk — Epic Games Store"
+        }
+      ],
+      "note": "This records the base-game giveaway announced on June 3, 2021, with a June 10 cutoff at 11 AM Eastern. Claimed copies could be kept. The exact opening hour is unknown, and no season-pass entitlement is recorded. The original announcement was reviewed through its indexed copy."
+    }
+  },
+  {
+    "id": "epic-history-death-stranding-2023-05-18",
+    "store": "epic",
+    "productId": "death-stranding",
+    "gameSlug": "death-stranding",
+    "title": "DEATH STRANDING",
+    "category": "keep",
+    "start": "2023-05-18T15:00:00Z",
+    "end": "2023-05-25T15:00:00Z",
+    "storeUrl": "https://store.epicgames.com/p/death-stranding/",
+    "sourceUrl": "https://store.epicgames.com/news/epic-mega-sale-week-one-highlights?lang=fi",
+    "summary": "Carry supplies across a fractured, post-apocalyptic America as Sam Bridges. Plan routes through hazardous terrain and reconnect isolated communities through deliveries and shared infrastructure.",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1190460/header.jpg?t=1766014863",
+    "historical": true,
+    "historyReview": {
+      "checkedAt": "2026-12-04T05:11:14Z",
+      "sources": [
+        {
+          "url": "https://store.epicgames.com/news/epic-mega-sale-week-one-highlights?lang=fi",
+          "title": "Epic MEGA Sale Week One Highlights!"
+        },
+        {
+          "url": "https://store.epicgames.com/p/death-stranding/?lang=en-US",
+          "title": "DEATH STRANDING — Epic Games Store"
+        },
+        {
+          "url": "https://www.epicgames.com/site/epic-games-store-faq?lang=en-US",
+          "title": "Epic Games Store Frequently Asked Questions"
+        }
+      ],
+      "note": "Epic offered the standard base game from May 18 to May 25, 2023, at 11 AM ET on both dates. The Director's Cut upgrade was a separate paid offer. Epic's FAQ confirms retention of claimed weekly games. The original announcement was reviewed through its indexed copy."
+    }
+  }
+]

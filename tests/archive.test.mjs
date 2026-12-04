@@ -1,3 +1,4 @@
+import { HISTORICAL_OFFERS } from '../src/history.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -87,7 +88,7 @@ test('HTTP archive queries reach the renderer while sitemap and canonical use th
   const response = await request('/archive/?type=keep&store=epic');
   assert.equal(response.status,200);
   const html = await response.text();
-  assert.deepEqual(rowIds(html),['epic-keep']);
+  assert.deepEqual(rowIds(html).sort(),['epic-keep',...HISTORICAL_OFFERS.filter(event=>event.store==='epic').map(event=>event.id)].sort());
   assert.match(html,/rel="canonical" href="https:\/\/dropweek.example\/archive\/"/);
   const redirect = await request('/archive?type=trial&store=gog');
   assert.equal(redirect.status,308);

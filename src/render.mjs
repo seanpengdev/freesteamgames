@@ -6,6 +6,7 @@ import { STORE_NAMES, storeOf, gamePath, gameSlug, claimUrl } from './games.mjs'
 import { steamReviewSourceForGame } from './review-sources.mjs';
 import { playerReviewFor } from './player-reviews.mjs';
 import { upcomingReveals } from './announcements.mjs';
+import { GUIDES } from './guides.mjs';
 
 const icons = {
   archive: '<path d="M4 4h16v4H4zM6 8v11h12V8m-8 4h4"/>',
@@ -19,6 +20,7 @@ const icons = {
   rss: '<circle cx="5" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
   chevron: '<path d="m9 5 7 7-7 7"/>',
+  book: '<path d="M12 5c-3-2-7-2-9-1v15c2-1 6-1 9 1 3-2 7-2 9-1V4c-2-1-6-1-9 1Zm0 0v15"/>',
 };
 
 function icon(name) {
@@ -180,7 +182,8 @@ function feedFollow(store, origin) {
 function storeGuide(store) {
   if (!Object.hasOwn(storeGuides, store)) return '';
   return `<section class="offer-section store-help" aria-labelledby="store-help-title"><h2 id="store-help-title">${shortStores[store]} giveaway guide</h2>
-    ${storeGuides[store].map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${answer}</p></details>`).join('')}</section>`;
+    ${storeGuides[store].map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${answer}</p></details>`).join('')}
+    <a class="detail-link" href="/guides/claim-free-${store}-games/">Read the ${shortStores[store]} claiming guide ${icon('arrow')}</a></section>`;
 }
 
 function archivePath(type = 'all', store = null) {
@@ -192,7 +195,7 @@ function archivePath(type = 'all', store = null) {
 
 function navigation(page) {
   return `<header class="site-nav"><div class="wrap nav-inner">${brand()}
-    <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a></nav></div></header>`;
+    <nav aria-label="Primary"><a href="/" ${page === 'tracker' ? 'aria-current="page"' : ''}>${icon('gift')}Giveaways</a><a href="/archive/" ${page === 'archive' ? 'aria-current="page"' : ''}>${icon('archive')}Archive</a><a href="/guides/" ${page === 'guides' ? 'aria-current="page"' : page === 'guide' ? 'aria-current="location"' : ''}>${icon('book')}Guides</a></nav></div></header>`;
 }
 
 function shell({ body, page, title, description, origin, path, store = null, structured = null, image = '', imageAlt = '', indexable = true, noindex = !indexable }) {
@@ -209,7 +212,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg?v=games-tokeep" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=games-tokeep"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
+<link rel="icon" href="/icon.svg?v=games-tokeep" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=history-guides"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -379,7 +382,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       const game = gameSlug(event, catalog);
       if (!available.has(game)) available.set(game, []);
       available.get(game).push(event);
-    } else if (state === 'ended') ended.push(event);
+    } else if (state === 'ended' && !event.historical) ended.push(event);
     else if (state === 'upcoming') upcoming.push(event);
     else if (state === 'unconfirmed') unconfirmed.push(event);
   }
@@ -404,7 +407,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       ${stale.length ? `<p class="data-notice" role="status">Awaiting a fresh check from ${stale.map(s => STORE_NAMES[s]).join(', ')}.</p>` : ''}
       ${statusList(upcoming,catalog,now,'Coming soon','upcoming',upcomingReveals(catalog,now,stores))}${statusList(unconfirmed,catalog,now,'Awaiting confirmation','unconfirmed')}
       <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>
-      ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section>${storeGuide(store)}</div>`;
+      ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No recently ended giveaways to show. Browse the archive for past offers.</p>'}</section>${storeGuide(store)}</div>`;
   const homeURL = !store && siteURL('/',origin);
   const structured = homeURL ? {'@context':'https://schema.org','@type':'WebSite',name:'Games ToKeep',url:homeURL} : null;
   return shell({body,page:'tracker',title,description,origin,path:storePath(store),store,structured});
@@ -419,7 +422,11 @@ function historyEntry(event, now) {
     <div class="timeline-dates">${event.start ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Start'} ${localTime(event.start, true)}</span>` : ''}
     ${end ? `<span>End ${localTime(end, true)}</span>` : '<span>End time unannounced</span>'}</div>
     ${status === 'announcement-ended' ? '<p class="announcement-note">Claim availability was never verified during this window.</p>' : ''}
-    ${url ? `<a class="evidence-link" href="${url}">${icon('link')}${event.verificationMethod === 'publisher' ? (event.category === 'trial' ? 'Publisher’s trial instructions' : 'Publisher announcement') : 'Official source'}</a>` : ''}</li>`;
+    ${event.historical ? `<div class="historical-evidence"><p>Historical giveaway documented from an official announcement.</p>
+      ${event.historyReview?.note ? `<p>${escape(event.historyReview.note)}</p>` : ''}
+      <ul>${(event.historyReview?.sources || []).filter(source => safeLink(source.url)).map(source => `<li><a class="evidence-link" href="${safeLink(source.url)}">${icon('link')}${escape(source.title)}</a></li>`).join('')}</ul>
+      ${event.historyReview?.checkedAt ? `<p class="source-review">Sources reviewed ${localTime(event.historyReview.checkedAt.slice(0,10),true)}. This is not a new giveaway.</p>` : ''}</div>` :
+      url ? `<a class="evidence-link" href="${url}">${icon('link')}${event.verificationMethod === 'publisher' ? (event.category === 'trial' ? 'Publisher’s trial instructions' : 'Publisher announcement') : 'Official source'}</a>` : ''}</li>`;
 }
 
 function currentAlternatives(catalog, now, slug, preferredStore) {
@@ -597,11 +604,11 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
         `<div class="availability">${statusCopy}<div class="actions">${state === 'ended' || state === 'announcement-ended' ? `<a class="detail-link" href="#offer-history">View offer history ${icon('archive')}</a>` : ''}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div></div>`}</div></div>
     ${claimGuides(live)}
-    ${live.some(event => event.category === 'keep') ? '' : currentAlternatives(catalog,now,slug,store)}
+    ${record.historical || live.some(event => event.category === 'keep') ? '' : currentAlternatives(catalog,now,slug,store)}
     ${summary || facts || trailer ? `<section class="about-game"><h2>About ${name}</h2>${summary ? `<p>${summary}</p>` : ''}${trailer ? `<a class="evidence-link game-trailer" href="${escape(trailer.url)}" aria-label="Watch the official trailer on YouTube (${name})">${icon('link')}Watch the official trailer on YouTube</a>` : ''}${facts}</section>` : ''}
     ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
     ${playerReviews(events,catalog,now)}
-    <section class="offer-section timeline" aria-labelledby="offer-history"><h2 id="offer-history" tabindex="-1">Offer history</h2><p class="history-note">Only promotions tracked by Games ToKeep are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
+    <section class="offer-section timeline" aria-labelledby="offer-history"><h2 id="offer-history" tabindex="-1">Offer history</h2><p class="history-note">${events.some(event => event.historical) ? 'Includes past giveaways documented by official sources. Earlier offers may be missing.' : 'Only promotions tracked by Games ToKeep are shown. Earlier offers may be missing.'} <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section>${record.historical ? currentAlternatives(catalog,now,slug,store) : ''}</article></div>`;
   const path = gamePath(record, catalog);
   const canonical = siteURL(path, origin);
   let structured = null;
@@ -669,7 +676,7 @@ export function renderVerification(origin = '') {
     <section><h2>When we check</h2><p>Automatic store checks are scheduled hourly. An active claim link requires verification within the last 24 hours. Expired offers lose their claim button; announced offers need a fresh check once they open. If a source cannot be checked, earlier records are retained and uncertain availability is labelled.</p></section>
     <section><h2>Regions and deadlines</h2><p>We verify US storefronts. Prices, eligibility and availability may differ in your region, so review the official offer before claiming.</p>
       <p>Exact deadlines display in your local time, with a UTC label when local conversion is unavailable. When a publisher gives only a date, we keep that date and mark the hour as unannounced.</p></section>
-    <section><h2>Game notes and history</h2><p>Descriptions and recommendations are based on store and publisher information; they are not claims of hands-on testing. Game pages link to official sources and retain the promotions we have tracked. Earlier giveaways may be missing from the history.</p></section>
+    <section><h2>Game notes and history</h2><p>Descriptions and recommendations are based on store and publisher information; they are not claims of hands-on testing. Game pages link to official sources and retain the promotions we have tracked. We also add past giveaways from official announcements, with their original dates and a separate source-review date. These historical records never establish current claim availability. Earlier giveaways may be missing from the history.</p></section>
     <a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></article></div>`;
   return shell({body,page:'verification',origin,path:'/how-we-verify/',title:'How We Verify Free Game Giveaways | Games ToKeep',
     description:'See how Games ToKeep checks Steam, Epic and GOG free-to-keep offers, including sources, update timing, US store coverage and giveaway history.'});
@@ -696,4 +703,49 @@ export function renderNotFound(origin = '', kind = 'page') {
     <div class="actions"><a class="claim-button" href="/">Browse giveaways ${icon('arrow')}</a><a class="detail-link" href="/archive/">Search the archive ${icon('arrow')}</a></div>
     </section></div>`;
   return shell({body,page:'not-found',origin,path:'/',indexable:false,title:`${label} Not Found | Games ToKeep`,description:message});
+}
+
+function guideRows(guides) {
+  return `<div class="guide-list">${guides.map(guide => `<a class="guide-row" href="/guides/${escape(guide.slug)}/"><div>
+    <span class="guide-label">${guide.store ? escape(shortStores[guide.store]) : 'The basics'}</span><h2>${escape(guide.title)}</h2><p>${escape(guide.description)}</p></div>${icon('arrow')}</a>`).join('')}</div>`;
+}
+
+function guideStructured(title, description, path, origin, article = false) {
+  const canonical = siteURL(path,origin);
+  if (!canonical) return null;
+  const items = [{name:'Giveaways',path:'/'},{name:'Guides',path:'/guides/'}];
+  if (article) items.push({name:title,path});
+  return {'@context':'https://schema.org','@graph':[
+    {'@type':article ? 'WebPage' : 'CollectionPage',name:title,description,url:canonical},
+    {'@type':'BreadcrumbList',itemListElement:items.map((item,index) => ({'@type':'ListItem',position:index+1,name:item.name,item:siteURL(item.path,origin)}))}
+  ]};
+}
+
+export function renderGuides(origin = '') {
+  const title = 'Free Game Claiming Guides';
+  const description = 'Learn how to claim free games on Steam, Epic and GOG, confirm they are in your library, and tell giveaways apart from free trials.';
+  const body = `<div class="wrap guides-wrap">${breadcrumbTrail([{name:'Giveaways',path:'/'},{name:'Guides'}])}
+    <header class="guide-header"><p class="hero-kicker">${icon('book')}Claim it. Keep it.</p><h1>Free game <em>guides.</em></h1><p>${description}</p></header>
+    ${guideRows(GUIDES)}<p class="guide-bottom">Ready to find your next game? <a href="/">Browse current giveaways ${icon('arrow')}</a></p></div>`;
+  return shell({body,page:'guides',title:title+' | Games ToKeep',description,origin,path:'/guides/',structured:guideStructured(title,description,'/guides/',origin)});
+}
+
+export function renderGuide(slug, origin = '') {
+  const guide = GUIDES.find(item => item.slug === slug);
+  if (!guide) return null;
+  const path = '/guides/' + guide.slug + '/';
+  const destination = guide.store ? storePath(guide.store) : '/';
+  const body = `<div class="wrap guides-wrap">${breadcrumbTrail([{name:'Giveaways',path:'/'},{name:'Guides',path:'/guides/'},{name:guide.title}])}
+    <article class="guide-article"><header class="guide-header"><p class="hero-kicker">${icon('book')}${guide.store ? escape(shortStores[guide.store]) + ' claiming guide' : 'Know your offer'}</p>
+      <h1>${escape(guide.title)}</h1><p>${escape(guide.intro)}</p><a class="detail-link" href="${destination}">Browse ${guide.store ? shortStores[guide.store] + ' ' : 'current '}giveaways ${icon('arrow')}</a></header>
+      <div class="guide-layout"><nav class="guide-contents" aria-label="On this page"><h2>On this page</h2><ol>${guide.sections.map(section => `<li><a href="#${escape(section.id)}">${escape(section.title)}</a></li>`).join('')}<li><a href="#official-sources">Official sources</a></li></ol></nav>
+        <div class="guide-prose">${guide.sections.map(section => `<section aria-labelledby="${escape(section.id)}"><h2 id="${escape(section.id)}" tabindex="-1">${escape(section.title)}</h2>
+          ${(section.paragraphs || []).map(text => `<p>${escape(text)}</p>`).join('')}
+          ${section.steps?.length ? `<ol class="claim-steps">${section.steps.map(text => `<li>${escape(text)}</li>`).join('')}</ol>` : ''}
+          ${section.bullets?.length ? `<ul>${section.bullets.map(text => `<li>${escape(text)}</li>`).join('')}</ul>` : ''}</section>`).join('')}
+          <section aria-labelledby="official-sources"><h2 id="official-sources" tabindex="-1">Official sources</h2><ul class="guide-sources">${guide.sources.filter(source => safeLink(source.url)).map(source => `<li><a href="${safeLink(source.url)}">${escape(source.title)} ${icon('arrow')}</a></li>`).join('')}</ul></section>
+          <aside class="guide-next"><h2>Find your next giveaway</h2><p>Check the current offer and its deadline before claiming. Past promotions are kept in the archive.</p><div class="actions"><a class="detail-link" href="${destination}">Current giveaways ${icon('arrow')}</a><a class="detail-link" href="${escape(archivePath('keep',guide.store))}">Giveaway history ${icon('archive')}</a></div></aside>
+        </div></div></article><section class="related-guides" aria-labelledby="related-guides-title"><h2 id="related-guides-title">More claiming guides</h2>${guideRows(GUIDES.filter(item => item !== guide))}</section></div>`;
+  return shell({body,page:'guide',title:guide.title+' | Games ToKeep',description:guide.description,origin,path,
+    structured:guideStructured(guide.title,guide.description,path,origin,true)});
 }
