@@ -1189,6 +1189,20 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Document giveaway coverage and page metadata audit`
 
+## 2026-12-04 · 69 · Refresh due observations and verify recovery from an actual Epic connection failure
+
+**Actual source check:** The due all-store check began at **2026-12-04 01:20:42.735 UTC**. Nine requests returned HTTP 200, covering Steam discovery and its two tracked trials, plus GOG's configuration, giveaway and product. The Epic featured-feed request failed with `fetch failed` at **01:20:49.124**. The saved result correctly advanced Steam/GOG observations, retained the previous Epic events and reveal evidence, and recorded one failed Epic attempt without advancing its successful-check time or the catalogue's complete-success timestamp. No candidate or campaign was added.
+
+**Partial-result validation:** Replayed all ten captured outcomes with network requests replaced locally. The resulting catalogue exactly matched the saved partial result and used exactly the captured request set. Epic records, announcements, publisher evidence, review captures and candidate-file bytes were unchanged. Private health reported only Epic as degraded. Homepage/Epic renders showed “Awaiting a fresh check from Epic Games Store”; Steam/GOG did not. All four RSS outputs remained byte-identical to the previous catalogue at the same instant, with **2 / 0 / 1 / 1** current keep items. The still-fresh Epic offer retained its original evidence date rather than being silently renewed or removed.
+
+**Scoped recovery:** After about two minutes, ran the existing local `--store epic` command once. Its sole official-feed request returned HTTP 200 at **01:22:50.319**, recording a new successful observation at **01:22:48.920**. An offline replay matched the recovered catalogue exactly. Steam/GOG records and source health stayed byte-equivalent to the preceding partial result; reviews and candidates were untouched. Epic's failure state cleared. The complete-success timestamp remains **00:04:27.892**, correctly distinguishing this recovery from another successful all-store run.
+
+**Final validation:** Compared with the catalogue before this round, exactly **16 leaf observation dates** changed; campaign identity, eligibility, claim destinations and deadlines did not. All **360 tests**, the build and diff checks passed. The restarted preview returned 200 for the homepage, three store pages and both current keep details, with claim counts **2 / 0 / 1 / 1 / 1 / 1**, no trial actions and no source/fallback warnings. Its public API reports the successful per-store timestamps. The four actual RSS responses remain unchanged, and all **17 sitemap destinations** return 200. The two current keeps remain Strange Antiquities and Overclocked.
+
+**Scope:** Real observation updates and this log. Replay inputs remained separate from source evidence; local operational storage, application code and approved design were unchanged. No push or deployment occurred.
+
+**Commit message:** `Refresh store observations after scoped Epic recovery`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

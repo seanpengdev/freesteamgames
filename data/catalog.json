@@ -59,7 +59,7 @@
       "summary": "Leave Vault 76 and explore the Appalachian wasteland, alone or with other survivors.",
       "sourceUrl": "https://fallout.bethesda.net/en-US/freeplay",
       "storeUrl": "https://store.steampowered.com/app/1151340/?cc=us",
-      "verifiedAt": "2026-12-04T00:04:27.892Z",
+      "verifiedAt": "2026-12-04T01:20:42.735Z",
       "image": "/media/fallout-76.webp",
       "region": "US",
       "hero": "/media/fallout-76-hero.webp",
@@ -80,7 +80,7 @@
         ],
         "thirdPartyAccount": "Bethesda.net (Supports Linking to Steam Account)",
         "sourceUrl": "https://store.steampowered.com/app/1151340/?cc=US&l=english",
-        "observedAt": "2026-12-04T00:04:27.892Z"
+        "observedAt": "2026-12-04T01:20:42.735Z"
       },
       "requirements": {
         "minimum": [
@@ -92,7 +92,7 @@
           }
         ],
         "sourceUrl": "https://store.steampowered.com/app/1151340/?cc=US&l=english",
-        "observedAt": "2026-12-04T00:04:27.892Z"
+        "observedAt": "2026-12-04T01:20:42.735Z"
       }
     },
     {
@@ -249,7 +249,7 @@
       "region": "US",
       "genre": "Action",
       "summary": "Fight Arachnid swarms in a cooperative first-person shooter for up to 16 players, gathering resources and building defenses to protect objectives.",
-      "verifiedAt": "2026-12-04T00:04:27.892Z",
+      "verifiedAt": "2026-12-04T01:20:42.735Z",
       "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
       "storeUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
       "facts": {
@@ -261,7 +261,7 @@
           "online-co-op"
         ],
         "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
-        "observedAt": "2026-12-04T00:04:27.892Z"
+        "observedAt": "2026-12-04T01:20:42.735Z"
       },
       "requirements": {
         "minimum": [
@@ -272,7 +272,7 @@
           }
         ],
         "sourceUrl": "https://store.steampowered.com/app/1268750/?cc=US&l=english",
-        "observedAt": "2026-12-04T00:04:27.892Z"
+        "observedAt": "2026-12-04T01:20:42.735Z"
       },
       "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1268750/header.jpg?t=1796324196",
       "categories": [
@@ -310,7 +310,7 @@
       "start": "2026-12-03T16:00:00.000Z",
       "end": "2026-12-10T16:00:00.000Z",
       "region": "US",
-      "verifiedAt": "2026-12-04T00:04:27.892Z",
+      "verifiedAt": "2026-12-04T01:22:48.920Z",
       "storeUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
       "sourceUrl": "https://store.epicgames.com/en-US/p/strange-antiquities-e37660",
       "originalPrice": "$17.99",
@@ -329,7 +329,7 @@
       "start": "2026-12-03T13:08:45.289Z",
       "startEvidence": "first-verified",
       "end": "2026-12-05T14:00:59.000Z",
-      "verifiedAt": "2026-12-04T00:04:27.892Z",
+      "verifiedAt": "2026-12-04T01:20:42.735Z",
       "storeUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
       "originalPrice": "$14.99",
@@ -350,7 +350,7 @@
           "русский"
         ],
         "sourceUrl": "https://www.gog.com/en/game/overclocked_a_history_of_violence",
-        "observedAt": "2026-12-04T00:04:27.892Z"
+        "observedAt": "2026-12-04T01:20:42.735Z"
       },
       "genre": "Adventure",
       "summary": "Set against the backdrop of a catastrophic thunderstorm raging over New York City, Overclocked explores an archetypical, yet actual condition of mankind: violence.",
@@ -363,24 +363,24 @@
   "stores": {
     "steam": {
       "ok": true,
-      "checkedAt": "2026-12-04T00:04:27.892Z",
-      "attemptedAt": "2026-12-04T00:04:27.892Z",
+      "checkedAt": "2026-12-04T01:20:42.735Z",
+      "attemptedAt": "2026-12-04T01:20:42.735Z",
       "consecutiveFailures": 0,
       "failedSince": null,
       "lastErrors": []
     },
     "epic": {
       "ok": true,
-      "checkedAt": "2026-12-04T00:04:27.892Z",
-      "attemptedAt": "2026-12-04T00:04:27.892Z",
+      "checkedAt": "2026-12-04T01:22:48.920Z",
+      "attemptedAt": "2026-12-04T01:22:48.920Z",
       "consecutiveFailures": 0,
       "failedSince": null,
       "lastErrors": []
     },
     "gog": {
       "ok": true,
-      "checkedAt": "2026-12-04T00:04:27.892Z",
-      "attemptedAt": "2026-12-04T00:04:27.892Z",
+      "checkedAt": "2026-12-04T01:20:42.735Z",
+      "attemptedAt": "2026-12-04T01:20:42.735Z",
       "consecutiveFailures": 0,
       "failedSince": null,
       "lastErrors": []
@@ -393,7 +393,7 @@
         "store": "epic",
         "type": "mystery-reveal",
         "revealAt": "2026-12-10T16:00:00.000Z",
-        "verifiedAt": "2026-12-04T00:04:27.892Z",
+        "verifiedAt": "2026-12-04T01:22:48.920Z",
         "sourceUrl": "https://store.epicgames.com/en-US/free-games"
       }
     ]
