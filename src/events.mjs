@@ -116,7 +116,7 @@ export function calendarFor(event) {
   const title = label + ' — ' + event.title;
   const description = timed ? title : title + '. The publisher announced the date only.';
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dropweek//Game Deadlines//EN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Games ToKeep//Game Deadlines//EN',
     'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:' + calendarText(event.id) + '@dropweek',
     'DTSTAMP:' + calendarUTC(Number.isFinite(verified) ? verified : Date.now()),
     timed ? 'DTSTART:' + calendarUTC(endsAt) : 'DTSTART;VALUE=DATE:' + endDay.replace(/-/g, ''),

@@ -27,4 +27,4 @@ await build({
   }]
 });
 await writeFile('dist/server/package.json', '{"type":"module"}\n');
-console.log('Built Dropweek with ' + Object.keys(assets).length + ' local assets.');
+console.log('Built Games ToKeep with ' + Object.keys(assets).length + ' local assets.');

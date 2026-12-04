@@ -1,4 +1,6 @@
-# Dropweek · Free PC Game Giveaways
+# Games ToKeep · Free PC Game Giveaways
+
+Public branding uses **Games ToKeep**. Legacy package/module identifiers, maintenance headers and secrets, browser history keys, calendar UIDs, and Cloudflare resource names remain stable for compatibility; a display-name change does not migrate the site domain or existing subscriptions.
 
 An English-language tracker for normally paid PC games offered free to keep on the US Steam, Epic Games Store and GOG storefronts. The homepage lists confirmed giveaways in deadline order. Store pages live at `/steam/`, `/epic/` and `/gog/`. Each tracked game has a permanent `/game/<slug>/` page with official links and promotion history. Free trials have their own filter in the archive. HTML renders on the server and exact times switch from UTC to the visitor’s time zone in the browser. The app stores daily aggregate page views, store clicks and calendar downloads.
 
@@ -125,7 +127,7 @@ Game titles and descriptions follow the selected offer's actual state: current, 
 
 Sitemap game URLs use the same supported-store and `keep`/`trial` membership as detail pages. Pending and ended campaigns remain discoverable; unrelated or unsupported legacy records do not create links to missing pages. Multiple qualifying records for the same game produce one URL.
 
-The HTTPS root homepage declares a minimal `WebSite` record with the existing Dropweek brand and canonical homepage URL. Store pages do not declare separate websites, and HTTP local previews omit this URL metadata. This expresses a site-name preference; it does not guarantee Google's displayed name, snippets, rich results or indexing. Public Search Console verification still requires the deployed property.
+The HTTPS root homepage declares a minimal `WebSite` record with the Games ToKeep brand and canonical homepage URL. Store pages do not declare separate websites, and HTTP local previews omit this URL metadata. This expresses a site-name preference; it does not guarantee Google's displayed name, snippets, rich results or indexing. Public Search Console verification still requires the deployed property.
 
 ## Anonymous engagement counts
 

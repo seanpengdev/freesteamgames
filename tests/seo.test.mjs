@@ -4,7 +4,7 @@ import { renderHome, renderGame, renderArchive, renderVerification } from '../sr
 
 const origin = 'https://dropweek.example';
 const now = new Date('2026-12-03T13:00:00Z');
-const fallback = origin + '/media/social-preview.png';
+const fallback = origin + '/media/social-preview.png?v=games-tokeep';
 function event(extra = {}) {
   return { id:'seo-check', productId:'seo-product', gameSlug:'seo-check', title:'A Game', store:'epic',
     category:'keep', start:'2026-12-02T12:00:00Z', end:'2026-12-07T12:00:00Z', verifiedAt:now.toISOString(),
@@ -51,7 +51,7 @@ test('home, store, archive and verification pages share the known-size brand fal
     assert.equal(meta(html,'og:image'),fallback);
     assert.equal(meta(html,'og:image:width'),'1200');
     assert.equal(meta(html,'og:image:height'),'630');
-    assert.equal(meta(html,'og:site_name'),'Dropweek');
+    assert.equal(meta(html,'og:site_name'),'Games ToKeep');
     assert.equal(meta(html,'twitter:card'),'summary_large_image');
     assert.equal(meta(html,'twitter:image'),fallback);
     assert.match(meta(html,'og:image:alt'),/Steam, Epic, and GOG/);
@@ -105,9 +105,9 @@ test('non-HTTPS previews omit canonical, share images and structured URLs instea
 test('homepage site-name data matches the visible brand and canonical home without inventing search or organization features',()=>{
   const html=renderHome({events:[]},now,origin);
   const data=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
-  assert.deepEqual(data,{'@context':'https://schema.org','@type':'WebSite',name:'Dropweek',url:origin+'/'});
+  assert.deepEqual(data,{'@context':'https://schema.org','@type':'WebSite',name:'Games ToKeep',url:origin+'/'});
   assert.equal(meta(html,'og:site_name'),data.name);
-  assert.match(html,/<span>Dropweek<\/span>/);
+  assert.match(html,/<span>Games ToKeep<\/span>/);
   assert.match(html,/rel="canonical" href="https:\/\/dropweek.example\/"/);
   for(const store of ['steam','epic','gog'])assert.doesNotMatch(renderHome({events:[]},now,origin,store),/"@type":"WebSite"/);
   for(const base of ['', 'http://127.0.0.1:52163','https://user:secret@dropweek.example'])

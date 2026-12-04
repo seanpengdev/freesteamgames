@@ -4,7 +4,7 @@ import { renderHome, renderVerification } from '../src/render.mjs';
 
 test('verification page renders without a catalogue and links to the evidence and current offers', () => {
   const html = renderVerification('https://dropweek.example');
-  assert.match(html, /<title>How We Verify Free Game Giveaways \| Dropweek<\/title>/);
+  assert.match(html, /<title>How We Verify Free Game Giveaways \| Games ToKeep<\/title>/);
   assert.match(html, /rel="canonical" href="https:\/\/dropweek.example\/how-we-verify\/"/);
   assert.match(html, /<h1>How we verify <em>giveaways<\/em><\/h1>/);
   assert.match(html, /href="https:\/\/partner.steamgames.com\/doc\/marketing\/discounts\/freetokeep\?language=english"/);

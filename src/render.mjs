@@ -134,7 +134,7 @@ function weekLabel(now) {
 }
 
 function brand() {
-  return `<a class="brand" href="/" aria-label="Dropweek home"><svg viewBox="0 0 36 35" class="brand-icon" fill="none" aria-hidden="true"><g fill="currentColor" transform="skewX(-10)"><path d="M7 4h8v13l5 4-6 5-7-6z"/><path d="M18 4h8v9l3-2V4h6v11L20 28l-5-4 11-10-8 6z"/></g></svg><span>Dropweek</span></a>`;
+  return `<a class="brand" href="/" aria-label="Games ToKeep home"><svg viewBox="0 0 36 35" class="brand-icon" fill="none" aria-hidden="true"><path fill="currentColor" d="M30 4H12L5 11v14l7 6h18V17H18v6h6v2H15l-3-3v-8l3-3h15z"/></svg><span>Games ToKeep</span></a>`;
 }
 
 const shortStores = { steam: 'Steam', epic: 'Epic', gog: 'GOG' };
@@ -198,18 +198,18 @@ function navigation(page) {
 function shell({ body, page, title, description, origin, path, store = null, structured = null, image = '', imageAlt = '', indexable = true, noindex = !indexable }) {
   const canonical = indexable ? siteURL(path, origin) : '';
   const artwork = absoluteMedia(image, origin);
-  const preview = canonical && (artwork || siteURL('/media/social-preview.png', origin));
-  const previewAlt = artwork ? imageAlt : 'Dropweek: free games to keep on Steam, Epic, and GOG.';
+  const preview = canonical && (artwork || siteURL('/media/social-preview.png?v=games-tokeep', origin));
+  const previewAlt = artwork ? imageAlt : 'Games ToKeep: free games to keep on Steam, Epic, and GOG.';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#111318">
 ${noindex ? '<meta name="robots" content="noindex">' : ''}
-${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Dropweek">
+${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Games ToKeep">
 ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta property="og:image:alt" content="${escape(previewAlt)}">${artwork ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=breadcrumb-size"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
+<link rel="icon" href="/icon.svg?v=games-tokeep" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=games-tokeep"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -388,7 +388,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
   const groups = [...available.values()];
   const stale = staleStores(catalog, stores, now);
   const storeName = STORE_NAMES[store];
-  const title = store ? `Free ${shortStores[store]} Game Giveaways | Dropweek` : 'Free PC Game Giveaways – Steam, Epic & GOG | Dropweek';
+  const title = store ? `Free ${shortStores[store]} Game Giveaways | Games ToKeep` : 'Free PC Game Giveaways – Steam, Epic & GOG | Games ToKeep';
   const description = storeDescriptions[store] ??
     'Track limited-time PC game giveaways on Steam, the Epic Games Store and GOG. Find games you can keep, with US claim deadlines and official store links.';
   const follow = feedFollow(store,origin);
@@ -406,7 +406,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
       <section class="offer-section" id="recently-ended"><div class="section-heading"><h2>Recently ended</h2><a class="archive-link" href="${escape(archivePath('keep',store))}">View archive ${icon('arrow')}</a></div>
       ${ended.length ? `<div class="history-list">${ended.slice(0,3).map(event => historyRow(event,catalog)).join('')}</div>` : '<p class="type-empty">No past giveaways recorded here yet.</p>'}</section>${storeGuide(store)}</div>`;
   const homeURL = !store && siteURL('/',origin);
-  const structured = homeURL ? {'@context':'https://schema.org','@type':'WebSite',name:'Dropweek',url:homeURL} : null;
+  const structured = homeURL ? {'@context':'https://schema.org','@type':'WebSite',name:'Games ToKeep',url:homeURL} : null;
   return shell({body,page:'tracker',title,description,origin,path:storePath(store),store,structured});
 }
 
@@ -464,7 +464,7 @@ function gameMetadata(event, now) {
     title = `${name} ${keep ? 'Giveaway' : 'Free Trial'} Ended – Offer History`;
     description = `The tracked ${store} ${kind} for ${name} has ended. Review its dates and official source, or browse current free-to-keep games.`;
   }
-  return { title: title + ' | Dropweek', description };
+  return { title: title + ' | Games ToKeep', description };
 }
 
 function versionFacts(events, now) {
@@ -601,7 +601,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
     ${summary || facts || trailer ? `<section class="about-game"><h2>About ${name}</h2>${summary ? `<p>${summary}</p>` : ''}${trailer ? `<a class="evidence-link game-trailer" href="${escape(trailer.url)}" aria-label="Watch the official trailer on YouTube (${name})">${icon('link')}Watch the official trailer on YouTube</a>` : ''}${facts}</section>` : ''}
     ${editorial ? `<section class="about-game"><h2>Why play it</h2><p>${editorial}</p></section>` : ''}
     ${playerReviews(events,catalog,now)}
-    <section class="offer-section timeline" aria-labelledby="offer-history"><h2 id="offer-history" tabindex="-1">Offer history</h2><p class="history-note">Only promotions tracked by Dropweek are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
+    <section class="offer-section timeline" aria-labelledby="offer-history"><h2 id="offer-history" tabindex="-1">Offer history</h2><p class="history-note">Only promotions tracked by Games ToKeep are shown. Earlier offers may be missing. <a href="/how-we-verify/">How we verify</a></p><ol>${events.map(event => historyEntry(event,now)).join('')}</ol></section></article></div>`;
   const path = gamePath(record, catalog);
   const canonical = siteURL(path, origin);
   let structured = null;
@@ -651,14 +651,14 @@ export function renderArchive(catalog, now = new Date(), origin = '', type = nul
     <p class="visually-hidden" data-archive-status role="status" aria-atomic="true"></p>
     <div class="history-list" data-archive-list>${visible.map(event => historyRow(event,catalog)).join('') || `<div class="type-empty"><p>${empty}</p>${allStoresLink}</div>`}</div>
     <div hidden data-no-results class="type-empty"><p>No ended offers match your search.</p>${allStoresLink}</div></section></div>`;
-  return shell({body,page:'archive',path:'/archive/',origin,title:'PC Game Giveaway & Trial Archive | Dropweek',
+  return shell({body,page:'archive',path:'/archive/',origin,title:'PC Game Giveaway & Trial Archive | Games ToKeep',
     description:'Browse past Steam, Epic Games Store and GOG PC game giveaways. Check promotion dates, library platforms and official sources.'});
 }
 
 export function renderVerification(origin = '') {
   const body = `<div class="wrap verification-wrap">${breadcrumbTrail([{name:'Giveaways',path:'/'},{name:'How we verify'}])}
     <article class="verification-page"><header class="verification-header"><p class="hero-kicker">Our approach</p><h1>How we verify <em>giveaways</em></h1>
-      <p>Dropweek helps you find normally paid PC games you can claim free and keep on Steam, the Epic Games Store, and GOG. Here is what we check before listing an offer.</p></header>
+      <p>Games ToKeep helps you find normally paid PC games you can claim free and keep on Steam, the Epic Games Store, and GOG. Here is what we check before listing an offer.</p></header>
     <section><h2>What qualifies</h2><p>A free-to-keep offer gives you a game license that remains after the promotion ends. Claiming before the deadline matters; installing before it does not. <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">Steam’s free-to-keep documentation</a> and the <a href="https://www.epicgames.com/site/epic-games-store-faq">Epic Games Store FAQ</a> explain this distinction.</p>
       <p>Our current giveaway list is for complete base games. Permanently free-to-play games, demos, DLC and reward packs are excluded. <a href="/archive/?type=trial">Free trials</a> are labelled separately: their play access ends with the trial.</p></section>
     <section><h2>Where offers come from</h2><ul class="verification-list">
@@ -671,8 +671,8 @@ export function renderVerification(origin = '') {
       <p>Exact deadlines display in your local time, with a UTC label when local conversion is unavailable. When a publisher gives only a date, we keep that date and mark the hour as unannounced.</p></section>
     <section><h2>Game notes and history</h2><p>Descriptions and recommendations are based on store and publisher information; they are not claims of hands-on testing. Game pages link to official sources and retain the promotions we have tracked. Earlier giveaways may be missing from the history.</p></section>
     <a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></article></div>`;
-  return shell({body,page:'verification',origin,path:'/how-we-verify/',title:'How We Verify Free Game Giveaways | Dropweek',
-    description:'See how Dropweek checks Steam, Epic and GOG free-to-keep offers, including sources, update timing, US store coverage and giveaway history.'});
+  return shell({body,page:'verification',origin,path:'/how-we-verify/',title:'How We Verify Free Game Giveaways | Games ToKeep',
+    description:'See how Games ToKeep checks Steam, Epic and GOG free-to-keep offers, including sources, update timing, US store coverage and giveaway history.'});
 }
 
 export function renderUnavailable(origin = '', path = '/') {
@@ -683,17 +683,17 @@ export function renderUnavailable(origin = '', path = '/') {
     </section></div>`;
   // A temporary storage failure is not a request to remove this URL from search.
   return shell({body,page:'unavailable',origin,path,indexable:false,noindex:false,
-    title:'Game Details Temporarily Unavailable | Dropweek',description:message});
+    title:'Game Details Temporarily Unavailable | Games ToKeep',description:message});
 }
 
 export function renderNotFound(origin = '', kind = 'page') {
   const game = kind === 'game';
   const label = game ? 'Game' : 'Page';
   const message = game ? 'We couldn’t find a tracked game at this address. Browse current giveaways or look up past offers in the archive.'
-    : 'This link doesn’t match a page on Dropweek. Browse current giveaways or look up past offers in the archive.';
+    : 'This link doesn’t match a page on Games ToKeep. Browse current giveaways or look up past offers in the archive.';
   const body = `<div class="wrap not-found-wrap"><section class="not-found" aria-labelledby="not-found-title">
     <p class="hero-kicker">404</p><h1 id="not-found-title">${label} <em>not found</em></h1><p class="not-found-message">${message}</p>
     <div class="actions"><a class="claim-button" href="/">Browse giveaways ${icon('arrow')}</a><a class="detail-link" href="/archive/">Search the archive ${icon('arrow')}</a></div>
     </section></div>`;
-  return shell({body,page:'not-found',origin,path:'/',indexable:false,title:`${label} Not Found | Dropweek`,description:message});
+  return shell({body,page:'not-found',origin,path:'/',indexable:false,title:`${label} Not Found | Games ToKeep`,description:message});
 }

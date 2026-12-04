@@ -35,7 +35,8 @@ a,button{transition:color .16s ease,background-color .16s ease,border-color .16s
 .site-nav{position:relative;z-index:2;border-bottom:1px solid #292c32;background:#121419}
 .nav-inner{min-height:4.625rem;display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(2rem,5vw,5.5rem)}
 .nav-inner>.brand{margin-block:.7rem}
-.brand{display:inline-flex;align-items:center;gap:.46rem;width:fit-content;font-size:1.46rem;color:var(--text);font-weight:850;letter-spacing:-.09em;line-height:1;white-space:nowrap}
+.brand{display:inline-flex;align-items:center;gap:.46rem;width:fit-content;max-width:100%;font-size:1.46rem;color:var(--text);font-weight:850;letter-spacing:-.045em;line-height:1.1}
+.brand span{min-width:0}
 .brand-icon{width:2.02rem;height:2.05rem;color:var(--accent);flex:none}
 .site-nav nav{align-self:stretch;display:flex;align-items:stretch;flex-wrap:wrap;gap:0 1.7rem}
 .site-nav nav a{position:relative;display:inline-flex;align-items:center;gap:.45rem;min-height:2.75rem;color:var(--muted);font-size:.91rem;font-weight:650}

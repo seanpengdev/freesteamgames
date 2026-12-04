@@ -159,7 +159,7 @@ test('unavailable game pages recommend verified giveaways, preferring the same s
   assert.match(related,/data-countdown=/);
   assert.match(related,/href="\/game\/shared\/"/);
   assert.doesNotMatch(related,/href="\/game\/old-and-gold\/"/);
-  assert.match(html,/Only promotions tracked by Dropweek/);
+  assert.match(html,/Only promotions tracked by Games ToKeep/);
 
   const available = {...old,end:'2026-12-07T12:00:00Z'};
   assert.doesNotMatch(renderGame(catalog([available,...candidates]),now,origin,'old-and-gold'),/related-offers/);

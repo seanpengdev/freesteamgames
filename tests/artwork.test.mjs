@@ -118,6 +118,6 @@ test('responsive artwork does not expand the media allowlist or turn unsafe sour
     }
     const structured = JSON.parse(detail.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     assert.equal(structured['@graph'].find(item => item['@type'] === 'VideoGame').image, undefined);
-    assert.ok(detail.includes('<meta property="og:image" content="' + origin + '/media/social-preview.png">'));
+    assert.ok(detail.includes('<meta property="og:image" content="' + origin + '/media/social-preview.png?v=games-tokeep">'));
   }
 });

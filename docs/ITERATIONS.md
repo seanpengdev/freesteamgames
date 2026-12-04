@@ -1251,6 +1251,16 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Increase breadcrumb text size for readability`
 
+## 2026-12-04 · User-requested rename · Adopt Games ToKeep
+
+**Change:** Apply the owner's exact chosen name, **Games ToKeep**, to header/footer links and accessible names, page titles, verification and history copy, error pages, homepage `WebSite.name`, Open Graph site name, default sharing descriptions, RSS channel titles and the legacy calendar producer label. Replace the old angular mark with an orange G in the shared brand, favicon and editable share-card source; render the local 1200 × 630 PNG again. Version stylesheet, icon and sharing-image URLs as `games-tokeep` while retaining the underlying asset paths. Ease wordmark letter spacing and allow it to wrap at the space when text is enlarged. Keep the requested 14.4px breadcrumb size.
+
+**Validation:** All **360 tests**, build and diff checks passed. Actual Chrome checks covered home and Bread and Fred at **320/360/390/768/1440px**, with normal and 200% root text: **20 layouts**, with no horizontal overflow, clipped brand/navigation text or page errors. Header/footer brand links retained visible keyboard focus. Checked **18 local pages**, including all tracked game routes and a 404, plus **four RSS channels**, for consistent branding. Header/footer home links and Archive navigation worked, and a Recently ended visit still opened the detail page at scroll position zero. Inspected desktop, mobile, enlarged-text and share-card screenshots. Independently verified versioned and original sharing-image paths and the new icon return 200 with the correct MIME type and source bytes; existing SEO tests verify the HTTPS share metadata and homepage site-name record.
+
+**Scope:** A local public-brand change, not a domain or deployment migration. Preserve Cloudflare resource names, package and virtual module identifiers, maintenance credentials/header and derivation salt, browser history state key, calendar UIDs and RSS GUIDs. Historical log entries retain the brand used at the time. Catalogue data, source observation dates, approved homepage heading/intro and operational storage are unchanged. Autonomous iteration remains paused; no push or deployment occurred.
+
+**Commit message:** `Rename public brand to Games ToKeep`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
