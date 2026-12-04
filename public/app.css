@@ -86,6 +86,7 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .follow-link .icon,.archive-link .icon,.detail-link .icon,.evidence-link .icon{width:.95rem;height:.95rem}
 .follow-link:hover,.archive-link:hover,.evidence-link:hover,.detail-link:hover,.breadcrumbs a:hover,.game-copy h2 a:hover,.game-copy h3 a:hover{color:var(--accent)}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-bottom:1rem}
+.offer-section>.section-heading{flex-wrap:wrap}
 .live-heading{margin:1.15rem 0 .7rem}
 .live-counter,.sort-note,.countdown,.store-tag,.state{font-family:var(--mono)}
 .live-counter{display:flex;align-items:center;gap:.55rem;color:#dde3df;font-size:.78rem;text-transform:uppercase;letter-spacing:.065em;font-weight:650}

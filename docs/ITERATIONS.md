@@ -1203,6 +1203,20 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Refresh store observations after scoped Epic recovery`
 
+## 2026-12-04 · 70 · Keep the history heading readable when text is enlarged
+
+**Observed problem:** Actual Chrome screenshots showed the homepage's “Recently ended” heading squeezed beside “View archive”. At **320px with 200% root text**, the heading occupied five lines with words broken into fragments; at 390px it occupied three. The initial 24-layout overflow/overlap probe found no geometric overflow, illustrating why visual inspection was still necessary. The same section appears on all three store pages.
+
+**Change:** Allow the direct section-heading row inside offer sections to wrap. At narrow widths the archive link moves below the title instead of consuming its reading width. Keep the existing alignment, typography and text; the already-wrapping related-games section behaves as before. Increment the stylesheet URL version to `section-wrap`. An initial baseline-alignment experiment altered ordinary desktop spacing, so that alignment change was not included.
+
+**Validation:** All **360 tests**, the build and diff checks passed. Actual rebuilt Chrome comparisons covered the homepage and three store pages at **320px, 390px, 768px and 1440px**, with normal and 200% root text: **32 before/after comparisons, 64 layouts**. The enlarged narrow heading now uses two complete-word lines; at 320px with ordinary text it uses one line. All measured heading/link geometry remained identical at 768/1440px and at 390px with ordinary text. No horizontal overflow appeared, claim counts and archive destinations were unchanged, and all **32 keyboard journeys** retained visible focus and the correct keep/store archive filter. Before/after mobile and desktop screenshots were inspected. No persistent test was added merely to assert this small CSS rule.
+
+**Separate claim-flow check:** An independent in-memory three-store fixture used distinct Steam/Epic/GOG deadlines for one game. Across 12 home/detail layouts at 320/390/768px and normal/200% text, 36 focused claim entrances and 72 keyboard/mouse activations retained the matching event, store URL and deadline. Buttons could wrap at enlarged text but remained readable and unclipped. No script error, overflow or external claim request occurred; this check justified no further change.
+
+**Scope and pause:** One CSS wrapping rule, its asset URL version and this log. Catalogue/candidate files, observation timestamps, operational storage, offer rules and approved heading/copy are unchanged. The owner requested a pause after this iteration; stop autonomous work after the local commit and completion checks. No push or deployment occurred.
+
+**Commit message:** `Keep history headings readable with enlarged text`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
