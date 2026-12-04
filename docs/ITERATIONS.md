@@ -1175,6 +1175,20 @@ Chrome checked both real-game fixture identities across active, freshly unconfir
 
 **Commit message:** `Clarify unconfirmed offers after successful store checks`
 
+## 2026-12-04 · 68 · Recheck discovery coverage and page metadata without inventing new offers
+
+**Coverage evidence:** The read-only Epic audit at **2026-12-04 00:23:12.962 UTC** completed successfully: two GamerPower PC-game leads, one featured official giveaway, one covered game and one lead still requiring official verification. Strange Antiquities matches both the official featured feed and the existing catalogue. MAFIA HOTEL remains unconfirmed for the US market; its third-party deadline did not become official evidence. No challenged product endpoint was retried, and this audit did not renew the public catalogue.
+
+**Competitor review:** [FreeToKeep's homepage](https://freetokeep.gg/) and [Steam](https://freetokeep.gg/steam), [Epic](https://freetokeep.gg/epic) and [GOG](https://freetokeep.gg/gog) pages returned HTTP 200 at **00:23:25 UTC**. Steam still listed no current giveaway; the qualifying confirmed games remained Strange Antiquities and Overclocked. Epic's December 10 reveal still supplied no game identity. [IndieGameBundles' temporary-free list](https://www.indiegamebundles.com/category/free/temporarily-free/) returned 200 at **00:23:26** with no newly qualifying article. Mobile games, keys, subscriptions and games becoming paid did not justify additions. These checks establish coverage of the inspected pages, not exhaustive coverage of the stores.
+
+**Separate on-page audit:** Re-read Google's guidance on [structured-data content](https://developers.google.com/search/docs/appearance/structured-data/sd-policies) and [canonical consistency](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls). At **01:19:52.209 UTC**, compiled the current Worker and inspected its actual responses in Chrome with JavaScript disabled and external requests blocked. A read-only in-memory database adapter supplied the unchanged real catalogue; any background write was treated as an error. All **17 sitemap pages** returned 200 with one H1, unique titles/descriptions and matching canonical/Open Graph URLs. Share descriptions matched page descriptions; game names, summaries and breadcrumbs matched their JSON-LD. Current keep/trial and ended metadata matched their recorded state, with no invented price offers or aggregate ratings.
+
+All **16 non-root slash redirects**, **17 tracking-query variants**, **two archive-filter variants** and **two missing-page responses** also matched the existing URL policy. Missing pages returned 404/noindex without canonical or structured data. This was a local response audit, not evidence of Google indexing or rich-result eligibility. No defect justified new copy or markup, and no additional persistent tests or rebuild were needed for a documentation-only change.
+
+**Scope:** This research record only. Catalogue bytes, source verification times, candidates, operational storage, source code and page design are unchanged. The ignored audit artifacts contain the detailed results. No push or deployment occurred.
+
+**Commit message:** `Document giveaway coverage and page metadata audit`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
