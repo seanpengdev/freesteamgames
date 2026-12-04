@@ -204,7 +204,14 @@ function shell({ body, page, title, description, origin, path, store = null, str
   const preview = canonical && (artwork || siteURL('/media/social-preview.png?v=games-tokeep', origin));
   const previewAlt = artwork ? imageAlt : 'Games ToKeep: free games to keep on Steam, Epic, and GOG.';
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TPDK3CV2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta name="theme-color" content="#111318">
 ${noindex ? '<meta name="robots" content="noindex">' : ''}
 ${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Games ToKeep">

@@ -1356,6 +1356,16 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Enable Workers redirect rejection compatibility`
 
+## 2026-12-04 · Install the owner-provided Google tag across all pages
+
+**Request:** Add the owner's Google tag `GTM-TPDK3CV2` immediately after the opening `<head>` on every webpage.
+
+**Change:** Insert the supplied asynchronous `gtm.js` loader and `dataLayer`/`gtag('js')` initialization verbatim in the shared HTML shell. Home, store, game, archive, guide, verification and branded error pages inherit one installation. XML, JSON and plain-text endpoints are unchanged. The supplied form matches the current [Google tag installation documentation](https://developers.google.com/tag-platform/gtagjs); no additional tag ID, destination, config command or custom event was invented.
+
+**Validation:** All 405 existing tests and the build passed. A temporary check against the built Worker with an in-memory D1 verified 35 HTML routes plus the 503 page have exactly one tag immediately after `<head>`, and sitemap, RSS, catalogue API and robots responses have no tag. The route report is ignored at `.sites-runtime/google-tag-route-check.json`. Google Analytics receipt is not established by HTML installation checks; its destination configuration and realtime data must be verified separately.
+
+**Commit message:** `Add owner-provided Google tag to every webpage`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
