@@ -1342,6 +1342,20 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Scale giveaway grids and speed up verified game intake`
 
+## 2026-12-04 · Authorized release correction · Enable Workers redirect rejection
+
+**Release evidence:** The owner authorized publication. Commit `eef2dab8ec2f00264cd513b4563b4b178fa34dd4` passed GitHub Verify run `47289387892` and Cloudflare build `1d02af84-3653-411b-b26c-56854f16c77d` (Worker version `3a6b513d-e226-4613-8629-677674435393`). The release owner verified the custom origin `https://www.freesteamgames.now/`, three claimable games including I Missed the Apocalypse, its deadline/conditions, four guides and 16 ended archive offers. D1 migrations were present. A guarded increment changed revision 21 to 22 and 11 events to 12 while preserving newer Starship evidence, source health, candidates and existing check times; separate ignored release evidence records the backup bookmark and field checks.
+
+**Observed failure:** The first new scheduled attempt at `2026-12-04T07:37:37.587Z` saved revision 23 with all three stores failed. The runtime rejected `redirect: "error"` before sending a source request: “Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibility flag.” Node-based tests accepted that fetch option and did not exercise this Workers compatibility requirement. Prior successful evidence and the 12 catalogue records remained saved.
+
+**Fix:** Add only `fetch_redirect_error` to `wrangler.jsonc` compatibility flags while retaining the existing `2026-11-01` compatibility date and fail-closed request policy. Cloudflare's [official compatibility reference](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#reject-redirects-in-fetch) specifies that the flag becomes the default on 2026-12-22; earlier dates must opt in. Do not follow redirects or weaken the guarded request behavior. Add a deployment-contract regression tying the actual refresh fetch mode to the required effective configuration.
+
+**Runtime verification:** The project's installed workerd `1.20261129.1` does not recognize the new flag. An isolated official workerd `1.20261202.1` was installed under ignored `.sites-runtime/release/runtime-check/`, without changing project dependencies. Real Miniflare/workerd smoke tests confirmed a normal 200 source request succeeds, a 302 fails with TypeError without fetching its target, and an explicitly manual HEAD still exposes its Location. A second runtime with the flag disabled reproduced the exact release failure before any upstream request. Both runtime tests passed. The smoke file is `.sites-runtime/release/workers-redirect-runtime.test.mjs`; it uses the isolated binary through `MINIFLARE_WORKERD_PATH`. It is kept outside the normal Node suite because the pinned older workerd cannot launch with the new flag. The existing `npm run dev` uses the Node preview and remains available; local Wrangler emulation needs a runtime that recognizes the flag.
+
+**Validation:** All **405 Node tests** passed, both isolated real-Workers runtime tests passed, `npm run build` succeeded with 16 local assets, and `git diff --check` passed. This correction does not change source classification, source observations, the incremental synchronization SQL or its evidence dates. The compatibility fix is committed locally for the release owner to push; production recovery still requires a new successful scheduled check after that deployment.
+
+**Commit message:** `Enable Workers redirect rejection compatibility`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

@@ -3,6 +3,7 @@
   "name": "freesteamgames",
   "main": "dist/server/index.js",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["fetch_redirect_error"],
   "build": {
     "command": "npm run build"
   },
