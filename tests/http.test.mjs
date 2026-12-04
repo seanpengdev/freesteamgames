@@ -13,6 +13,40 @@ const compiled = await build({entryPoints:['src/worker.mjs'],bundle:true,write:f
 const {default:worker} = await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 const origin = 'https://dropweek.example';
 
+test('date-only paid transitions stop public claims at their unknown-timezone boundary and retain their detail page',async t=>{
+  const now=Date.parse('2027-01-11T09:30:00.000Z');
+  t.mock.timers.enable({apis:['Date'],now});
+  const {call,sql}=setup();
+  const event={id:'free-before-paid',title:'Before Paid',gameSlug:'before-paid',appid:123,productId:'123',store:'steam',
+    category:'keep',offerType:'free-before-paid',verificationMethod:'publisher',region:'US',
+    start:'2026-12-04T06:00:00.000Z',end:null,endDate:'2027-01-12',deadlineTimezone:'unannounced',
+    verifiedAt:new Date(now).toISOString(),storeUrl:'https://store.steampowered.com/app/123/',
+    sourceUrl:'https://store.steampowered.com/news/app/123/view/456',
+    claimInstructions:'Use Play Game and confirm the full game is in your library before January 12, 2027.'};
+  const catalog={events:[event],stores:{steam:{ok:true,checkedAt:event.verifiedAt}}};
+  sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)').run(JSON.stringify(catalog),event.verifiedAt);
+  for(const path of ['/','/steam/','/game/before-paid/']){
+    const html=await(await call(path)).text();
+    assert.match(html,/data-offer-action="claim"/);
+    assert.match(html,/name="next-change" content="2027-01-11T10:00:00.000Z"/);
+    assert.match(html,/<time datetime="2027-01-12">Jan 12, 2027<\/time>/);
+    assert.doesNotMatch(html,/data-countdown=/);
+  }
+  assert.match(await(await call('/giveaways.xml?store=steam')).text(),/<item>/);
+  t.mock.timers.setTime(Date.parse('2027-01-11T10:00:00.000Z'));
+  for(const path of ['/','/steam/','/game/before-paid/']){
+    const response=await call(path);
+    assert.equal(response.status,200);
+    assert.doesNotMatch(await response.text(),/data-offer-action="claim"/);
+  }
+  assert.doesNotMatch(await(await call('/giveaways.xml?store=steam')).text(),/<item>/);
+  assert.match(await(await call('/sitemap.xml')).text(),/\/game\/before-paid\//);
+  t.mock.timers.setTime(Date.parse('2027-01-13T12:00:00.000Z'));
+  const archive=await(await call('/archive/?store=steam&type=keep')).text();
+  assert.match(archive,/href="\/game\/before-paid\/"/);
+  assert.deepEqual(JSON.parse(sql.prepare('SELECT snapshot FROM tracker_state WHERE id=1').get().snapshot),catalog);
+});
+
 test('only pages displaying mystery reveals refresh at their expiry and no placeholder enters the sitemap or RSS',async t=>{
   const now=Date.parse('2026-12-04T12:00:00.000Z');
   t.mock.timers.enable({apis:['Date'],now});

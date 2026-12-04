@@ -19,6 +19,22 @@ function instant(value) {
   return Date.parse(value);
 }
 
+export function isFreeBeforePaid(event) {
+  return event.category === 'keep' && event.offerType === 'free-before-paid';
+}
+
+// These bounds are an internal uncertainty window, never a published deadline.
+// If the publisher gives no time zone, stop authorizing claims as soon as that
+// calendar day could have begun anywhere, and retain uncertainty until it has
+// ended everywhere. An actual later review can supply a precise official end.
+export function unannouncedTimezoneDeadline(event) {
+  if (event.deadlineTimezone !== 'unannounced' || Number.isFinite(instant(event.end))) return null;
+  const day = dateOnly(event.endDate) || dateOnly(event.end);
+  if (!day) return null;
+  const midnight = Date.parse(day + 'T00:00:00Z');
+  return { uncertainAt: midnight - 14 * 3_600_000, endedAt: midnight + 36 * 3_600_000 };
+}
+
 export function recentlyVerified(event, now = new Date()) {
   if (event.historical) return false;
   const age = new Date(now).getTime() - instant(event.verifiedAt);
@@ -42,11 +58,15 @@ export function statusOf(event, now = new Date()) {
   if (event.historical) return 'ended';
   const endsAt = instant(event.end);
   const endDay = dateOnly(event.endDate) || dateOnly(event.end);
+  const uncertainDeadline = unannouncedTimezoneDeadline(event);
   const parts = Object.fromEntries(pacificDate.formatToParts(time).map(({ type, value }) => [type, value]));
   const today = parts.year + '-' + parts.month + '-' + parts.day;
 
   if (Number.isFinite(endsAt)) {
     if (time >= endsAt) return 'ended';
+  } else if (uncertainDeadline) {
+    if (time >= uncertainDeadline.endedAt) return 'ended';
+    if (time >= uncertainDeadline.uncertainAt) return 'unconfirmed';
   } else if (endDay) {
     if (today > endDay) return 'ended';
     // A publisher's calendar date provides no reliable last hour to play or claim.
@@ -115,7 +135,7 @@ export function calendarFor(event) {
   const verified = instant(event.verifiedAt);
   const store = STORE_NAMES[storeOf(event)];
   if (!store) return null;
-  const label = store + (event.category === 'keep' ? ' claim deadline' : ' trial ends');
+  const label = store + (isFreeBeforePaid(event) ? ' paid transition' : event.category === 'keep' ? ' claim deadline' : ' trial ends');
   const title = label + ' — ' + event.title;
   const description = timed ? title : title + '. The publisher announced the date only.';
   const lines = [

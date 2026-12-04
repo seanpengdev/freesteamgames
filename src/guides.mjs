@@ -2,8 +2,8 @@ export const GUIDES = [
   {
     slug: 'claim-free-steam-games',
     title: 'How to claim a free-to-keep game on Steam',
-    description: 'Find the right Steam giveaway, add the included edition to your account, and check the license before the promotion ends.',
-    intro: 'You can claim a Steam giveaway from a browser, even on a computer where you never plan to install the game. Before the deadline, you need to add the offered game to the Steam account you use for your library.',
+    description: 'Claim a Steam giveaway or a reviewed free-before-paid offer, follow its terms, and confirm the game in your account before the deadline.',
+    intro: 'Before a Steam giveaway closes, add the offered license to the account you use for your library. Standard free-to-keep promotions let you install later. If a game is free before becoming paid, follow the publisher’s announcement and check that Steam has granted your copy.',
     store: 'steam',
     sections: [
       {
@@ -15,19 +15,27 @@ export const GUIDES = [
         ],
       },
       {
+        id: 'free-before-paid',
+        title: 'If the game is free before becoming paid',
+        paragraphs: [
+          'Free before paid is a separate offer type: the publisher has announced a move to a paid price and explicitly promises that people who add the full game beforehand can keep it. An ordinary free-to-play listing, or a price-change announcement without that promise, is not enough.',
+          'For I Missed the Apocalypse, the publisher names 12 January 2027 as the change to a paid price and says earlier library owners will retain the game and its updates. No cutoff hour is announced. Add it before that date rather than assuming a final hour or timezone.',
+        ],
+      },
+      {
         id: 'add-to-account',
         title: 'Add the included edition to your account',
         steps: [
           'Sign in and check the account name, especially if other people use Steam on the same device.',
-          'Find the giveaway for the named edition and confirm it shows a zero price or a 100% discount. Select Add to Account when Steam offers that action.',
-          'Wait for Steam to confirm that the game was added. You can close an installation prompt and download the game another day.',
+          'Check that the named edition is free. For a standard giveaway, look for a zero price or a 100% discount and select Add to Account when offered. A free-before-paid game may instead show Play Game; follow that action into Steam and the publisher’s instructions.',
+          'Wait for Steam to confirm that the license was added. Standard free-to-keep giveaways can be installed later. For other offers, do not assume that starting or cancelling a download completes the claim; confirm ownership and follow any installation requirement stated in the official terms.',
         ],
       },
       {
         id: 'verify-the-license',
         title: 'Check that you received the license',
         paragraphs: [
-          'Search for the title in your Steam Library. For another account-level check, open Account details and choose View licenses and product key activations. This is especially helpful if you had already installed the game during an earlier free weekend.',
+          'Search for the title in your Steam Library. For another account-level check, open Account details and choose View licenses and product key activations. This is especially helpful if you had already installed the game during an earlier free weekend. Adding a title to your wishlist does not add its license to your account.',
         ],
       },
       {
@@ -42,6 +50,7 @@ export const GUIDES = [
       { title: 'Steamworks guide to free-to-keep promotions', url: 'https://partner.steamgames.com/doc/marketing/discounts/freetokeep' },
       { title: 'Steamworks guide to free weekends', url: 'https://partner.steamgames.com/doc/marketing/discounts/freeweekends' },
       { title: 'Steam account licenses and product key activations', url: 'https://store.steampowered.com/account/licenses/' },
+      { title: 'I Missed the Apocalypse publisher announcement: Free until January 12th, then 4.99 EUR', url: 'https://store.steampowered.com/news/app/4901850/view/702159569166532863' },
     ],
   },
   {
@@ -136,7 +145,7 @@ export const GUIDES = [
   {
     slug: 'free-to-keep-vs-free-to-play',
     title: 'Free to keep, free to play, or a free weekend?',
-    description: 'Read a PC game offer and work out what happens after the deadline, which edition you receive, and whether you need to claim it now.',
+    description: 'Understand free-to-keep giveaways, free-before-paid offers, free-to-play games and trials, including what remains in your account afterward.',
     intro: 'A zero price tells you what it costs to start. To decide whether to claim a game today, check what the deadline applies to and what the store will let your account do once that deadline passes.',
     store: null,
     sections: [
@@ -144,9 +153,18 @@ export const GUIDES = [
         id: 'read-the-offer',
         title: 'What does the deadline mean?',
         bullets: [
-          'Free to keep. The deadline is the last chance to add the offered license for free. Once the claim succeeds, the game stays in your account after the giveaway ends. You can install it later.',
+          'Free to keep. A normally paid game is temporarily offered at no charge. The deadline is the last chance to add that license for free. Once the claim succeeds, the game stays in your account after the giveaway ends. You can install it later.',
+          'Free before paid. A free game is scheduled to become paid, and its publisher explicitly promises that earlier library owners can keep it. Follow that particular offer’s claim terms and confirm ownership before the change.',
           'Free to play. The base game is offered at no upfront price as its normal business model. There is generally no weekly claim deadline for the base game. Optional purchases such as expansions or cosmetics can have their own prices.',
           'Free weekend or trial. The deadline can mark the end of play access. A trial can let you download and play the full game for a few days. Playing during that window does not grant the paid game afterward.',
+        ],
+      },
+      {
+        id: 'free-before-paid-evidence',
+        title: 'When a free-to-play listing has a claim deadline',
+        paragraphs: [
+          'We normally exclude free-to-play games from limited-time giveaways. The Free before paid label is reserved for full games with an official change-to-paid announcement and an explicit promise that earlier claimants keep their copies. A rumor about future pricing, a demo or a free weekend does not meet that requirement.',
+          'I Missed the Apocalypse is one example: its publisher says it becomes paid on 12 January 2027 and that people who add it to their Steam library beforehand keep the game and updates. The announcement gives a date without a cutoff hour, so we do not infer a timezone or end-of-day deadline. A wishlist entry alone is not ownership.',
         ],
       },
       {
@@ -175,6 +193,7 @@ export const GUIDES = [
       { title: 'Steamworks guide to free-to-keep promotions', url: 'https://partner.steamgames.com/doc/marketing/discounts/freetokeep' },
       { title: 'Steamworks guide to free weekends', url: 'https://partner.steamgames.com/doc/marketing/discounts/freeweekends' },
       { title: 'Steamworks guide to free-to-play games', url: 'https://partner.steamgames.com/doc/store/freetoplay' },
+      { title: 'I Missed the Apocalypse publisher announcement: Free until January 12th, then 4.99 EUR', url: 'https://store.steampowered.com/news/app/4901850/view/702159569166532863' },
     ],
   },
 ];

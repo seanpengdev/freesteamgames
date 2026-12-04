@@ -2,7 +2,7 @@ import assets from 'dropweek:assets';
 import { renderArchive, renderGame, renderHome, renderVerification, renderNotFound, renderUnavailable, renderGuides, renderGuide } from './render.mjs';
 import { GUIDES } from './guides.mjs';
 import { withHistoricalOffers } from './history.mjs';
-import { calendarFor, recentlyVerified, statusOf, verificationExpiresAt } from './events.mjs';
+import { calendarFor, recentlyVerified, statusOf, verificationExpiresAt, unannouncedTimezoneDeadline } from './events.mjs';
 import { giveawayFeed } from './feed.mjs';
 import { approveSteamOffer } from './refresh-core.mjs';
 import { refreshAllStores } from './catalog.mjs';
@@ -41,6 +41,10 @@ function nextChange(catalog, now, visibleStores, reviewSource) {
   // A new giveaway may arrive during an open visit even when no known event is ending.
   let next = Math.min(+nextWeek, now.getTime() + 3_600_000);
   for (const event of catalog.events) {
+    const uncertainDeadline = unannouncedTimezoneDeadline(event);
+    for (const edge of Object.values(uncertainDeadline || {})) {
+      if (edge > now && edge < next) next = edge;
+    }
     for (const date of [event.start, event.end || event.endDate]) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         // Start days and both edges of publisher-only end dates follow Pacific time.

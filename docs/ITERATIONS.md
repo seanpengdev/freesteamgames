@@ -1295,6 +1295,22 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Audit three-store free-to-keep coverage`
 
+## 2026-12-04 · User-requested expansion · Include free-before-paid offers
+
+**Request and evidence:** Expand the permitted scope to full games that are free before a published move to paid, and add I Missed the Apocalypse locally. Ordinary official US product, appdetails and Steam News reads completed at **05:48:41–05:48:42 UTC**. The developer promises that people who add app **4901850** to their Steam library before **January 12, 2027** retain the game and its updates. No cutoff hour/timezone or installation requirement is announced. The store entry is **Play Game** and separately lists a **Bork One** third-party account requirement. The [source record](free-before-paid-sources.md) distinguishes observed terms, identity, artwork and access limits; no game was claimed or installed.
+
+**Data and eligibility:** Add one `category: "keep"` campaign with `offerType: "free-before-paid"`, publisher verification, a first-verified start, date-only `endDate` and `deadlineTimezone: "unannounced"`. Retain actual evidence/facts timestamps, supported Windows/co-op facts, observed official artwork, an original synopsis and practical instructions. Do not invent a previous price, future USD price, 100% discount or Add to Library button. Other campaigns, historical data, source health, catalogue-wide check time and candidate queue remain unchanged. Publisher evidence still expires after 24 hours; automatic F2P discovery cannot publish or renew the retention promise.
+
+**Display:** Label this type **Free before paid** on the homepage, Steam page, detail hero, history and RSS. Display **Goes paid Jan 12, 2027 · Time unannounced**, without an hourly countdown. The detail instructions require confirmation in the Steam library before January 12, distinguish a wishlist entry, report Steam's additional-account notice and link the publisher announcement. Status/history search metadata retains the subtype and describes the scheduled price change without claiming a later live price was checked. Update the homepage introduction, verification explanation and two relevant guides to reflect the expanded scope; standard giveaways retain their existing classification and instructions.
+
+**Unknown deadline handling:** Keep the published date unchanged. When no timezone is announced, an internal uncertainty window disables claims as soon as the date could begin anywhere and lasts until that date has ended everywhere. These are conservative eligibility boundaries, not asserted official hours. The Worker publishes the matching next-change boundary so an open page removes claim actions and instructions before reloading. Existing precise deadlines and legacy dated campaigns retain their behavior.
+
+**Validation:** All **373 tests** passed and the Worker build succeeded with 16 local assets. New regression coverage exercises F2P discovery/approval rejection, preservation of publisher evidence, 24-hour expiry, unknown-timezone boundaries, real HTTP routes, client refresh metadata, RSS exclusion, historical links and subtype rendering/metadata. Actual Chrome checks passed **40 layouts** across 320/390/768/1440px at normal and 200% root text, six affected routes, homepage-to-detail navigation, no-JavaScript claiming instructions, and all four RSS feeds. The official detail screenshot decoded at 1920 × 1080. No horizontal overflow, clipped checked content or script error occurred. Final account-notice wording was rechecked in the rebuilt preview at 390/1440px. Local API now has **22 game records**, sitemap **33 URLs**, and current RSS **3 offers: Steam 1, Epic 1, GOG 1**. Artifacts are under ignored `.sites-runtime/free-before-paid-*` paths.
+
+**Scope:** Local code, seed data, guides and evidence documentation only. Rebuilt and restarted the local preview. Its catalogue table remains empty and reads the bundled seed; no catalogue database merge, remote D1 write, unrelated source refresh, Git push or Cloudflare deployment occurred. The prior autonomous iteration remains paused.
+
+**Commit message:** `Add publisher-verified free-before-paid offers`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

@@ -1,4 +1,4 @@
-import { recentlyVerified, statusOf, preferSteamKeepOffers } from './events.mjs';
+import { isFreeBeforePaid, recentlyVerified, statusOf, preferSteamKeepOffers } from './events.mjs';
 import { recommendationFor, curatedRecommendationFor } from './recommendations.mjs';
 import { gameFactsFor, gameRequirementsFor, gameSummaryFor, gameTrailerFor } from './game-info.mjs';
 import { historyThumbnailsFor, screenshotVariantsFor } from './artwork.mjs';
@@ -143,12 +143,12 @@ const shortStores = { steam: 'Steam', epic: 'Epic', gog: 'GOG' };
 const storeDescriptions = {
   steam: 'Check whether a free-to-keep Steam game is available in the US. Browse verified giveaway deadlines and the games we have tracked.',
   epic: 'Track Epic Games Store PC giveaways in the US, including current offers, claim deadlines, upcoming giveaways and mystery game reveal dates.',
-  gog: 'Find limited-time GOG giveaways for normally paid PC games. Check US claim deadlines and instructions for adding each game to your GOG library.'
+  gog: 'Find limited-time GOG giveaways for PC games you can keep. Check US claim deadlines and instructions for adding each game to your GOG library.'
 };
 const storeGuides = {
   steam: [
     ['Is free-to-keep the same as a Free Weekend?', 'A <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">free-to-keep promotion</a> adds a permanent game license to your Steam account when you claim it in time. A <a href="https://partner.steamgames.com/doc/marketing/discounts/freeweekends?language=english">Free Weekend</a> gives temporary access; continuing to play after it ends requires a purchase. <a href="/archive/?type=trial&amp;store=steam">Browse Steam free trials.</a>'],
-    ['Do I need to install before the giveaway ends?', 'Claim the free-to-keep offer before its deadline. Once the license is on your account, you can install the game later from your Steam library. Installing or playing a Free Weekend does not make its temporary license permanent.'],
+    ['Do I need to install before the giveaway ends?', 'For a standard Steam free-to-keep promotion, claim the license before the deadline and install later. For a game marked “Free before paid”, check the publisher’s instructions on the game details page. Installing or playing a Free Weekend does not make its temporary license permanent.'],
   ],
   epic: [
     ['Do I keep an Epic giveaway after it ends?', 'Yes. Claim the game during its free offer and it stays in your library after the promotion ends, as explained in <a href="https://www.epicgames.com/site/epic-games-store-faq?lang=en-US">Epic’s store FAQ</a>. Use the Epic account where you want to keep it.'],
@@ -259,6 +259,7 @@ function storeTag(event) {
 }
 
 function giveType(event) {
+  if (isFreeBeforePaid(event)) return 'Free before paid';
   return event.category === 'keep' ? 'Free to keep' : 'Free trial';
 }
 
@@ -277,22 +278,25 @@ function checkedTime(event) {
 
 function deadline(event, now) {
   const cutoff = event.end || event.endDate;
-  if (!cutoff) return '<span>Deadline unannounced</span>';
+  const beforePaid = isFreeBeforePaid(event);
+  if (!cutoff) return beforePaid ? '<span>Price change date unannounced</span>' : '<span>Deadline unannounced</span>';
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(cutoff);
-  return `<span>${event.category === 'keep' ? 'Claim by' : 'Play until'} ${localTime(cutoff)}${dateOnly ? ' · Time unannounced' : ''}</span>
-    ${dateOnly ? '' : `<span class="countdown" data-countdown="${escape(cutoff)}">${countDown(cutoff, now)}</span>`}`;
+  const label = beforePaid ? 'Goes paid' : event.category === 'keep' ? 'Claim by' : 'Play until';
+  return `<span>${label} ${localTime(cutoff)}${dateOnly ? ' · Time unannounced' : ''}</span>
+    ${dateOnly || beforePaid ? '' : `<span class="countdown" data-countdown="${escape(cutoff)}">${countDown(cutoff, now)}</span>`}`;
 }
 
 function activeOffer(event, now, detail = false) {
   const keep = event.category === 'keep';
+  const beforePaid = isFreeBeforePaid(event);
   const store = storeOf(event);
   const url = safeLink(claimUrl(event));
   const label = (keep ? 'Claim on ' : 'Play on ') + shortStores[store];
   const instructions = detail && !keep && event.verificationMethod === 'publisher' && safeLink(event.sourceUrl);
   const access = instructions && typeof event.accessInstructions === 'string' && event.accessInstructions.trim();
   return `<div class="offer-terms" id="offer-${escape(event.id)}" data-event-id="${escape(event.id)}" data-category="${event.category}">
-    <div class="offer-meta">${storeTag(event)}<span class="price">${event.originalPrice ? `<s>${escape(event.originalPrice)}</s> ` : ''}${keep ? 'Free to keep' : 'Free trial'}</span></div>
-    ${detail ? `<p class="entitlement">${keep ? 'Adds the base game to your ' + labelStore(event) + ' library. A free store account is required.' : 'Access lasts through the trial period.'}</p>` : ''}
+    <div class="offer-meta">${storeTag(event)}<span class="price">${!beforePaid && event.originalPrice ? `<s>${escape(event.originalPrice)}</s> ` : ''}${giveType(event)}</span></div>
+    ${beforePaid ? '<p class="entitlement">Add it to your library before the paid transition to keep it.</p>' : detail ? `<p class="entitlement">${keep ? 'Adds the base game to your ' + labelStore(event) + ' library. A free store account is required.' : 'Access lasts through the trial period.'}</p>` : ''}
     ${access ? `<p class="entitlement" data-access-instructions>${escape(access)}</p>` : ''}
     <div class="deadline">${icon('clock')}${deadline(event, now)}</div>
     <div class="actions">${url ? `<a class="claim-button" href="${url}" data-offer-action="${keep ? 'claim' : 'play'}" aria-label="${escape(label + ' for ' + event.title)}">${label}${icon('arrow')}</a>` : ''}${instructions ? `<a class="detail-link" href="${instructions}" data-offer-action="instructions">Trial instructions ${icon('arrow')}</a>` : ''}</div>
@@ -315,6 +319,13 @@ function claimGuides(events) {
   return `<section class="offer-section claim-guides" data-claim-guides aria-labelledby="claim-heading"><h2 id="claim-heading">How to claim</h2>
     ${giveaways.map(event => {
       const store = storeOf(event);
+      if (isFreeBeforePaid(event)) {
+        const source = safeLink(event.sourceUrl);
+        const steps = event.claimInstructions || event.accessInstructions;
+        return `<div class="claim-guide" data-claim-guide="${escape(event.id)}"><h3>${labelStore(event)}</h3><div>
+          ${steps ? `<p class="entitlement" data-access-instructions>${escape(steps)}</p>` : ''}
+          ${source ? `<a class="evidence-link" href="${source}">${icon('link')}Publisher announcement</a>` : ''}</div></div>`;
+      }
       return `<div class="claim-guide" data-claim-guide="${escape(event.id)}"><h3>${labelStore(event)}</h3><ol class="claim-steps">
         <li>Open the official offer using <strong>Claim on ${shortStores[store]}</strong> above.${store === 'gog' ? ' The regular game page may still show a price; use the giveaway banner.' : ''}</li>
         <li>${escape(event.claimInstructions || instructions[store])}</li>
@@ -345,7 +356,7 @@ function historyRow(event, catalog) {
     <div class="history-art">${image ? `<img ${artworkSource(image,true)} alt="" loading="lazy">` : icon('archive')}</div>
     <div class="history-game"><h3>${escape(event.title)}</h3><span>${labelStore(event)} · ${giveType(event)}</span></div>
     <div class="history-dates">${asDate(event.start) ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Started'} ${localTime(event.start, true)}</span>` : ''}
-    ${asDate(end) ? `<span>Ended ${localTime(end, true)}</span>` : ''}</div>
+    ${asDate(end) ? `<span>${isFreeBeforePaid(event) ? 'Scheduled price change' : 'Ended'} ${localTime(end, true)}</span>` : ''}</div>
     <span class="history-source" aria-hidden="true">${icon('arrow')}</span></a></article>`;
 }
 
@@ -399,7 +410,7 @@ export function renderHome(catalog, now = new Date(), origin = '', store = null)
     `No verified ${storeName ? storeName + ' ' : ''}giveaways to claim right now.`;
   const sectionTitle = groups.length === 1 ? '1 game to claim' : groups.length + ' games to claim';
   const body = `<header class="giveaway-mast"><div class="wrap"><p class="hero-kicker"><span class="signal"></span>${weekLabel(now)}</p>
-    <h1>FREE GAME <em>TO KEEP</em></h1><p class="mast-intro">Find free games and giveaways on Steam, the Epic Games Store, and GOG. Claim a normally paid game before its offer ends, and it’s yours to keep.</p></div></header>
+    <h1>FREE GAME <em>TO KEEP</em></h1><p class="mast-intro">Find free games and giveaways on Steam, the Epic Games Store, and GOG. Claim a game before its free offer ends, and it’s yours to keep.</p></div></header>
     <div class="wrap board"><div class="board-tools">${storeNav(store)}${follow}</div>
       ${groups.length ? `<div class="section-heading live-heading"><span class="live-counter"><i></i>${sectionTitle}</span>${groups.length > 1 ? '<span class="sort-note">Ending soonest first</span>' : ''}</div>
       ${gameCard(groups[0],catalog,now,true)}${groups.length > 1 ? `<div class="offer-grid">${groups.slice(1).map(group => gameCard(group,catalog,now,false)).join('')}</div>` : ''}`
@@ -420,7 +431,7 @@ function historyEntry(event, now) {
   const url = safeLink(event.sourceUrl) || safeLink(claimUrl(event));
   return `<li id="history-${escape(event.id)}" tabindex="-1"><div class="timeline-head">${storeTag(event)}<strong>${giveType(event)}</strong><span class="state state-${status}">${labels[status]}</span></div>
     <div class="timeline-dates">${event.start ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Start'} ${localTime(event.start, true)}</span>` : ''}
-    ${end ? `<span>End ${localTime(end, true)}</span>` : '<span>End time unannounced</span>'}</div>
+    ${end ? `<span>${isFreeBeforePaid(event) ? 'Scheduled price change' : 'End'} ${localTime(end, true)}</span>` : '<span>End time unannounced</span>'}</div>
     ${status === 'announcement-ended' ? '<p class="announcement-note">Claim availability was never verified during this window.</p>' : ''}
     ${event.historical ? `<div class="historical-evidence"><p>Historical giveaway documented from an official announcement.</p>
       ${event.historyReview?.note ? `<p>${escape(event.historyReview.note)}</p>` : ''}
@@ -449,9 +460,22 @@ function gameMetadata(event, now) {
   const keep = event.category === 'keep';
   const name = event.title;
   const store = labelStore(event);
-  const kind = keep ? 'giveaway' : 'free trial';
+  const beforePaid = isFreeBeforePaid(event);
+  const kind = beforePaid ? 'Free Before Paid offer' : keep ? 'giveaway' : 'free trial';
   let title, description;
-  if (state === 'active') {
+  if (beforePaid && (state === 'unconfirmed' || state === 'ended')) {
+    const pending = state === 'unconfirmed';
+    title = `${name} Free Before Paid ${pending ? 'Status & History' : 'Offer History'}`;
+    description = pending
+      ? `We can’t currently confirm ${name}’s ${kind} on ${store}.`
+      : `Review the terms of ${name}’s ${kind} on ${store}.`;
+    const date = asDate(event.endDate);
+    description += date ? ` The publisher scheduled the price change for ${fullDate.format(date)}.`
+      : ' See the publisher’s announcement for the scheduled price change.';
+  } else if (state === 'active' && beforePaid) {
+    title = `${name} Free Before Paid on ${shortStores[storeOf(event)]}`;
+    description = `See how to keep ${name} on ${store} before it becomes paid. Check the publisher’s conditions and announced price change date.`;
+  } else if (state === 'active') {
     title = `${name} ${keep ? 'Free to Keep' : 'Free Trial'} on ${shortStores[storeOf(event)]}`;
     description = keep
       ? `Claim ${name} free to keep on ${store}. Check the claim deadline, official store link, step-by-step instructions and giveaway history.`
@@ -592,6 +616,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const cutoff = asDate(record.end) ? record.end : record.endDate;
   const statusCopy = state === 'upcoming' ? '<strong>Announced</strong><p>Starts ' + localTime(record.start) + ' on ' + labelStore(record) + '.</p>' :
     state === 'announcement-ended' ? '<strong>Announced window ended</strong><p>Claim availability was never verified during this window.</p>' :
+    state === 'ended' && isFreeBeforePaid(record) ? `<strong>Offer ended</strong>${asDate(cutoff) ? `<p>The publisher scheduled the switch to paid for ${localTime(cutoff, true)}.</p>` : ''}` :
     state === 'ended' ? `<strong>${keep ? 'Giveaway ended' : 'Trial ended'}</strong>${asDate(cutoff) ? `<p>This ${keep ? 'giveaway' : 'trial'} ended ${localTime(cutoff, true)} on ${labelStore(record)}.</p>` : ''}
       <p>${keep ? 'If you claimed the game during this giveaway, it stays in your library. You can install it later.' : 'This trial provided temporary access and did not grant a permanent copy of the game.'}</p>` :
     record.verificationMethod === 'publisher'
@@ -600,7 +625,7 @@ export function renderGame(catalog, now = new Date(), origin = '', slug) {
   const { title, description } = gameMetadata(record, now);
   const body = `<div class="wrap detail-wrap">${breadcrumbTrail([{name:'Giveaways',path:'/'},parent,{name:record.title}])}
     <article class="game-detail"><div class="detail-hero${image ? '' : ' no-image'}">${image ? `<div class="detail-art">${gameArtwork(image,true)}</div>` : ''}
-      <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
+      <div class="detail-copy"><p class="hero-kicker">${icon(live.length ? 'gift' : 'archive')}${isFreeBeforePaid(record) ? 'Free before paid' : keep ? 'Game giveaway history' : 'Free trial history'}</p><h1>${name}</h1>
       ${live.length ? live.map(event => activeOffer(event,now,true)).join('') :
         `<div class="availability">${statusCopy}<div class="actions">${state === 'ended' || state === 'announcement-ended' ? `<a class="detail-link" href="#offer-history">View offer history ${icon('archive')}</a>` : ''}<a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></div></div>`}</div></div>
     ${claimGuides(live)}
@@ -665,11 +690,12 @@ export function renderArchive(catalog, now = new Date(), origin = '', type = nul
 export function renderVerification(origin = '') {
   const body = `<div class="wrap verification-wrap">${breadcrumbTrail([{name:'Giveaways',path:'/'},{name:'How we verify'}])}
     <article class="verification-page"><header class="verification-header"><p class="hero-kicker">Our approach</p><h1>How we verify <em>giveaways</em></h1>
-      <p>Games ToKeep helps you find normally paid PC games you can claim free and keep on Steam, the Epic Games Store, and GOG. Here is what we check before listing an offer.</p></header>
-    <section><h2>What qualifies</h2><p>A free-to-keep offer gives you a game license that remains after the promotion ends. Claiming before the deadline matters; installing before it does not. <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">Steam’s free-to-keep documentation</a> and the <a href="https://www.epicgames.com/site/epic-games-store-faq">Epic Games Store FAQ</a> explain this distinction.</p>
+      <p>Games ToKeep tracks limited-time opportunities to add a full PC game to your library for free on Steam, the Epic Games Store, and GOG.</p></header>
+    <section><h2>What qualifies</h2><p>For a standard giveaway, a paid game is temporarily free. Claim it during the promotion and its license stays in your library. See <a href="https://partner.steamgames.com/doc/marketing/discounts/freetokeep?language=english">Steam’s free-to-keep documentation</a> and the <a href="https://www.epicgames.com/site/epic-games-store-faq">Epic Games Store FAQ</a>.</p>
+      <p>“Free before paid” means a game is free now and its publisher has announced when it will become paid. We check that existing players can keep the full game and link to the publisher’s instructions for qualifying before the switch.</p>
       <p>Our current giveaway list is for complete base games. Permanently free-to-play games, demos, DLC and reward packs are excluded. <a href="/archive/?type=trial">Free trials</a> are labelled separately: their play access ends with the trial.</p></section>
     <section><h2>Where offers come from</h2><ul class="verification-list">
-      <li><strong>Steam:</strong> <a href="https://www.gamerpower.com/api-read">GamerPower</a> and Steam’s featured promotions help us discover offers. Steam’s own game and license information is used to verify store offers. Publisher-specific trials are checked separately against the publisher’s announcement and access instructions.</li>
+      <li><strong>Steam:</strong> <a href="https://www.gamerpower.com/api-read">GamerPower</a> and Steam’s featured promotions help us discover offers. We check Steam’s game and license information for store giveaways. For a free game becoming paid, we also review the publisher’s announcement, the scheduled change and who keeps access. Publisher-specific trials are checked against the publisher’s announcement and access instructions.</li>
       <li><strong>Epic:</strong> we check the official featured free-games feed for PC base games with a matching giveaway window and a free current price. Offers outside that feed can be added after a separate review of the official US offer, including its price, license and deadline. These reviews need a new check to stay current.</li>
       <li><strong>GOG:</strong> we check homepage giveaway banners against product information. Some offers must be claimed from a banner even when the product page still shows a price.</li></ul>
       <p>These sources do not cover every promotion. An empty list means we have no confirmed matching offers to show.</p></section>
@@ -679,7 +705,7 @@ export function renderVerification(origin = '') {
     <section><h2>Game notes and history</h2><p>Descriptions and recommendations are based on store and publisher information; they are not claims of hands-on testing. Game pages link to official sources and retain the promotions we have tracked. We also add past giveaways from official announcements, with their original dates and a separate source-review date. These historical records never establish current claim availability. Earlier giveaways may be missing from the history.</p></section>
     <a class="detail-link" href="/">Browse current giveaways ${icon('arrow')}</a></article></div>`;
   return shell({body,page:'verification',origin,path:'/how-we-verify/',title:'How We Verify Free Game Giveaways | Games ToKeep',
-    description:'See how Games ToKeep checks Steam, Epic and GOG free-to-keep offers, including sources, update timing, US store coverage and giveaway history.'});
+    description:'See how Games ToKeep verifies PC giveaways and free games becoming paid on Steam, Epic and GOG, including eligibility, publisher announcements and US store checks.'});
 }
 
 export function renderUnavailable(origin = '', path = '/') {

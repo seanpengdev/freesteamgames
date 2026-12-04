@@ -285,6 +285,45 @@
       "gameSlug": "starship-troopers-extermination"
     },
     {
+      "id": "steam-4901850-free-before-paid-2026-12-04",
+      "store": "steam",
+      "productId": "4901850",
+      "appid": 4901850,
+      "gameSlug": "i-missed-the-apocalypse",
+      "title": "I Missed the Apocalypse",
+      "category": "keep",
+      "offerType": "free-before-paid",
+      "verificationMethod": "publisher",
+      "start": "2026-12-04T05:48:41.365Z",
+      "startEvidence": "first-verified",
+      "end": null,
+      "endDate": "2027-01-12",
+      "deadlineTimezone": "unannounced",
+      "region": "US",
+      "verifiedAt": "2026-12-04T05:48:42.786Z",
+      "sourceUrl": "https://store.steampowered.com/news/app/4901850/view/702159569166532863",
+      "storeUrl": "https://store.steampowered.com/app/4901850/?cc=US&l=english",
+      "summary": "Build a robot-run stronghold after aliens seize control of humanity. Gather resources and research defenses during the day, then repel escalating night attacks before taking the fight to a distant fortress.",
+      "recommendation": "For players who enjoy balancing base construction, automation and wave defense, with solo and online co-op options.",
+      "claimInstructions": "Sign in to Steam, select Play Game and follow Steam’s prompts. Confirm the full game is in your Steam library before January 12, 2027; adding it to your wishlist does not qualify. Existing owners keep the game and its updates. Steam also lists a Bork One third-party account requirement for this game. The exact changeover time and any installation requirement have not been announced.",
+      "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4901850/ec19c90ea04af18bc4ed132bd6d170bb61fa70db/header.jpg?t=1794864107",
+      "hero": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4901850/88cbaa0dc13c4878a286d9133edfcd694d34d07e/ss_88cbaa0dc13c4878a286d9133edfcd694d34d07e.1920x1080.jpg?t=1794864107",
+      "facts": {
+        "platforms": [
+          "windows"
+        ],
+        "playModes": [
+          "single-player",
+          "co-op",
+          "online-co-op"
+        ],
+        "thirdPartyAccount": "Bork One",
+        "sourceUrl": "https://store.steampowered.com/app/4901850/?cc=US&l=english",
+        "observedAt": "2026-12-04T05:48:41.944Z"
+      },
+      "genre": "Base building"
+    },
+    {
       "id": "epic-f0a333114190492c84a9decd2bb43875-1795708800000",
       "store": "epic",
       "productId": "7e95faaa77054b80828dd7d64bbeb4ff",
