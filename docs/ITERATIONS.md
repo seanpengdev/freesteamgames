@@ -1241,6 +1241,16 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Refine breadcrumb hierarchy and responsive styling`
 
+## 2026-12-04 · User-requested size adjustment · Enlarge breadcrumb text
+
+**Change:** Increase breadcrumb text from `0.8rem` to `0.9rem` (**12.8px → 14.4px** at the normal root size), following the owner's request for slightly larger text. Keep the new chevrons, parent/current hierarchy and wrapping behavior. Update the stylesheet URL version to `breadcrumb-size` so the local rebuilt preview loads the adjustment.
+
+**Validation:** All **360 tests**, build and diff checks passed. Actual Chrome checks covered Bread and Fred and the longer Overclocked title at **320/390/768/1440px**, with normal and 200% root text: **16 layouts**. Computed breadcrumb text measured 14.4px/28.8px as intended; all labels remained readable, parent links retained visible keyboard focus, and no horizontal overflow, text clipping or page error appeared. Mobile and enlarged long-title screenshots were inspected.
+
+**Scope:** One font-size value, stylesheet version and this record. The separate brand-name discussion has not changed the site's name, domain or metadata. Catalogue data and operational storage are unchanged. Autonomous iteration remains paused; no push or deployment occurred.
+
+**Commit message:** `Increase breadcrumb text size for readability`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
