@@ -1217,6 +1217,18 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Keep history headings readable with enlarged text`
 
+## 2026-12-04 · User-requested fix · Open historical games at the top of their detail page
+
+**Reported problem:** Clicking a game in Recently ended skipped the detail content and landed at the bottom. Reproduced the owner's Bread and Fred example in Chrome: its link included `#offer-history`, and navigation scrolled to **1298px**, exactly the page's maximum scroll, leaving the game heading above the viewport. This was the historical-link behavior introduced earlier, not a browser or data-refresh failure.
+
+**Change:** Remove that fragment from the shared history-row link, covering homepage, storefront and Archive entries. Update its accessible name to describe opening game details. Preserve the detail page's explicit “View offer history” button and its focusable target, as well as separate campaign-specific status links. Update the existing navigation assertions and maintenance documentation to reflect the owner's preferred entry point.
+
+**Validation:** All **360 tests**, build and diff checks passed. After rebuilding/restarting the preview, **12 actual Chrome journeys** covered both pictured games from home, their storefront and the archive at 390/1440px, including mouse and keyboard activation. Every destination had an empty fragment and `scrollY: 0`. Four explicit history-button checks still reached the history section, and a no-JavaScript list visit also opened at the top. No page errors occurred. Independent source review found no client script that would scroll the new detail visit back to the bottom.
+
+**Scope:** The shared link, accessible wording, existing assertions and documentation only. Catalogue data, evidence dates, styles, scripts and operational storage are unchanged. This was a specifically requested correction while autonomous iteration remained paused. No push or deployment occurred.
+
+**Commit message:** `Open historical game links at the top of detail pages`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

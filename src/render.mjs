@@ -328,9 +328,9 @@ function gameCard(events, catalog, now, featured) {
 
 function historyRow(event, catalog) {
   const image = mediaURL(event.image);
-  const path = escape(gamePath(event, catalog) + '#offer-history');
+  const path = escape(gamePath(event, catalog));
   const end = event.end || event.endDate;
-  return `<article class="history-entry" id="offer-${escape(event.id)}" data-archive-row data-title="${escape(event.title)}"><a class="history-row" href="${path}" aria-label="View ${escape(event.title)} offer history">
+  return `<article class="history-entry" id="offer-${escape(event.id)}" data-archive-row data-title="${escape(event.title)}"><a class="history-row" href="${path}" aria-label="View ${escape(event.title)} game details">
     <div class="history-art">${image ? `<img ${artworkSource(image,true)} alt="" loading="lazy">` : icon('archive')}</div>
     <div class="history-game"><h3>${escape(event.title)}</h3><span>${labelStore(event)} · ${giveType(event)}</span></div>
     <div class="history-dates">${asDate(event.start) ? `<span>${event.startEvidence === 'first-verified' ? 'First verified' : 'Started'} ${localTime(event.start, true)}</span>` : ''}

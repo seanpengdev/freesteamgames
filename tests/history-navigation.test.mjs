@@ -17,15 +17,16 @@ function fixture() {
     [store, { ok: true, checkedAt: now.toISOString() }])) };
 }
 
-test('ended rows open the shared offer history from home, storefront and archive even when a newer campaign is live', () => {
+test('ended rows open game details without a scroll fragment from home, storefront and archive even when a newer campaign is live', () => {
   const catalog = fixture();
   const pages = [renderHome(catalog, now, origin), renderHome(catalog, now, origin, 'gog'),
     renderArchive(catalog, now, origin), renderArchive(catalog, now, origin, 'keep', 'gog')];
   for (const html of pages) {
     const row = html.match(/<article class="history-entry" id="offer-old-campaign"[\s\S]*?<\/article>/)?.[0];
     assert.ok(row, 'the past campaign remains a visible history row');
-    assert.ok(row.includes('href="' + path + '#offer-history"'), 'the history entrance reaches the existing history section');
-    assert.match(row, /aria-label="View History Example offer history"/);
+    assert.ok(row.includes('href="' + path + '"'), 'the game opens at the top instead of skipping to its history');
+    assert.doesNotMatch(row, /#offer-history/);
+    assert.match(row, /aria-label="View History Example game details"/);
   }
 });
 
