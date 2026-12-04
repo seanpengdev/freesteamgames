@@ -110,7 +110,11 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .featured-offer .game-art img{position:absolute;inset:0}
 .featured-offer .game-copy{align-self:center;padding:clamp(1.35rem,2.4vw,2.15rem)}
 .featured-offer:not(:has(.game-art)){grid-template-columns:1fr}
-.offer-grid{margin-top:1rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));align-items:start;gap:1rem}
+.offer-grid{margin-top:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));align-items:stretch;gap:1rem}
+.offer-grid>.game-card{display:flex;flex-direction:column}
+.offer-grid>.game-card>.game-copy{display:flex;flex-direction:column;flex:1}
+.offer-grid>.game-card>.game-copy>.detail-link{align-self:flex-start;margin-top:auto;padding-top:.95rem}
+.offer-grid .claim-button{max-width:100%;overflow-wrap:anywhere}
 .offer-grid:has(> :only-child){grid-template-columns:minmax(0,1fr)}
 .offer-grid:has(> :only-child) .game-card:has(.game-art){display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr)}
 .offer-grid:has(> :only-child) .game-art{aspect-ratio:auto;border:0}
@@ -132,6 +136,22 @@ h2{font-weight:760;font-size:clamp(1.9rem,3vw,2.65rem);line-height:1.08}
 .claim-button .icon{width:.95rem;height:.95rem}
 .detail-link{font-size:.84rem;margin-top:.6rem;padding:.35rem 0;color:#dcdfe5}
 .detail-link .icon{width:.82rem;height:.82rem}
+/* Share natural content rows across ordinary cards without clipping long titles.
+   Multi-store cards and the single-card horizontal layout keep their normal flow. */
+@supports(grid-template-rows:subgrid){
+  @media(min-width:681px){
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms))>.game-card{display:grid;grid-template-rows:subgrid;grid-row:span 7;row-gap:0}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms))>.game-card>.game-art{grid-row:1}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms))>.game-card>.game-copy{display:grid;grid-template-rows:subgrid;grid-row:2 / span 6;row-gap:0}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms)) .game-copy>h3{grid-row:1;align-self:start}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms)) .offer-terms{display:grid;grid-template-rows:subgrid;grid-row:2 / span 3;row-gap:0}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms)) .offer-meta{grid-row:1;align-self:start}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms)) .deadline{grid-row:2;align-self:start}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms)) .actions{grid-row:3;align-self:start}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms)) .game-summary{grid-row:5;align-self:start}
+    .offer-grid:not(:has(> :only-child)):not(:has(.offer-terms ~ .offer-terms)) .game-copy>.detail-link{grid-row:6;justify-self:start;align-self:end}
+  }
+}
 .empty-panel{display:flex;align-items:start;gap:1rem;margin-top:1.15rem;background:var(--surface);padding:clamp(1.15rem,2.5vw,2rem);border:1px solid #4d423e;border-top:3px solid var(--accent);border-radius:.35rem}
 .empty-panel>.icon{color:var(--accent);width:1.45rem;height:1.45rem;margin-top:.1rem}
 .empty-panel h2{font:700 clamp(1.1rem,1.8vw,1.5rem)/1.2 var(--body);letter-spacing:-.025em}

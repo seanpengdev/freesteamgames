@@ -1311,6 +1311,18 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Add publisher-verified free-before-paid offers`
 
+## 2026-12-04 · User-requested style fix · Align giveaway cards
+
+**Problem:** The two ordinary homepage cards left an unused third column and had different heights. Long titles and the extra free-before-paid explanation shifted the store labels, dates, claim buttons and detail links out of alignment.
+
+**Change:** Use auto-fit columns so the visible cards fill the available row, and stretch cards to the same height. Ordinary single-offer cards share natural-height image, title, metadata, deadline, action, summary and detail-link rows through CSS subgrid; titles can wrap without truncation or fixed-height clipping. Single-card horizontal layouts and multi-store cards retain their content flow, with detail links anchored at the bottom. Mobile cards stack normally. Bound claim-button width and allow wrapping at narrow widths with enlarged text. Keep the extra retention explanation on the game detail page, alongside the complete claim conditions; list cards still display Free before paid and the announced date. Version the stylesheet as `card-alignment`.
+
+**Validation:** All **373 tests** passed, build succeeded, and diff checks passed. Real Chrome checks covered **44 layouts**: the live homepage at 320/390/680/681/768/920/1024/1280/1440/1920px with normal and 200% root text, plus isolated long-title, single-card, missing-art/summary and multiple-store fixtures. Parallel single-offer cards have aligned title, metadata, date, action and detail-link positions and equal bottoms; no unused trailing column, horizontal overflow or clipped tested controls remained. Keyboard navigation opens the detail page at the top with all conditions intact; the card layout also works without JavaScript. Desktop, enlarged-text and mobile screenshots were inspected. Browser artifacts and the test log are under ignored `.sites-runtime/card-layout-*` paths.
+
+**Scope:** Local styles, rendering, the existing rendering assertion and this log only. No offer data, deadlines, verification dates, database, Git push or Cloudflare deployment changed. The rebuilt local preview serves the correction.
+
+**Commit message:** `Align giveaway cards and remove empty grid columns`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

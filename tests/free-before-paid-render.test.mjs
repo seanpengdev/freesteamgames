@@ -25,7 +25,6 @@ test('the home card and detail hero distinguish the upcoming price change withou
   const detail = game(event);
   for (const html of [home, detail]) {
     assert.match(html, /class="price">Free before paid<\/span>/);
-    assert.match(html, /Add it to your library before the paid transition to keep it\./);
     assert.match(html, transitionDate);
     assert.match(html, /href="https:\/\/store\.steampowered\.com\/app\/4901850\/" data-offer-action="claim"/);
     assert.doesNotMatch(html, /data-countdown=|Claim by|100%|\$9\.99|2027-01-12T/);
@@ -33,6 +32,8 @@ test('the home card and detail hero distinguish the upcoming price change withou
   assert.match(home, /<h1>FREE GAME <em>TO KEEP<\/em><\/h1>/);
   assert.match(home, /Find free games and giveaways on Steam, the Epic Games Store, and GOG\. Claim a game before its free offer ends, and it’s yours to keep\./);
   assert.doesNotMatch(home, /A wishlist entry/);
+  assert.doesNotMatch(home, /Add it to your library before the paid transition/);
+  assert.match(detail, /Add it to your library before the paid transition to keep it\./);
   assert.match(detail, /<title>I Missed the Apocalypse Free Before Paid on Steam/);
   assert.match(detail, /<\/svg>Free before paid<\/p><h1>I Missed the Apocalypse<\/h1>/);
   assert.match(detail, /data-access-instructions>Select Play Game &amp; check your library before January 12\. A wishlist entry does not qualify\./);

@@ -212,7 +212,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg?v=games-tokeep" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=history-guides"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
+<link rel="icon" href="/icon.svg?v=games-tokeep" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=card-alignment"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -296,7 +296,7 @@ function activeOffer(event, now, detail = false) {
   const access = instructions && typeof event.accessInstructions === 'string' && event.accessInstructions.trim();
   return `<div class="offer-terms" id="offer-${escape(event.id)}" data-event-id="${escape(event.id)}" data-category="${event.category}">
     <div class="offer-meta">${storeTag(event)}<span class="price">${!beforePaid && event.originalPrice ? `<s>${escape(event.originalPrice)}</s> ` : ''}${giveType(event)}</span></div>
-    ${beforePaid ? '<p class="entitlement">Add it to your library before the paid transition to keep it.</p>' : detail ? `<p class="entitlement">${keep ? 'Adds the base game to your ' + labelStore(event) + ' library. A free store account is required.' : 'Access lasts through the trial period.'}</p>` : ''}
+    ${detail ? `<p class="entitlement">${beforePaid ? 'Add it to your library before the paid transition to keep it.' : keep ? 'Adds the base game to your ' + labelStore(event) + ' library. A free store account is required.' : 'Access lasts through the trial period.'}</p>` : ''}
     ${access ? `<p class="entitlement" data-access-instructions>${escape(access)}</p>` : ''}
     <div class="deadline">${icon('clock')}${deadline(event, now)}</div>
     <div class="actions">${url ? `<a class="claim-button" href="${url}" data-offer-action="${keep ? 'claim' : 'play'}" aria-label="${escape(label + ' for ' + event.title)}">${label}${icon('arrow')}</a>` : ''}${instructions ? `<a class="detail-link" href="${instructions}" data-offer-action="instructions">Trial instructions ${icon('arrow')}</a>` : ''}</div>
