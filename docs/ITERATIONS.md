@@ -1279,6 +1279,22 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Add sourced giveaway history and claiming guides`
 
+## 2026-12-04 · User-requested audit · Check three-store giveaway coverage
+
+**Request:** Audit Steam, Epic and GOG for confirmed missing current free-to-keep games, add only supported omissions locally, and do not push or deploy. This is a bounded user-requested task; the earlier autonomous iteration remains paused.
+
+**Evidence and result:** Current-source observations around **05:34–05:39 UTC** compared SteamDB, FreeToKeep, GamerPower and Indie Game Bundles with official Steam products/developer announcements, Epic's US promotions feed, and GOG's US homepage configuration, giveaway section and news. Found **zero confirmed eligible omissions**. Strange Antiquities and Overclocked are already recorded; no new currently eligible Steam base-game offer was established. The [combined report](audits/2026-12-04-three-store-coverage.md) links separate per-store decisions, source times and access limits. MAFIA HOTEL still lacks complete current US evidence; potentially upcoming Steam promotions and restricted resources were not treated as verified current claims. No blocked resource was bypassed.
+
+**Coverage explanation:** FreeToKeep's observed 17 live offers break down into 3 direct PC offers, 11 Prime offers, 2 mobile-platform offers for one game and 1 Stove offer. Two of the three direct PC games match the catalogue; the remaining one is MAFIA HOTEL. SteamDB's anomalous title points to Counter-Strike 2, currently free to play. The developer of I Missed the Apocalypse confirms retained ownership for players who add it before its announced transition to paid on January 12, 2027; this is documented as a possible separate category rather than silently widening the existing normally-paid-giveaway scope.
+
+**Changes:** Add four dated audit reports and a README entry point. Record discovery leads, exclusions and missing evidence without manufacturing new catalogue entries, refreshing old verification dates or confusing expired history with current availability. Detailed JSON and selected raw observations are retained under ignored `.sites-runtime/coverage/user-audit-*` paths; other temporary response paths are identified in the reports.
+
+**Validation:** Classification counts match all Steam/Epic report rows; GOG reports no insertion candidate. The Steam audit's cache-only parser replay rejects the F2P and DLC examples without mutating its in-memory catalogue. At **05:43:20 UTC**, local API and all four RSS channels match the expected current coverage: **2 total, Steam 0, Epic 1, GOG 1**. The public catalogue still has 21 game records including history. Checked all five relative links in the four audit reports and confirmed source verification times, tracked live/history JSON, empty candidate queue and runtime files remain unchanged. Diff whitespace checks pass. This documentation-only change does not require rebuilding the unchanged site or repeating the prior full test suite.
+
+**Scope:** No catalogue insertion, source refresh, local/remote database write, Cloudflare change, Git push, deployment or new recurring task.
+
+**Commit message:** `Audit three-store free-to-keep coverage`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

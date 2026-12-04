@@ -145,7 +145,11 @@ The `0001_activity_breakdowns.sql` migration adds daily UTC aggregates without r
 
 Local preview startup applies both idempotent migrations and preserves the catalogue. Production uses the existing deploy migration command; an empty D1 initialized by cron includes both tables. While an existing deployment is awaiting the new migration, legacy totals keep working and private reporting returns `migration_required` for the new breakdowns. No public analytics endpoint or third-party tracking service is added.
 
-## Auditing Epic coverage
+## Coverage audits
+
+The [4 December 2026 three-store audit](docs/audits/2026-12-04-three-store-coverage.md) compares SteamDB, FreeToKeep, GamerPower and media leads with official evidence for Steam, Epic and GOG. Per-store reports distinguish already covered offers, confirmed omissions, unresolved leads and exclusions. It confirmed no eligible missing current game; the two supported current giveaways were already recorded. This is a dated, bounded observation, not a claim of exhaustive coverage. Discovery-only research does not renew catalogue verification timestamps or publish third-party leads.
+
+### Auditing Epic coverage
 
 Run `npm run audit:coverage` to compare GamerPower’s Epic PC game leads with the official Epic featured feed and the local `data/catalog.json` snapshot. It prints a JSON report and does not change the catalogue or running database. `--no-catalog` checks only the live featured feed; `--catalog FILE` compares a separately exported snapshot. Coverage means an offer is present in those checked sources, not that every store promotion has been found.
 
