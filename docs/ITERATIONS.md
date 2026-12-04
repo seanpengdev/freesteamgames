@@ -1143,6 +1143,22 @@ The independent saved-response replay confirms the normal ten-request refresh st
 
 **Commit message:** `Serve verified small artwork for history thumbnails`
 
+## 2026-12-04 · 66 · Reverify the hourly catalogue and keep every public view consistent
+
+**Due source check:** The next actual full check began at **2026-12-04 00:04:27.892 UTC**, just over an hour after the previous complete observation. All **ten requests returned HTTP 200** between **00:04:29.483 and 00:04:31.512**: nine official store requests covering Steam featured promotions, two tracked Steam store pages/metadata, Epic's featured feed and GOG's configuration/giveaway/product, plus GamerPower's Steam discovery feed. The local catalogue lock and atomic writes were used. No new candidate or campaign appeared.
+
+**Current offers:** The two verified keeps remain **Strange Antiquities** on Epic, ending **2026-12-10 16:00:00 UTC**, and **Overclocked: A History of Violence** on GOG, ending **2026-12-05 14:00:59 UTC**. Their product/campaign identities, start/end times, permanent game URLs and official claim destinations are unchanged. Steam has no confirmed current keep offer in this catalogue. The two automatically checked Steam trials remain outside the homepage and RSS.
+
+**Data integrity:** Exactly **17 leaf values** changed, all actual observation times: the complete-success timestamp, successful store-check/attempt timestamps, four automatically verified records, their independently fetched facts/requirements where applicable, and the Epic reveal's verification time. Restoring only those observed dates produces an object deeply identical to the previous catalogue. All **11 campaign records** and paths remain; candidate-file bytes, Arkheron's separate publisher evidence and every player-review snapshot are unchanged. Review metadata had not reached its independent retry/refresh interval, so no review API request was made.
+
+**Independent replay:** A second reviewer replayed the ten captured responses at their original observation time with all network calls replaced locally. It produced the exact saved catalogue and the same request URL multiset, with no additional or uncaptured request. This validates the recorded update without generating another source observation or writing a fixture to real data.
+
+**Validation:** All **360 tests**, the build and diff checks passed. The rebuilt preview returned 200 for the homepage, all three store pages and both current keep details, with claim counts **2 / 0 / 1 / 1 / 1 / 1**, no trial actions and no source/fallback warnings. The API reports all three new successful checks. All four RSS feeds are byte-identical to their prior-catalogue output at the same time, retaining item counts **2 / 0 / 1 / 1** and stable item identities. All **17 sitemap URLs** returned 200 with one H1. The approved shared heading remains intact.
+
+**Scope:** One due real catalogue refresh and this log. No page/code changes or operational database writes were needed; captured/replayed observations were kept distinct. No push or deployment occurred.
+
+**Commit message:** `Refresh verified store observations and confirm feed consistency`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.
