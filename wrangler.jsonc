@@ -7,7 +7,7 @@
     "command": "npm run build"
   },
   "triggers": {
-    "crons": ["7 * * * *"]
+    "crons": ["7,22,37,52 * * * *"]
   },
   "observability": {
     "enabled": true,

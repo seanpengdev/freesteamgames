@@ -1,5 +1,26 @@
 (() => {
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+  function consumeAutomaticReload() {
+    try {
+      const state = history.state;
+      if (!state || !Object.hasOwn(state, 'dropweekAutomaticReload')) return false;
+      const marker = state.dropweekAutomaticReload;
+      const next = {...state};
+      delete next.dropweekAutomaticReload;
+      history.replaceState(next, '');
+      return marker?.path === location.pathname && marker.reload === true &&
+        performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    } catch { return false; }
+  }
+  // Consume only a previous document's marker, before tick can request a new reload.
+  const automaticReload = consumeAutomaticReload();
+  function markAutomaticReload() {
+    try {
+      history.replaceState({...history.state, dropweekAutomaticReload: {
+        path:location.pathname, reload:true
+      }}, '');
+    } catch { /* Analytics state must never prevent a necessary page refresh. */ }
+  }
   const timeOptions = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
   const clock = new Intl.DateTimeFormat('en-US', timeOptions);
   const historyClock = new Intl.DateTimeFormat('en-US', { ...timeOptions, year: 'numeric' });
@@ -151,6 +172,7 @@
       if (guides) guides.hidden = true;
       if (page === 'archive') all('[data-live-status]').forEach(element => element.remove());
       saveArchiveSearch();
+      markAutomaticReload();
       location.reload();
     }
   }
@@ -167,7 +189,7 @@
     if (offerId) signal.offerId = offerId;
     if (navigator.sendBeacon) navigator.sendBeacon('/signals', JSON.stringify(signal));
   }
-  if (page === 'tracker' || page === 'archive' || page === 'game') record(page + '_view');
+  if (!automaticReload && (page === 'tracker' || page === 'archive' || page === 'game')) record(page + '_view');
   function activateOffer(event) {
     const link = event.target.closest?.('a[data-offer-action], a[data-steam]');
     if (!link) return;

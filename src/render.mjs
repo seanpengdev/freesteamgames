@@ -212,7 +212,7 @@ ${preview ? `<meta property="og:image" content="${escape(preview)}"><meta proper
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${escape(preview)}"><meta name="twitter:image:alt" content="${escape(previewAlt)}">` : ''}
 <link rel="alternate" type="application/rss+xml" title="${store ? STORE_NAMES[store] : 'PC game'} giveaways" href="${feedPath(store)}">
 ${indexable && structured ? '<script type="application/ld+json">' + JSON.stringify(structured).replace(/</g, '\\u003c') + '</script>' : ''}
-<link rel="icon" href="/icon.svg?v=games-tokeep" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=card-alignment"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=claim-check" defer></script></head>
+<link rel="icon" href="/icon.svg?v=games-tokeep" type="image/svg+xml"><link rel="stylesheet" href="/app.css?v=scalable-cards"><noscript><style>.search-field{display:none}</style></noscript><script src="/app.js?v=fresh-catalogue" defer></script></head>
 <body data-page="${page}"><a class="skip" href="#content">Skip to content</a>${navigation(page)}<main id="content">${body}</main>
 <footer><div class="wrap footer-inner"><div>${brand()}<span class="fineprint">Independent PC game giveaway tracker.</span></div><div class="footer-links"><a href="/how-we-verify/">How we verify</a><span>Steam leads from <a href="https://www.gamerpower.com/">GamerPower</a></span></div></div></footer></body></html>`;
 }
@@ -340,11 +340,13 @@ function gameCard(events, catalog, now, featured) {
   const image = (featured && mediaURL(first.hero)) || mediaURL(first.image);
   const summary = featured ? recommendationFor(first) : curatedRecommendationFor(first);
   const heading = featured ? 'h2' : 'h3';
+  const additionalOffers = events.slice(1).map(event => activeOffer(event, now)).join('');
+  const notes = summary ? `<p class="game-summary">${escape(summary)}</p>` : '';
   return `<article class="game-card${featured ? ' featured-offer' : ''}">
     ${image ? `<a class="game-art" href="${path}" aria-label="Details for ${escape(first.title)}">${gameArtwork(image,featured,'Details for ' + first.title)}</a>` : ''}
     <div class="game-copy"><${heading}><a href="${path}">${escape(first.title)}</a></${heading}>
-    ${events.map(event => activeOffer(event, now)).join('')}
-    ${summary ? `<p class="game-summary">${escape(summary)}</p>` : ''}
+    ${activeOffer(first, now)}
+    ${additionalOffers || notes ? `<div class="card-notes">${additionalOffers}${notes}</div>` : ''}
     <a class="detail-link" href="${path}" aria-label="View giveaway details for ${escape(first.title)}">Game details ${icon('arrow')}</a></div></article>`;
 }
 
@@ -699,7 +701,7 @@ export function renderVerification(origin = '') {
       <li><strong>Epic:</strong> we check the official featured free-games feed for PC base games with a matching giveaway window and a free current price. Offers outside that feed can be added after a separate review of the official US offer, including its price, license and deadline. These reviews need a new check to stay current.</li>
       <li><strong>GOG:</strong> we check homepage giveaway banners against product information. Some offers must be claimed from a banner even when the product page still shows a price.</li></ul>
       <p>These sources do not cover every promotion. An empty list means we have no confirmed matching offers to show.</p></section>
-    <section><h2>When we check</h2><p>Automatic store checks are scheduled hourly. An active claim link requires verification within the last 24 hours. Expired offers lose their claim button; announced offers need a fresh check once they open. If a source cannot be checked, earlier records are retained and uncertain availability is labelled.</p></section>
+    <section><h2>When we check</h2><p>Automatic store checks are scheduled every 15 minutes. An active claim link requires verification within the last 24 hours. Expired offers lose their claim button; announced offers need a fresh check once they open. If a source cannot be checked, earlier records are retained and uncertain availability is labelled.</p></section>
     <section><h2>Regions and deadlines</h2><p>We verify US storefronts. Prices, eligibility and availability may differ in your region, so review the official offer before claiming.</p>
       <p>Exact deadlines display in your local time, with a UTC label when local conversion is unavailable. When a publisher gives only a date, we keep that date and mark the hour as unannounced.</p></section>
     <section><h2>Game notes and history</h2><p>Descriptions and recommendations are based on store and publisher information; they are not claims of hands-on testing. Game pages link to official sources and retain the promotions we have tracked. We also add past giveaways from official announcements, with their original dates and a separate source-review date. These historical records never establish current claim availability. Earlier giveaways may be missing from the history.</p></section>

@@ -6,6 +6,8 @@ import { calendarFor, recentlyVerified, statusOf, verificationExpiresAt, unannou
 import { giveawayFeed } from './feed.mjs';
 import { approveSteamOffer } from './refresh-core.mjs';
 import { refreshAllStores } from './catalog.mjs';
+import { refreshEpicDiscovery } from './discovery.mjs';
+import { refreshFetcher } from './request-budget.mjs';
 import { claimUrl, gamePath, STORE_NAMES, storeOf } from './games.mjs';
 import { fallbackState, getScheduledState, getState, saveState } from './state.mjs';
 import { publicCatalog, refreshHealth } from './health.mjs';
@@ -39,7 +41,7 @@ function nextChange(catalog, now, visibleStores, reviewSource) {
   nextWeek.setUTCDate(nextWeek.getUTCDate() + 7 - (nextWeek.getUTCDay() + 6) % 7);
   nextWeek.setUTCHours(0,0,0,0);
   // A new giveaway may arrive during an open visit even when no known event is ending.
-  let next = Math.min(+nextWeek, now.getTime() + 3_600_000);
+  let next = Math.min(+nextWeek, now.getTime() + 300_000);
   for (const event of catalog.events) {
     const uncertainDeadline = unannouncedTimezoneDeadline(event);
     for (const edge of Object.values(uncertainDeadline || {})) {
@@ -77,8 +79,10 @@ function nextChange(catalog, now, visibleStores, reviewSource) {
 }
 
 async function verifyState(state, now, options) {
-  const result = await refreshAllStores({catalog:state.catalog, candidates:state.candidates, now, ...options});
-  return {...result, attemptedAt:now.toISOString()};
+  const fetcher = refreshFetcher();
+  const result = await refreshAllStores({catalog:state.catalog, candidates:state.candidates, now, ...options, fetcher});
+  const catalog = await refreshEpicDiscovery({catalog:result.catalog, now, fetcher});
+  return {...result, catalog, attemptedAt:now.toISOString()};
 }
 
 async function scheduled(controller, env) {
@@ -86,7 +90,7 @@ async function scheduled(controller, env) {
   const now = new Date();
   const attemptedAt = Date.parse(state.attemptedAt);
   if (attemptedAt <= now.getTime() && attemptedAt >= controller.scheduledTime) return;
-  const result = await verifyState(state, now, {publishVerified:true});
+  const result = await verifyState(state, now, {publishVerified:true, rotateTracked:true});
   if (!await saveState(env.DB, state.revision, result)) {
     console.warn(JSON.stringify({event:'catalog_refresh', attemptedAt:now.toISOString(), ok:false,
       saved:false, reason:'revision_conflict', revision:state.revision}));
@@ -96,6 +100,9 @@ async function scheduled(controller, env) {
   console.info(JSON.stringify({event:'catalog_refresh', attemptedAt:now.toISOString(), ok:result.ok, saved:true,
     stores:Object.fromEntries(Object.entries(health.stores).map(([store, detail]) => [store, {
       status:detail.status, consecutiveFailures:detail.consecutiveFailures
+    }])), discovery:Object.fromEntries(Object.entries(result.catalog.discovery || {}).map(([store, detail]) => [store, {
+      ok:detail.ok, attemptedAt:detail.attemptedAt, checkedAt:detail.checkedAt,
+      pending:detail.candidates?.length || 0, truncated:!!detail.truncated
     }]))}));
   if (!result.ok) throw new Error('Store catalogue refresh failed: '+
     Object.entries(result.catalog.stores).filter(([, record]) => !record.ok).map(([store]) => store).join(', '));
@@ -119,7 +126,8 @@ async function maintenance(request, env, url) {
       const counts = await env.DB.prepare('SELECT day, action, total FROM activity_totals ORDER BY day DESC LIMIT 180').all();
       return json({revision:state.revision, ok:state.ok, checkedAt:state.catalog.checkedAt,
         attemptedAt:state.attemptedAt, candidates:state.candidates, totals:counts.results,
-        health:refreshHealth(state), manualReviews:manualReviewReport(state.catalog), analytics:await readAnalytics(env.DB)});
+        health:refreshHealth(state), discovery:state.catalog.discovery || {},
+        manualReviews:manualReviewReport(state.catalog), analytics:await readAnalytics(env.DB)});
     } catch { return json({ok:false, status:'unavailable', error:'Status data unavailable'},503); }
   }
   const raw = await request.text();

@@ -14,7 +14,7 @@ const {default:worker} = await import('data:text/javascript;base64,'+Buffer.from
 const origin = 'https://dropweek.example';
 
 test('date-only paid transitions stop public claims at their unknown-timezone boundary and retain their detail page',async t=>{
-  const now=Date.parse('2027-01-11T09:30:00.000Z');
+  const now=Date.parse('2027-01-11T09:58:00.000Z');
   t.mock.timers.enable({apis:['Date'],now});
   const {call,sql}=setup();
   const event={id:'free-before-paid',title:'Before Paid',gameSlug:'before-paid',appid:123,productId:'123',store:'steam',
@@ -53,7 +53,7 @@ test('only pages displaying mystery reveals refresh at their expiry and no place
   const {call,sql}=setup();
   const iso=offset=>new Date(now+offset).toISOString();
   const stores=Object.fromEntries(['steam','epic','gog'].map(store=>[store,{ok:true,checkedAt:iso(0)}]));
-  const reveal={id:'epic-reveal-abc123-'+(now+300_000),store:'epic',type:'mystery-reveal',revealAt:iso(300_000),
+  const reveal={id:'epic-reveal-abc123-'+(now+120_000),store:'epic',type:'mystery-reveal',revealAt:iso(120_000),
     verifiedAt:iso(0),sourceUrl:'https://store.epicgames.com/en-US/free-games'};
   const save=()=>sql.prepare('INSERT OR REPLACE INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
     .run(JSON.stringify({events:[],stores,announcements:{epic:[reveal]}}),iso(0));
@@ -61,20 +61,20 @@ test('only pages displaying mystery reveals refresh at their expiry and no place
   for(const path of ['/','/epic/']) {
     const page=await(await call(path)).text();
     assert.match(page,/Mystery game reveal/);
-    assert.match(page,/name="next-change" content="2026-12-04T12:05:00.000Z"/);
+    assert.match(page,/name="next-change" content="2026-12-04T12:02:00.000Z"/);
   }
   for(const path of ['/steam/','/gog/','/archive/']) {
     const page=await(await call(path)).text();
     assert.doesNotMatch(page,/Mystery game reveal/);
-    assert.match(page,/name="next-change" content="2026-12-04T13:00:00.000Z"/);
+    assert.match(page,/name="next-change" content="2026-12-04T12:05:00.000Z"/);
   }
   assert.doesNotMatch(await(await call('/sitemap.xml')).text(),/mystery|epic-reveal/);
   assert.doesNotMatch(await(await call('/giveaways.xml')).text(),/<item>/);
   assert.equal((await call('/game/mystery-game/')).status,404);
   reveal.revealAt=iso(7*86_400_000);reveal.id='epic-reveal-abc123-'+Date.parse(reveal.revealAt);
-  reveal.verifiedAt=iso(-86_400_000+300_000);save();
-  assert.match(await(await call('/epic/')).text(),/name="next-change" content="2026-12-04T12:05:00.000Z"/);
-  t.mock.timers.setTime(now+300_000);
+  reveal.verifiedAt=iso(-86_400_000+120_000);save();
+  assert.match(await(await call('/epic/')).text(),/name="next-change" content="2026-12-04T12:02:00.000Z"/);
+  t.mock.timers.setTime(now+120_000);
   assert.doesNotMatch(await(await call('/epic/')).text(),/Mystery game reveal/);
 });
 function setup({migrate = true, analytics = true} = {}) {
@@ -390,8 +390,8 @@ test('page clocks follow the source warning boundary without inventing freshness
   const { call, sql } = setup();
   const stamp = offset => new Date(now + offset).toISOString();
   const stores = Object.fromEntries(['steam', 'epic', 'gog'].map(store => [store, { ok: true, checkedAt: stamp(0) }]));
-  const expires = stamp(300_000);
-  const checkedAt = stamp(300_000 - 86_400_000);
+  const expires = stamp(120_000);
+  const checkedAt = stamp(120_000 - 86_400_000);
   const save = (snapshot, ok = 1) => sql.prepare('INSERT OR REPLACE INTO tracker_state (id,snapshot,last_attempt,refresh_ok) VALUES(1,?,?,?)')
     .run(JSON.stringify(snapshot), stamp(0), ok);
   const metadata = (html, name) => html.match(new RegExp('<meta name="' + name + '" content="([^"]+)"'))?.[1];
@@ -402,14 +402,14 @@ test('page clocks follow the source warning boundary without inventing freshness
   assert.doesNotMatch(home, /Awaiting a fresh check from/);
   assert.match(home, /No verified giveaways to claim right now/);
   assert.equal(metadata(await (await call('/gog/')).text(), 'next-change'), expires);
-  assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), stamp(3_600_000));
-  assert.equal(metadata(await (await call('/archive/')).text(), 'next-change'), stamp(3_600_000));
+  assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), stamp(300_000));
+  assert.equal(metadata(await (await call('/archive/')).text(), 'next-change'), stamp(300_000));
   const game = { id: 'known', store: 'steam', appid: 123, title: 'Known', category: 'keep',
     start: stamp(-3_600_000), end: stamp(86_400_000), verifiedAt: stamp(0), storeUrl: 'https://store.steampowered.com/app/123/' };
   save({ events: [game], stores: { ...stores, gog: { ok: true, checkedAt } } });
   const detail = await (await call('/game/known/')).text();
   assert.equal(metadata(detail, 'server-time'), stamp(0));
-  assert.equal(metadata(detail, 'next-change'), stamp(3_600_000));
+  assert.equal(metadata(detail, 'next-change'), stamp(300_000));
   t.mock.timers.setTime(Date.parse(expires));
   assert.match(await (await call('/')).text(), /Awaiting a fresh check from GOG/);
   t.mock.timers.setTime(now);
@@ -417,13 +417,13 @@ test('page clocks follow the source warning boundary without inventing freshness
   save({ events: [], stores: {}, checkedAt });
   assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), expires);
   save({ events: [], stores: {}, checkedAt }, 0);
-  assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), stamp(3_600_000));
-  for (const record of [{ ok: false, checkedAt }, { ok: true, checkedAt: '2026-12-03T12:05:00' },
+  assert.equal(metadata(await (await call('/steam/')).text(), 'next-change'), stamp(300_000));
+  for (const record of [{ ok: false, checkedAt }, { ok: true, checkedAt: '2026-12-03T12:02:00' },
     { ok: true, checkedAt: stamp(60_000) }, { ok: true, checkedAt: stamp(-86_400_000) }]) {
     save({ events: [], stores: { ...stores, gog: record } });
     const page = await (await call('/gog/')).text();
     assert.match(page, /Awaiting a fresh check from GOG/);
-    assert.equal(metadata(page, 'next-change'), stamp(3_600_000));
+    assert.equal(metadata(page, 'next-change'), stamp(300_000));
   }
 });
 
@@ -431,16 +431,16 @@ test('server time and event refresh boundaries match exact deadlines, strict evi
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-04T12:00:00Z') });
   const { call, sql } = setup();
   const cases = [
-    ['exact end', '2026-12-04T12:00:00Z', { end: '2026-12-04T12:10:00Z' }, '2026-12-04T12:10:00.000Z'],
-    ['manual expiry', '2026-12-04T12:00:00Z', { verificationMethod: 'publisher', verifiedAt: '2026-12-03T12:15:00Z' }, '2026-12-04T12:15:00.000Z'],
-    ['winter date', '2026-12-04T07:50:00Z', { end: null, endDate: '2026-12-04' }, '2026-12-04T08:00:00.000Z'],
-    ['spring date', '2026-03-08T07:50:00Z', { end: null, endDate: '2026-03-08' }, '2026-03-08T08:00:00.000Z'],
-    ['spring archive', '2026-03-09T06:50:00Z', { end: null, endDate: '2026-03-08' }, '2026-03-09T07:00:00.000Z'],
-    ['fall date', '2026-11-01T06:50:00Z', { end: null, endDate: '2026-11-01' }, '2026-11-01T07:00:00.000Z'],
-    ['fall archive', '2026-11-02T07:50:00Z', { end: null, endDate: '2026-11-01' }, '2026-11-02T08:00:00.000Z'],
-    ['date-only start', '2026-03-09T06:50:00Z', { start: '2026-03-09' }, '2026-03-09T07:00:00.000Z'],
-    ['invalid observation', '2026-12-04T12:00:00Z', { verifiedAt: '2026-12-03T12:10:00' }, '2026-12-04T13:00:00.000Z'],
-    ['future observation', '2026-12-04T12:00:00Z', { verifiedAt: '2026-12-04T12:10:00Z' }, '2026-12-04T13:00:00.000Z']
+    ['exact end', '2026-12-04T12:08:00Z', { end: '2026-12-04T12:10:00Z' }, '2026-12-04T12:10:00.000Z'],
+    ['manual expiry', '2026-12-04T12:13:00Z', { verificationMethod: 'publisher', verifiedAt: '2026-12-03T12:15:00Z' }, '2026-12-04T12:15:00.000Z'],
+    ['winter date', '2026-12-04T07:58:00Z', { end: null, endDate: '2026-12-04' }, '2026-12-04T08:00:00.000Z'],
+    ['spring date', '2026-03-08T07:58:00Z', { end: null, endDate: '2026-03-08' }, '2026-03-08T08:00:00.000Z'],
+    ['spring archive', '2026-03-09T06:58:00Z', { end: null, endDate: '2026-03-08' }, '2026-03-09T07:00:00.000Z'],
+    ['fall date', '2026-11-01T06:58:00Z', { end: null, endDate: '2026-11-01' }, '2026-11-01T07:00:00.000Z'],
+    ['fall archive', '2026-11-02T07:58:00Z', { end: null, endDate: '2026-11-01' }, '2026-11-02T08:00:00.000Z'],
+    ['date-only start', '2026-03-09T06:58:00Z', { start: '2026-03-09' }, '2026-03-09T07:00:00.000Z'],
+    ['invalid observation', '2026-12-04T12:00:00Z', { verifiedAt: '2026-12-03T12:10:00' }, '2026-12-04T12:05:00.000Z'],
+    ['future observation', '2026-12-04T12:00:00Z', { verifiedAt: '2026-12-04T12:10:00Z' }, '2026-12-04T12:05:00.000Z']
   ];
   for (const [name, clock, extra, expected] of cases) {
     t.mock.timers.setTime(Date.parse(clock));
@@ -469,17 +469,17 @@ test('only the matching game page refreshes when an independent player-review sn
   const event={id:'reviewed',store:'steam',appid:123,productId:'123',gameSlug:'reviewed',title:'Reviewed',category:'keep',
     start:'2026-12-03T12:00:00Z',end:'2026-12-05T12:00:00Z',verifiedAt:new Date(now).toISOString(),storeUrl:'https://store.steampowered.com/app/123/'};
   const reviews={123:{appid:123,scope:'steam-purchases-all-languages',positive:100,negative:23,total:123,
-    observedAt:'2026-12-03T12:05:00Z',attemptedAt:'2026-12-03T12:05:00Z'}};
+    observedAt:'2026-12-03T12:02:00Z',attemptedAt:'2026-12-03T12:02:00Z'}};
   const ignored={...event,id:'not-a-game-offer',category:'unknown',appid:456,productId:'456',storeUrl:'https://store.steampowered.com/app/456/'};
   sql.prepare('INSERT INTO tracker_state (id,snapshot,last_attempt) VALUES(1,?,?)')
     .run(JSON.stringify({events:[event,ignored],playerReviews:reviews,stores:{}}),new Date(now).toISOString());
   const page=await(await call('/game/reviewed/')).text();
-  assert.match(page,/data-review-expires="2026-12-04T12:05:00.000Z"/);
-  assert.match(page,/name="next-change" content="2026-12-04T12:05:00.000Z"/);
+  assert.match(page,/data-review-expires="2026-12-04T12:02:00.000Z"/);
+  assert.match(page,/name="next-change" content="2026-12-04T12:02:00.000Z"/);
   assert.match(page,/81% positive/);assert.doesNotMatch(page,/AggregateRating/);
   const home=await(await call('/')).text();
-  assert.match(home,/name="next-change" content="2026-12-04T13:00:00.000Z"/);
-  t.mock.timers.setTime(now+300_000);
+  assert.match(home,/name="next-change" content="2026-12-04T12:05:00.000Z"/);
+  t.mock.timers.setTime(now+120_000);
   const stale=await(await call('/game/reviewed/')).text();
   assert.doesNotMatch(stale,/81% positive|data-review-expires/);
   assert.match(stale,/Read player reviews on Steam/);assert.match(stale,/Claim on Steam/);
@@ -585,7 +585,7 @@ test('a scheduled save conflict is observable, preserves a concurrent approval a
   });
 });
 
-test('hourly Worker checks initialize D1, publish verified offers and keep them on upstream failure', async t=>{
+test('scheduled Worker checks initialize D1, publish verified offers and keep them on upstream failure', async t=>{
   const {db,sql,call}=setup({migrate:false});
   const scheduledTime=Date.now();
   t.mock.timers.enable({apis:['Date'],now:scheduledTime});

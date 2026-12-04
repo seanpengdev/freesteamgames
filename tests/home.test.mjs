@@ -76,6 +76,10 @@ test('multiple claimable editions sharing a game page appear together with disti
   assert.match(html,/1 game to claim/);
   assert.match(html,/Claim on GOG/);
   assert.match(html,/Claim on Epic/);
+  const [firstOffer, additionalOffers] = html.match(/<article class="game-card[\s\S]*?<\/article>/)[0].split('<div class="card-notes">');
+  assert.match(firstOffer, /data-event-id="second-edition"/);
+  assert.doesNotMatch(firstOffer, /data-event-id="first-edition"/);
+  assert.match(additionalOffers, /data-event-id="first-edition"[\s\S]+data-offer-action="claim"/);
   const detail = renderGame(data,now,origin,'double-vision');
   assert.match(detail,/data-page="game"/);
   assert.equal([...detail.matchAll(/data-offer-action="claim"/g)].length,2);

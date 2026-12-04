@@ -10,7 +10,8 @@ const iso = value => new Date(value).toISOString();
 
 function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour),
   deadline = stamp + hour, monotonicStart = 1000, responseStart = 1000, page = 'game', otherUpcoming = false,
-  doNotTrack = '1', globalPrivacyControl = false} = {}) {
+  doNotTrack = '1', globalPrivacyControl = false, pathname = '/game/example/', navigationType = 'navigate',
+  historyEntry = {state:null}, historyError} = {}) {
   let wall = stamp + skew, monotonic = monotonicStart, reloads = 0, interval;
   const listeners = {}, windowListeners = {}, beacons = [];
   const removable = extra => ({removed:false, get isConnected() {return !this.removed;}, remove() {this.removed = true;}, ...extra});
@@ -59,12 +60,22 @@ function browser({skew = 0, serverTime = iso(stamp), boundary = iso(stamp + hour
   runInNewContext(script, {
     Date:BrowserDate, document, navigator:{doNotTrack,globalPrivacyControl,
       sendBeacon:(url,body)=>{beacons.push({url,...JSON.parse(body)});}},
-    location:{pathname:'/game/example/',reload:()=>{reloads++;}},
-    performance:{now:()=>monotonic,getEntriesByType:()=>responseStart == null ? [] : [{responseStart}]},
+    location:{pathname,reload:()=>{reloads++;}},
+    history:{
+      get state() {
+        if (historyError === 'read') throw new Error('History state unavailable');
+        return historyEntry.state;
+      },
+      replaceState(state) {
+        if (historyError === 'write') throw new Error('History replacement unavailable');
+        historyEntry.state = structuredClone(state);
+      }
+    },
+    performance:{now:()=>monotonic,getEntriesByType:()=>responseStart == null ? [] : [{responseStart,type:navigationType}]},
     window:{addEventListener:(type,listener)=>{windowListeners[type] = listener;}},
     setInterval:callback=>{interval = callback;}
   });
-  return {claim,instructions,accessNote,otherAccessNote,guide,guides,timer,document,review,liveStatus,reveal,revealSection,beacons,
+  return {claim,instructions,accessNote,otherAccessNote,guide,guides,timer,document,review,liveStatus,reveal,revealSection,beacons,historyEntry,
     get reloads() {return reloads;},
     advance(ms) {wall += ms; monotonic += ms;},
     moveWall(ms) {wall += ms;},
@@ -289,4 +300,79 @@ test('ordinary navigation links do not run offer activation checks', () => {
     assert.equal(page.claim.removed,false);
     assert.equal(page.beacons.filter(signal=>signal.action === 'claim').length,0);
   }
+});
+
+test('ordinary navigation and unmarked manual reloads still record a page view', () => {
+  for (const page of ['tracker', 'game', 'archive']) for (const navigationType of ['navigate', 'reload', 'back_forward']) {
+    const view = browser({page,navigationType,doNotTrack:'0'});
+    assert.deepEqual(view.beacons.map(signal=>signal.action), [page + '_view']);
+    assert.equal(view.historyEntry.state, null);
+  }
+});
+
+test('automatic reload skips one page view, clears only its marker and preserves claim tracking', () => {
+  const preserved = {custom:'existing state', dropweekArchiveSearch:{path:'/archive/',query:'bread'}};
+  const historyEntry = {state:structuredClone(preserved)};
+  const first = browser({doNotTrack:'0',historyEntry,boundary:iso(stamp+60_000)});
+  assert.deepEqual(first.beacons.map(signal=>signal.action), ['game_view']);
+  first.advance(60_000); first.tick();
+  assert.equal(first.reloads, 1);
+  assert.deepEqual(historyEntry.state.dropweekAutomaticReload, {path:'/game/example/',reload:true});
+  const automatic = browser({doNotTrack:'0',historyEntry,navigationType:'reload'});
+  assert.deepEqual(automatic.beacons, []);
+  assert.deepEqual(historyEntry.state, preserved);
+  assert.equal(automatic.activate().defaultPrevented, false);
+  assert.deepEqual(automatic.beacons.map(signal=>signal.action), ['claim']);
+  const manual = browser({doNotTrack:'0',historyEntry,navigationType:'reload'});
+  assert.deepEqual(manual.beacons.map(signal=>signal.action), ['game_view']);
+  assert.deepEqual(historyEntry.state, preserved);
+});
+
+test('a reload marker cannot suppress a different path or an ordinary navigation', () => {
+  for (const overrides of [{pathname:'/game/other/',navigationType:'reload'},
+    {navigationType:'navigate'}, {navigationType:'back_forward'}]) {
+    const historyEntry = {state:{dropweekAutomaticReload:{path:'/game/example/',reload:true}}};
+    const page = browser({doNotTrack:'0',historyEntry,...overrides});
+    assert.deepEqual(page.beacons.map(signal=>signal.action), ['game_view']);
+    assert.equal(Object.hasOwn(historyEntry.state,'dropweekAutomaticReload'), false);
+  }
+});
+
+test('unusable reload markers are consumed without suppressing ordinary page views', () => {
+  for (const marker of [null, {}, {path:'/game/example/',reload:'true'}, {path:'/game/example/',reload:false}]) {
+    const historyEntry = {state:{dropweekAutomaticReload:marker}};
+    const page = browser({doNotTrack:'0',historyEntry,navigationType:'reload'});
+    assert.deepEqual(page.beacons.map(signal=>signal.action), ['game_view']);
+    assert.equal(Object.hasOwn(historyEntry.state,'dropweekAutomaticReload'), false);
+  }
+  const historyEntry = {state:{dropweekAutomaticReload:{path:'/game/example/',reload:true}}};
+  const noTiming = browser({doNotTrack:'0',historyEntry,navigationType:'reload',responseStart:null});
+  assert.deepEqual(noTiming.beacons.map(signal=>signal.action), ['game_view']);
+  assert.equal(Object.hasOwn(historyEntry.state,'dropweekAutomaticReload'), false);
+});
+
+test('history read or write failures never prevent refresh or permanently suppress analytics', () => {
+  for (const historyError of ['read', 'write']) {
+    const historyEntry = {state:{dropweekAutomaticReload:{path:'/game/example/',reload:true}}};
+    const page = browser({doNotTrack:'0',historyEntry,historyError,navigationType:'reload',boundary:iso(stamp+60_000)});
+    assert.deepEqual(page.beacons.map(signal=>signal.action), ['game_view']);
+    assert.equal(page.activate().defaultPrevented, false);
+    assert.deepEqual(page.beacons.map(signal=>signal.action), ['game_view', 'claim']);
+    page.advance(60_000); page.tick();
+    assert.equal(page.reloads, 1);
+    assert.equal(page.claim.removed, true);
+    page.tick(); assert.equal(page.reloads, 1);
+  }
+});
+
+test('an immediately stale reloaded document preserves its new marker for the next document', () => {
+  const historyEntry = {state:{dropweekAutomaticReload:{path:'/game/example/',reload:true}}};
+  const stale = browser({doNotTrack:'0',historyEntry,navigationType:'reload',boundary:iso(stamp-1)});
+  assert.equal(stale.reloads, 1);
+  assert.deepEqual(stale.beacons, []);
+  assert.deepEqual(historyEntry.state.dropweekAutomaticReload, {path:'/game/example/',reload:true});
+  const fresh = browser({doNotTrack:'0',historyEntry,navigationType:'reload'});
+  assert.equal(fresh.reloads, 0);
+  assert.deepEqual(fresh.beacons, []);
+  assert.equal(Object.hasOwn(historyEntry.state,'dropweekAutomaticReload'), false);
 });

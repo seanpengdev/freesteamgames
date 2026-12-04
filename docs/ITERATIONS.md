@@ -1323,6 +1323,25 @@ All **16 non-root slash redirects**, **17 tracking-query variants**, **two archi
 
 **Commit message:** `Align giveaway cards and remove empty grid columns`
 
+## 2026-12-04 · User-requested growth support · Scale cards and automatic intake
+
+**Problem:** The previous style check concentrated on the two visible ordinary cards. More games, multiple store editions and a busier discovery queue needed explicit coverage. Hourly checks delayed new offers, and a failing independent Steam source blocked publication of otherwise fully verified new games.
+
+**Changes:**
+
+- Keep the featured game and deadline ordering, then use responsive one/two/three-column rows. One or two ordinary cards fill their row; incomplete final rows in a longer list retain the established column widths. Align each visual row's first-store title/metadata/date/action/footer tracks even when another card has additional store editions. Preserve natural wrapping, missing-art behavior, detail links and lazy loading.
+- Configure the Worker to check the three official sources every 15 minutes (UTC minutes 7/22/37/52). Independently verified Steam discoveries can publish during a partial failure; failed evidence and overall failure reporting remain accurate. New saved events immediately produce the existing homepage/store/detail/RSS/sitemap views without a rebuild, with stable campaign IDs.
+- Persist an hourly, private Epic discovery queue alongside the D1 catalogue snapshot, supplementing the official featured feed. Candidates and resolved URL mappings are each bounded to 50 records, with at most 10 allowlisted HEAD inspections per pass. Stable cursors prevent oversized feeds from starving later leads. Only official checks can establish a public giveaway; queue timestamps and third-party date text never renew offer evidence. Failures preserve the previous queue, and missing leads are marked not-seen rather than declared expired.
+- Share a maximum of 45 external requests per Worker refresh across stores, reviews and discovery, with automatic redirects disabled and a margin for database work. Keep the existing per-pass Steam discovery budget; rotate tracked checks across scheduled windows and prioritize new discovered apps to avoid a fixed-list tail starving when the request budget is reached. Ordinary Steam requests no longer send an artificial age cookie; access gates remain failed evidence checks.
+- Read fresh page data after at most five minutes when no earlier expiry boundary applies. Preserve exact expiry and unknown-deadline handling. Suppress only the page-view signal caused by an automatic reload with a one-time same-path history marker; normal navigation, manual reload and claim analytics remain intact.
+- Add authenticated discovery status and compact refresh-log summaries; strip private discovery state from the public API, including legacy catalogues. Update the verification page, README and CSS/JS asset versions.
+
+**Validation:** All **404 tests** passed, `npm run build` succeeded with 16 local assets, and `git diff --check` passed. Chrome layout QA covered **96 combinations** of 0/1/2/3/4/6/9/12 games, six viewport widths and normal/200% text; all passed without overflow or row-alignment failures. Temporary fixture promotions never entered the real catalogue. Separate live-preview checks at 1440/768/390px confirmed the current three games, responsive columns, new asset versions and five-minute refresh boundary; desktop/mobile screenshots were inspected. A real Chrome automatic reload did not add a page view, while a later manual reload did. In-memory D1 integration checks simulated two 15-minute ticks adding verified Steam/Epic/GOG games from three to six without rebuilding, verified their home/detail/RSS/sitemap routes, duplicate suppression, partial-failure publication and private discovery isolation. Under a six-request cap, 25 tracked Steam apps all received complete checks across 25 ticks while each new discovery published. Epic overflow tests rotated all 70/100/130 failed leads within 7/10/13 hourly passes, with feed order changing. Evidence is in ignored `.sites-runtime/scaling-layout-*` and `.sites-runtime/scalable-intake-*` artifacts. No real source refresh or catalogue/database write was performed.
+
+**Limits:** Official-feed polling does not guarantee complete store coverage or a strict 15-minute publication time. Source failures, bounded queues and non-featured or publisher-specific evidence can require later checks or manual review. Manual free-before-paid evidence still expires after 24 hours. No notification service or local background scheduler is installed. Source evidence dates, catalogue files and existing preview/production snapshots remain untouched. This configuration is local until an authorized deployment; no push or Cloudflare deployment is part of this iteration.
+
+**Commit message:** `Scale giveaway grids and speed up verified game intake`
+
 ## Next iteration candidates
 
 1. Keep discovery and announcement coverage tied to actual source changes. Review newly revealed products as games only when their identity, PC platform, price and license are verifiable.

@@ -109,7 +109,7 @@ test('GamerPower redirect identifies the game; automatic publication uses Steam 
   assert.equal(unverified.candidates[0].appid, null);
 });
 
-test('automatic publication ignores saved proposals, conditional licenses and partially failed passes', async () => {
+test('automatic publication ignores saved proposals and conditional licenses but retains independently verified offers', async () => {
   const option = { is_free_to_keep: 1, final_price_in_cents: '0', free_to_keep_ends: epoch(end) };
   const input = { catalog: emptyCatalog, now, publishVerified: true, discoverAppIds: [1151340],
     candidates: [{ key: 'steam-1151340', appid: 1151340, proposal: trial }] };
@@ -123,8 +123,12 @@ test('automatic publication ignores saved proposals, conditional licenses and pa
   }
   const item = { ...storeItem, free_weekend: null, best_purchase_option: option };
   const failed = await refreshCatalog({ ...input, fetcher: upstream({ item, fail: true }) });
-  assert.equal(failed.catalog, emptyCatalog);
-  assert.equal(failed.candidates[0].proposal.category, 'keep');
+  assert.equal(failed.ok, false);
+  assert.equal(failed.catalog.checkedAt, emptyCatalog.checkedAt);
+  assert.equal(failed.catalog.events.length, 1);
+  assert.equal(failed.catalog.events[0].category, 'keep');
+  assert.equal(failed.catalog.events[0].verifiedAt, now.toISOString());
+  assert.equal(failed.candidates.length, 0);
 });
 
 test('third-party keys, DLC and permanently free games are excluded', async () => {

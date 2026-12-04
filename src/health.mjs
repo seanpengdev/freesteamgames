@@ -54,10 +54,11 @@ export function refreshHealth(state, now = new Date()) {
 }
 
 export function publicCatalog(catalog) {
-  if (!catalog.stores) return catalog;
+  const { discovery, ...visible } = catalog;
+  if (!catalog.stores) return visible;
   // Diagnostics belong to authenticated operations, not the public giveaway feed.
   const stores = Object.fromEntries(Object.entries(catalog.stores).map(([store, record]) => [store, {
     ok: record.ok, checkedAt: record.checkedAt, attemptedAt: record.attemptedAt
   }]));
-  return { ...catalog, stores };
+  return { ...visible, stores };
 }

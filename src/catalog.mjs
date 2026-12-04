@@ -49,7 +49,7 @@ function mergeGogPromotions(previous, current, now) {
 }
 
 export async function refreshAllStores({ catalog, candidates = [], now = new Date(), fetcher = fetch,
-  discoverAppIds = [], publishVerified = false, store }) {
+  discoverAppIds = [], publishVerified = false, rotateTracked = false, store }) {
   if (store !== undefined && (typeof store !== 'string' || !Object.hasOwn(STORE_NAMES, store))) {
     throw new TypeError('Choose steam, epic or gog for a single-store check.');
   }
@@ -62,7 +62,7 @@ export async function refreshAllStores({ catalog, candidates = [], now = new Dat
   const offers = Object.fromEntries(Object.keys(STORE_NAMES).map(store => [store, previous.events.filter(e => storeOf(e) === store)]));
   const steamCatalog = { events: offers.steam, checkedAt: catalog.stores?.steam?.checkedAt || catalog.checkedAt };
   const jobs = {
-    steam: () => refreshSteam({ catalog: steamCatalog, candidates, now, fetcher, discoverAppIds, publishVerified }),
+    steam: () => refreshSteam({ catalog: steamCatalog, candidates, now, fetcher, discoverAppIds, publishVerified, rotateTracked }),
     epic: () => readEpicPromotions({ now, fetcher }).then(current => ({
       events:mergeEpicPromotions(offers.epic, current.offers, now), announcements:current.announcements
     })),

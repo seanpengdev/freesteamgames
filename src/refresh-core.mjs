@@ -43,7 +43,8 @@ function unescapeHTML(value) {
 }
 
 async function request(url, fetcher, headers) {
-  const response = await fetcher(url, { headers, signal: AbortSignal.timeout(12_000) });
+  // Exact public URLs only: a redirect may lead to an age or regional access gate.
+  const response = await fetcher(url, { headers, redirect: 'error', signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error(`${new URL(url).hostname} returned HTTP ${response.status}`);
   return response;
 }
@@ -202,10 +203,7 @@ function requirementsFrom(details, sourceUrl, observedAt) {
 
 async function inspect(appid, now, fetcher) {
   const url = storeURL(appid);
-  const page = await request(url, fetcher, {
-    'Accept-Language': 'en-US,en;q=0.9',
-    'Cookie': 'birthtime=0; lastagecheckage=1-January-1970; mature_content=1'
-  });
+  const page = await request(url, fetcher, { 'Accept-Language': 'en-US,en;q=0.9' });
   const item = steamRecord(await page.text(), appid);
   const visible = flag(item.visible);
   const restrictions = [item.unvailable_for_country_restriction, item.unavailable_for_country_restriction];
@@ -383,7 +381,7 @@ function requiresCheck(event, now) {
 }
 
 export async function refreshCatalog({ catalog, candidates = [], now = new Date(), fetcher = fetch,
-  discoverAppIds = [], publishVerified = false }) {
+  discoverAppIds = [], publishVerified = false, rotateTracked = false }) {
   now = new Date(now);
   const timestamp = now.toISOString();
   const errors = [];
@@ -408,7 +406,7 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
   }
   const events = [...catalog.events];
   const tracked = events.filter(event => requiresCheck(event, now));
-  const activeIDs = tracked.map(event => appNumber(event.appid)).filter(Boolean);
+  const activeIDs = [...new Set(tracked.map(event => appNumber(event.appid)).filter(Boolean))];
   const queueTime = entry => {
     // A never-checked lead joins at its actual arrival time, not at the head of
     // every older retry. Rejected feed entries can then be removed normally:
@@ -449,7 +447,11 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
     }
   }
   const newOffers = [];
-  for (const appid of appids) {
+  // A constrained scheduled tick can verify only a prefix. Give new discoveries
+  // a chance to open now and move the starting point for existing apps each tick.
+  const offset = rotateTracked && activeIDs.length ? Math.floor(now.getTime() / (15 * 60_000)) % activeIDs.length : 0;
+  const inspectionOrder = rotateTracked ? [...discovered, ...activeIDs.slice(offset), ...activeIDs.slice(0, offset)] : appids;
+  for (const appid of inspectionOrder) {
     try {
       const { proposals, title } = await inspect(appid, now, fetcher);
       for (const current of catalog.events.filter(event => Number(event.appid) === appid)) {
@@ -480,7 +482,9 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
     }
   }
   const ok = errors.length === 0;
-  if (ok && publishVerified) {
+  // Every new offer reached here only after its own complete official inspection.
+  // A failed feed or different app does not invalidate that independent evidence.
+  if (publishVerified) {
     events.push(...newOffers);
     const publishedApps = new Set(newOffers.map(offer => offer.appid));
     for (const entry of queue.values()) {
@@ -489,7 +493,7 @@ export async function refreshCatalog({ catalog, candidates = [], now = new Date(
   }
   // A failed discovery feed or unrelated app must not erase a successful official
   // recheck. Failed app checks leave their own records untouched; only a complete
-  // pass advances the store timestamp or automatically publishes new offers.
+  // pass advances the store timestamp. New offers use their own successful checks.
   const updated = ok || events.some((event, index) => event !== catalog.events[index]);
   return { catalog: updated ? { ...catalog, events, checkedAt: ok ? timestamp : catalog.checkedAt } : catalog,
     candidates: [...queue.values()], ok, errors };
